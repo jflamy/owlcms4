@@ -44,20 +44,20 @@ The details of each system are described below.
     <tr style="background-color: #ffffff;">
       <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>GAMX-A</strong></td>
       <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">GAMX-A (Total, 13-40, Age- and BW-Adjusted)</td>
-      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Peer-relative score adjusted for age and body weight across ages 13&ndash;40 (large USA meets)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Peer-relative score adjusted for age and body weight across ages 13&ndash;40 (derived from IWF World Championships)</td>
       <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Club or regional meets comparing best effort across youth, senior, and masters</td>
     </tr>
     <tr style="background-color: #ffffff;">
       <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>GAMX-S</strong></td>
       <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">GAMX-S (Snatch, 15+, BW-Adjusted)</td>
       <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Peer-relative snatch score at actual body weight</td>
-      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Best snatch award and results reports</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Best snatch award and results reports. Intended for team competitions that allow athletes to do only the snatch.</td>
     </tr>
     <tr style="background-color: #ffffff;">
       <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>GAMX-J</strong></td>
       <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">GAMX-J (Clean &amp; Jerk, 15+, BW-Adjusted)</td>
       <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Peer-relative clean &amp; jerk score at actual body weight</td>
-      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Best clean &amp; jerk award and results reports</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Best clean &amp; jerk award and results reports. Intended for team competitions that allow athletes to do only the clean &amp; jerk.</td>
     </tr>
     <tr style="background-color: #ffffff;">
       <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>GAMX-SM</strong></td>
@@ -140,6 +140,7 @@ The details of each system are described below.
   </tbody>
 </table>
 
+
 ## GAMX Family
 
 **GAMX** is the official IWF ranking system. Rather than computing an adjusted total in kilograms, GAMX produces a score that positions an athlete relative to peers worldwide. World-elite performances score in the **1000** range.
@@ -175,7 +176,9 @@ The **Q** family adjusts an athlete's total using modern statistical modeling (t
 
 ## Robi
 
-- **`Robi`**: The former IWF scoring system. Because Robi points were calibrated per weight category rather than strictly by body weight, Robi evaluated performance relative to category benchmarks rather than "best lifter pound-for-pound".
+- **`Robi`**: The alternate IWF scoring system. Because Robi points are calibrated per weight category rather than strictly by body weight, Robi evaluated performance relative to category benchmarks rather than "best lifter pound-for-pound".
+
+  **Warning**: Use of Robi requires the competition organizer to update the `local/robi/RobiCategories.xlsx` files so it has current World records
 
 ## Scoring at SR Category Weight
 
