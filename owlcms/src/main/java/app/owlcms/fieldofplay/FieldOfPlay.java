@@ -306,6 +306,13 @@ public class FieldOfPlay implements IUnregister {
 	private boolean breakTimeoutEmitted;
 	private EventBus fopEventBus = null;
 	private boolean forcedTime = false;
+	/**
+	 * Allocation (normal or extra, short or long) of the athlete clock as last set, never null: normal until an athlete
+	 * with extra time gets a clock; see {@link #getClockAllocation()}.
+	 */
+	private ClockAllocation clockAllocation = ClockAllocation.NORMAL;
+	/** Allocation of the clock started for the clock owner, given back with the time left when the owner is called again. */
+	private ClockAllocation clockOwnerAllocation = ClockAllocation.NORMAL;
 	private Boolean goodLift;
 	private Group group = null;
 	private List<Athlete> leaders;
@@ -776,36 +783,62 @@ public class FieldOfPlay implements IUnregister {
 	 * @return the time allowed for the next athlete.
 	 */
 	public int getTimeAllowed() {
+		return computeTimeAllowed().millis();
+	}
+
+	/**
+	 * The official rules decide whether the next clock is the short or the long one; the athlete's extra minute is
+	 * added to that clock.
+	 *
+	 * @return the time, and the allocation of the clock it belongs to: a new one, the one already forced, or the
+	 *         clock owner's
+	 */
+	private TimeAllowed computeTimeAllowed() {
 		if (this.isForcedTime()) {
 			setForcedTime(false);
 			int timeRemaining = getAthleteTimer().getTimeRemaining();
+			ClockAllocation forced = this.clockAllocation;
+			Athlete athlete = getCurAthlete();
+			if (athlete != null && forced.extraTime() != athlete.isExtraTime()
+			        && timeRemaining == forced.millis()) {
+				// the clock as reset was not started: short or long as reset, normal or extra for the athlete who
+				// gets it
+				forced = new ClockAllocation(forced.longClock(), athlete.isExtraTime());
+				timeRemaining = forced.millis();
+			}
 			setClockOwnerInitialTimeAllowed(timeRemaining);
 			this.logger.debug("{}forced time {}", FieldOfPlay.getLoggingName(this), timeRemaining);
-			return timeRemaining;
+			return new TimeAllowed(timeRemaining, forced);
 		}
 		Athlete a = getCurAthlete();
 		int timeAllowed;
+		ClockAllocation allocation;
 		// int clockOwnerInitialTime;
 
 		Athlete owner = getClockOwner();
+		boolean extraTime = a != null && a.isExtraTime();
 
 		if (owner != null && owner.equals(a)) {
 			// the clock was started for us. we own the clock, clock is already set to what
 			// time was left
 			timeAllowed = getAthleteTimer().getTimeRemainingAtLastStop();
+			// with the allocation it was started with, not that of an athlete displayed in between
+			allocation = this.clockOwnerAllocation;
 		} else if (getPreviousAthlete() != null && getPreviousAthlete().equals(a)) {
 			if (owner != null || a.getAttemptNumber() == 1) {
 				// clock has started for someone else, one minute
 				// first C&J, one minute (doesn't matter who lifted last during snatch)
-				timeAllowed = Competition.athleteTimerOneMinute;
+				allocation = new ClockAllocation(false, extraTime);
 			} else {
-				timeAllowed = Competition.athleteTimerTwoMinutes;
+				allocation = new ClockAllocation(true, extraTime);
 			}
+			timeAllowed = allocation.millis();
 			if (owner == null) {
 				setClockOwnerInitialTimeAllowed(timeAllowed);
 			}
 		} else {
-			timeAllowed = Competition.athleteTimerOneMinute;
+			allocation = new ClockAllocation(false, extraTime);
+			timeAllowed = allocation.millis();
 			if (owner == null) {
 				setClockOwnerInitialTimeAllowed(timeAllowed);
 			}
@@ -813,7 +846,26 @@ public class FieldOfPlay implements IUnregister {
 		// logger.trace("{}timeAllowed={} owner={} prev={} cur={}",
 		// getLoggingName(), timeAllowed, owner,
 		// getPreviousAthlete(), a);
-		return timeAllowed;
+		return new TimeAllowed(timeAllowed, allocation);
+	}
+
+	private record TimeAllowed(int millis, ClockAllocation allocation) {
+	}
+
+	/**
+	 * @return the allocation of the athlete clock as last set, never null; normal, the default, when no extra time
+	 *         was added to that clock
+	 */
+	public ClockAllocation getClockAllocation() {
+		return this.clockAllocation;
+	}
+
+	/**
+	 * @return the remaining time at which the initial warning is given for the athlete clock as set: the same time as
+	 *         before extra time existed for a normal clock, -1 for an extra short clock, which has none
+	 */
+	public int getAthleteInitialWarningMillis() {
+		return getClockAllocation().initialWarningMillis();
 	}
 
 	/**
@@ -1965,7 +2017,7 @@ public class FieldOfPlay implements IUnregister {
 	}
 
 	private void checkFirstClockForLift() {
-		if (getAthleteTimer().getTimeRemaining() == Competition.athleteTimerOneMinute) {
+		if (getAthleteTimer().getTimeRemaining() == ClockAllocation.shortClockMillis(isClockExtraTime())) {
 			if (this.isFirstSnatch()) {
 				getGroup().setFirstSnatchTime(LocalDateTime.now(), this);
 			} else if (this.isFirstCJ()) {
@@ -2485,7 +2537,7 @@ public class FieldOfPlay implements IUnregister {
 			}
 			this.logger.info("{}{} declared below 2 kg: withdrawn from{}{}", FieldOfPlay.getLoggingName(this),
 			        a.getShortName(), snatch ? " snatch" : "", cleanJerk ? " clean&jerk" : "");
-			AthleteRepository.saveNoMetadata(a, FopAudit.clockMillis(this));
+			AthleteRepository.saveNoMetadata(a, FopAudit.clockSnapshot(this));
 		}
 	}
 
@@ -2553,7 +2605,8 @@ public class FieldOfPlay implements IUnregister {
 				return true;
 			}
 
-			int timeAllowed = getTimeAllowed();
+			TimeAllowed allowed = computeTimeAllowed();
+			int timeAllowed = allowed.millis();
 			Integer attemptsDone = getCurAthlete().getAttemptsDone();
 			this.logger.info("{}recomputed lifting order curAthlete={} prevlifter={} time={} attemptsDone={} [{}]",
 					FieldOfPlay.getLoggingName(this),
@@ -2563,6 +2616,8 @@ public class FieldOfPlay implements IUnregister {
 					attemptsDone,
 					LoggerUtils.whereFrom());
 			if (currentDisplayAffected) {
+				// before setting the time: the displays read the warnings of the new clock
+				this.clockAllocation = allowed.allocation();
 				getAthleteTimer().setTimeRemaining(timeAllowed, false);
 			} else {
 				// logger.debug("not affected {}", LoggerUtils.stackTrace());
@@ -2579,12 +2634,14 @@ public class FieldOfPlay implements IUnregister {
 	}
 
 	/**
-	 * Saves a name, team, federation or individual-eligibility correction while this platform may be lifting.
+	 * Saves a name, team, federation, individual-eligibility or extra-time correction while this platform may be
+	 * lifting.
 	 * <p>
-	 * Only the six metadata columns are written, so the lift, decision, clock and jury state are not touched and
-	 * nothing is reloaded. The athletes retained here, and the record maps, pick up the change when the lifting order
-	 * is next recomputed. Holding the platform monitor serializes this save with the other live writers. Failures
-	 * propagate; a stale result means nothing was written.
+	 * Only the metadata columns are written, so the lift, decision, clock and jury state are not touched and nothing
+	 * is reloaded. The athletes retained here, and the record maps, pick up the change when the lifting order is next
+	 * recomputed, except the extra-time flag, which is applied at once so that the next clock reset uses it. Holding
+	 * the platform monitor serializes this save with the other live writers. Failures propagate; a stale result means
+	 * nothing was written.
 	 *
 	 * @param expectedUpdatedAt the metadata stamp the form was opened with
 	 * @param origin            captured on the UI thread where the action started
@@ -2594,10 +2651,29 @@ public class FieldOfPlay implements IUnregister {
 		MetadataSaveResult result = AthleteRepository.saveMetadata(athleteId, metadata, expectedUpdatedAt, origin);
 		if (result.saved()) {
 			this.recordMapsStale = true;
+			// the next clock reset for this athlete must see the change; the clock already set is not touched
+			applyExtraTimeToRetainedAthletes(athleteId, metadata.extraTime());
 		}
 		this.logger.info("{}athlete {} metadata {}", FieldOfPlay.getLoggingName(this), athleteId,
 		        result.stale() ? "stale, not saved" : "saved");
 		return result;
+	}
+
+	/** Updates the retained athletes in place: their identity matters to the clock and decision logic. */
+	private void applyExtraTimeToRetainedAthletes(Long athleteId, boolean extraTime) {
+		List<Athlete> retained = new ArrayList<>();
+		for (List<Athlete> list : Arrays.asList(this.liftingOrder, this.displayOrder, this.resultsOrder, this.leaders)) {
+			if (list != null) {
+				retained.addAll(list);
+			}
+		}
+		retained.addAll(Arrays.asList(this.curAthlete, this.nextAthlete, this.previousAthlete, this.clockOwner,
+		        this.athleteUnderReview));
+		for (Athlete a : retained) {
+			if (a != null && athleteId.equals(a.getId())) {
+				a.setExtraTime(extraTime);
+			}
+		}
 	}
 
 	public void recomputeRecords(Athlete curAthlete) {
@@ -3207,7 +3283,17 @@ public class FieldOfPlay implements IUnregister {
 	private void doForceTime(FOPEvent.ForceTime e) {
 		// need to set time
 		int ta = e.timeAllowed;
+		// the reset buttons give the official clock; the current athlete's extra minute is added to it
+		ClockAllocation allocation = ClockAllocation.NORMAL;
+		if (ta == Competition.athleteTimerOneMinute || ta == Competition.athleteTimerTwoMinutes) {
+			Athlete a = getCurAthlete();
+			allocation = new ClockAllocation(ta == Competition.athleteTimerTwoMinutes, a != null && a.isExtraTime());
+			ta = allocation.millis();
+		}
 		this.logger.debug("{}forcing time to {}", FieldOfPlay.getLoggingName(this), ta);
+		e.setTimeSet(ta);
+		// before setting the time: the displays read the warnings of the new clock
+		this.clockAllocation = allocation;
 		// setTimeRemaining already stops the timer (sets running=false) and emits
 		// UIEvent.SetTime
 		getAthleteTimer().setTimeRemaining(ta, false);
@@ -3308,7 +3394,7 @@ public class FieldOfPlay implements IUnregister {
 			} else if (getBreakType() == BreakType.JURY) {
 				a.setJuryDeliberation(attempt, e.success);
 			}
-			AthleteRepository.saveNoMetadata(a, FopAudit.clockMillis(this));
+			AthleteRepository.saveNoMetadata(a, FopAudit.clockSnapshot(this));
 
 			// reversal from bad to good should add records
 			// reversal from good to bad must remove records
@@ -3727,6 +3813,11 @@ public class FieldOfPlay implements IUnregister {
 
 	private synchronized boolean isBreakFinalWarningEmitted() {
 		return this.breakFinalWarningEmitted;
+	}
+
+	/** @return whether the extra minute was added to the athlete clock as last set (not the athlete's current flag) */
+	private boolean isClockExtraTime() {
+		return this.clockAllocation.extraTime();
 	}
 
 	private boolean isForcedTime() {
@@ -4690,7 +4781,7 @@ public class FieldOfPlay implements IUnregister {
 			}
 			if (nextCurrentAthlete != null && nextCurrentAthlete.isForcedAsCurrent()) {
 				nextCurrentAthlete.resetForcedAsCurrent();
-				AthleteRepository.saveNoMetadata(nextCurrentAthlete, FopAudit.clockMillis(this));
+				AthleteRepository.saveNoMetadata(nextCurrentAthlete, FopAudit.clockSnapshot(this));
 			}
 			setCurAthlete(nextCurrentAthlete);
 			setNextAthlete(liftingOrder2 != null && liftingOrder2.size() > 1 ? liftingOrder2.get(1) : null);
@@ -4934,6 +5025,7 @@ public class FieldOfPlay implements IUnregister {
 					LoggerUtils.whereFrom());
 		}
 		this.clockOwner = athlete;
+		this.clockOwnerAllocation = athlete != null ? this.clockAllocation : ClockAllocation.NORMAL;
 	}
 
 	private void setClockOwnerInitialTimeAllowed(int timeAllowed) {
@@ -5415,7 +5507,7 @@ public class FieldOfPlay implements IUnregister {
 		AuditActor decisionActor = AuditContext.actor() != null ? AuditContext.actor() : AuditActor.system();
 		List<RecordEvent> newRecords = AuditContext.call(
 				decisionActor.atStation(decisionStation, null, false), decisionCause, () -> {
-					AthleteRepository.saveNoMetadata(getCurAthlete(), FopAudit.clockMillis(this));
+					AthleteRepository.saveNoMetadata(getCurAthlete(), FopAudit.clockSnapshot(this));
 					return updateRecords(getCurAthlete(), getGoodLift(), getChallengedRecords(), List.of());
 				});
 		setNewRecords(newRecords);
@@ -5687,6 +5779,8 @@ public class FieldOfPlay implements IUnregister {
 		if (!getCurAthlete().equals(getClockOwner())) {
 			setClockOwner(getCurAthlete());
 		}
+		// also when the owner's clock was reset since it was last started
+		this.clockOwnerAllocation = this.clockAllocation;
 		resetEmittedFlags();
 		prepareDownSignal();
 		setWeightAtLastStart();
@@ -5694,10 +5788,13 @@ public class FieldOfPlay implements IUnregister {
 
 		// make sure decisions have been reset before setting state to time running
 		int time = getAthleteTimer().getTimeRemaining();
+		// an athlete with extra time gets 2:00 and 3:00 clocks instead of 1:00 and 2:00
+		int shortClock = ClockAllocation.shortClockMillis(isClockExtraTime());
+		int longClock = ClockAllocation.longClockMillis(isClockExtraTime());
 		if (isForcedTime() || this.clockOwner != this.previousAthlete
-				|| (time == Competition.athleteTimerOneMinute || time == Competition.athleteTimerTwoMinutes)) {
+				|| (time == shortClock || time == longClock)) {
 			resetDecisions();
-			if (time == Competition.athleteTimerOneMinute || time == Competition.athleteTimerTwoMinutes) {
+			if (time == shortClock || time == longClock) {
 				// new clock, use this as reference for late declarations.
 				setClockOwnerInitialTimeAllowed(time);
 			}

@@ -271,7 +271,7 @@ public abstract class AthleteGridContent extends BaseContent
 		try {
 			synchronized (fop) {
 				correction.run();
-				AthleteRepository.saveNoMetadata(athlete, FopAudit.clockMillis(fop));
+				AthleteRepository.saveNoMetadata(athlete, FopAudit.clockSnapshot(fop));
 				fop.fopEventPost(new FOPEvent.WeightChange(this, athlete, true));
 			}
 		} catch (RuntimeException e) {
@@ -510,6 +510,7 @@ public abstract class AthleteGridContent extends BaseContent
 	protected Button showResultsButton;
 	protected Button startLiftingButton;
 	protected Span startNumber;
+	private Span extraTimeIndicator;
 	protected Button startTimeButton;
 	protected Button stopTimeButton;
 	protected TimerElement timer;
@@ -1732,16 +1733,22 @@ public abstract class AthleteGridContent extends BaseContent
 		if (!hasAthleteTimerControl()) {
 			return;
 		}
-		getFop().fopEventPost(new FOPEvent.ForceTime(Competition.athleteTimerOneMinute, this.getOrigin()));
-		passiveTimerDisplay(Competition.athleteTimerOneMinute);
+		doForceTime(Competition.athleteTimerOneMinute);
 	}
 
 	protected void do2Minutes() {
 		if (!hasAthleteTimerControl()) {
 			return;
 		}
-		getFop().fopEventPost(new FOPEvent.ForceTime(Competition.athleteTimerTwoMinutes, this.getOrigin()));
-		passiveTimerDisplay(Competition.athleteTimerTwoMinutes);
+		doForceTime(Competition.athleteTimerTwoMinutes);
+	}
+
+	private void doForceTime(int officialClock) {
+		FOPEvent.ForceTime forceTime = new FOPEvent.ForceTime(officialClock, this.getOrigin());
+		getFop().fopEventPost(forceTime);
+		// the field of play adds the current athlete's extra minute
+		Integer timeSet = forceTime.getTimeSet();
+		passiveTimerDisplay(timeSet != null ? timeSet : officialClock);
 	}
 
 	/**
@@ -1988,17 +1995,20 @@ public abstract class AthleteGridContent extends BaseContent
 			return;
 		}
 		updatePassiveTimerSoundMode();
+		updatePassiveTimerInitialWarning();
 		this.passiveTimer.applyState(running, milliseconds);
 	}
 
 	private void passiveTimerDisplay(Integer milliseconds) {
 		if (this.passiveTimer != null) {
+			updatePassiveTimerInitialWarning();
 			this.passiveTimer.display(milliseconds);
 		}
 	}
 
 	private void passiveTimerPause(Integer milliseconds) {
 		if (this.passiveTimer != null) {
+			updatePassiveTimerInitialWarning();
 			this.passiveTimer.pause(milliseconds);
 		}
 	}
@@ -2008,7 +2018,14 @@ public abstract class AthleteGridContent extends BaseContent
 			return;
 		}
 		this.passiveTimer.setSilent(isPassiveTimerSoundSilenced(serverSound));
+		updatePassiveTimerInitialWarning();
 		this.passiveTimer.start(milliseconds, issuedAtMillis);
+	}
+
+	private void updatePassiveTimerInitialWarning() {
+		FieldOfPlay fop = getFop();
+		int millis = fop != null ? fop.getAthleteInitialWarningMillis() : Competition.athleteTimerInitialWarning;
+		this.passiveTimer.setInitialWarningThreshold(millis < 0 ? -1.0D : millis / 1000.0D);
 	}
 
 	private void syncPassiveTimerWithFop() {
@@ -2082,6 +2099,7 @@ public abstract class AthleteGridContent extends BaseContent
 						this.startNumber.getStyle().set("font-size", "smaller");
 					}
 					getAthleteTimerComponent().getElement().getStyle().set("visibility", "visible");
+					updateExtraTimeIndicator(athlete);
 					this.attempt.setText(formatAttemptNumber(athlete));
 					Integer nextAttemptRequestedWeight = athlete.getNextAttemptRequestedWeight();
 					this.weight.setText(
@@ -2102,6 +2120,24 @@ public abstract class AthleteGridContent extends BaseContent
 			}
 			traceAnnouncerHeaderClientRender();
 		});
+	}
+
+	/** The timekeeper and the announcer must know that the clocks of this athlete include an extra minute. */
+	private void updateExtraTimeIndicator(Athlete athlete) {
+		H3 wrapper = getFirstNameWrapper();
+		if (wrapper == null) {
+			return;
+		}
+		// the top bar may have been rebuilt since the indicator was created
+		if (this.extraTimeIndicator == null
+		        || !this.extraTimeIndicator.getParent().map(p -> p == wrapper).orElse(false)) {
+			this.extraTimeIndicator = new Span(Translator.translate("Athlete.ExtraTimeShort"));
+			this.extraTimeIndicator.getElement().getThemeList().add("badge contrast");
+			this.extraTimeIndicator.getStyle().set("margin-left", "1em").set("font-size", "75%");
+			this.extraTimeIndicator.getElement().setAttribute("data-testid", "current-athlete-extra-time");
+			wrapper.add(this.extraTimeIndicator);
+		}
+		this.extraTimeIndicator.setVisible(athlete != null && athlete.isExtraTime());
 	}
 
 	protected void fillTopBarLeft() {

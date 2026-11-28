@@ -41,6 +41,7 @@ import app.owlcms.audit.AthleteAudit;
 import app.owlcms.audit.AthleteDiff;
 import app.owlcms.audit.AthleteDiff.Change;
 import app.owlcms.audit.AuditOrigin;
+import app.owlcms.audit.FopAudit.ClockSnapshot;
 
 /**
  * The Class AthleteRepository.
@@ -543,9 +544,9 @@ public class AthleteRepository {
 		return saveNoMetadata(athleteToSave, null);
 	}
 
-	/** The clock value is captured under the platform monitor immediately before the save. */
-	public static Athlete saveNoMetadata(Athlete athleteToSave, Integer clockMillis) {
-		return save(Objects.requireNonNull(athleteToSave), true, clockMillis);
+	/** The clock value and allocation are captured under the platform monitor immediately before the save. */
+	public static Athlete saveNoMetadata(Athlete athleteToSave, ClockSnapshot clock) {
+		return save(Objects.requireNonNull(athleteToSave), true, clock);
 	}
 
 	/** Also used by bulk no-metadata merges inside their existing transaction. */
@@ -554,7 +555,7 @@ public class AthleteRepository {
 		athleteToSave.setMetadataUpdatedAt(storedAthlete.getMetadataUpdatedAt());
 	}
 
-	private static Athlete save(Athlete athleteToSave, boolean noMetadata, Integer clockMillis) {
+	private static Athlete save(Athlete athleteToSave, boolean noMetadata, ClockSnapshot clock) {
 		Objects.requireNonNull(athleteToSave.getId(), "Athlete id");
 		SaveResult result = JpaTransactions.inTransaction(em -> {
 			Athlete storedAthlete = noMetadata ? requireStored(athleteToSave.getId(), em)
@@ -573,7 +574,7 @@ public class AthleteRepository {
 			Athlete merged = em.merge(athleteToSave);
 			return finishSave(em, merged, beforeSnapshot, before);
 		});
-		AthleteAudit.writeWithClock(result.athlete(), result.changes(), clockMillis);
+		AthleteAudit.writeWithClock(result.athlete(), result.changes(), clock);
 		return result.athlete();
 	}
 

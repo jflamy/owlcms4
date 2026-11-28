@@ -442,7 +442,7 @@ public class FOPSimulator implements SafeEventBusRegistration {
 						doDeclaration(athlete, Integer.toString(autoAsInt + declarationIncrement()));
 						AuditActor marshal = simulatedActor("MARSHAL", null);
 						AuditContext.run(marshal, "simulated declaration",
-								() -> AthleteRepository.saveNoMetadata(athlete, FopAudit.clockMillis(this.fop)));
+								() -> AthleteRepository.saveNoMetadata(athlete, FopAudit.clockSnapshot(this.fop)));
 						postSimulatedEvent(new FOPEvent.WeightChange(this, athlete, false), marshal);
 						declared = true;
 					} catch (NumberFormatException e1) {
@@ -546,7 +546,7 @@ public class FOPSimulator implements SafeEventBusRegistration {
 				Athlete changedAthlete = target;
 				AuditActor marshal = simulatedActor("MARSHAL", null);
 				AuditContext.run(marshal, "simulated weight change",
-						() -> AthleteRepository.saveNoMetadata(changedAthlete, FopAudit.clockMillis(this.fop)));
+						() -> AthleteRepository.saveNoMetadata(changedAthlete, FopAudit.clockSnapshot(this.fop)));
 				this.logger.warn("{}simulated marshal change {} -> {} ({} {})", FieldOfPlay.getLoggingName(this.fop),
 				        target.getShortName(), newWeight, phase, changeCurrentAthlete ? "current athlete" : "other athlete");
 				postSimulatedEvent(new FOPEvent.WeightChange(this, changedAthlete, false), marshal);

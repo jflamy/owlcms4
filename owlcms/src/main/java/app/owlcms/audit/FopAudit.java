@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import app.owlcms.data.athlete.Athlete;
+import app.owlcms.fieldofplay.ClockAllocation;
 import app.owlcms.fieldofplay.FOPEvent;
 import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.fieldofplay.FieldOfPlay;
@@ -30,6 +31,14 @@ public final class FopAudit {
 			action += ".refused";
 			details.put("state", state);
 		}
+		Integer timeSet = event instanceof FOPEvent.ForceTime forceTime ? forceTime.getTimeSet() : null;
+		if (event instanceof FOPEvent.ForceTime forceTime && timeSet != null) {
+			putExtraAllocation(details, fop);
+			if (timeSet != forceTime.timeAllowed) {
+				// the athlete's extra minute was added to the clock requested
+				details.put("requestedMillis", forceTime.timeAllowed);
+			}
+		}
 		AuditEntry.Builder builder = AuditEntry.builder(platform, action)
 				.actor(actor(event))
 				.athlete(athlete)
@@ -39,7 +48,7 @@ public final class FopAudit {
 				.cause(AuditContext.cause())
 				.details(details);
 		if (event instanceof FOPEvent.ForceTime forceTime) {
-			builder.field("clock").oldValue(clockBefore).newValue(forceTime.timeAllowed);
+			builder.field("clock").oldValue(clockBefore).newValue(timeSet != null ? timeSet : forceTime.timeAllowed);
 		}
 		AuditLog.writeBatch(List.of(builder.build()), !refused && event instanceof FOPEvent.JuryDecision);
 	}
@@ -131,6 +140,7 @@ public final class FopAudit {
 		if (event instanceof FOPEvent.TimeStarted || event instanceof FOPEvent.TimeStopped
 				|| event instanceof FOPEvent.TimeOver || event instanceof FOPEvent.StartLifting) {
 			details.put("clockMillis", clockMillis(fop));
+			putExtraAllocation(details, fop);
 		}
 		if (event instanceof FOPEvent.TimeStarted timeStarted && timeStarted.isOverride()) {
 			// the clock was started without the missing jury votes: Start clock anyway, or Start pressed again
@@ -168,6 +178,29 @@ public final class FopAudit {
 			details.put("type", ceremony.getCeremonyType());
 		}
 		return details;
+	}
+
+	/**
+	 * Names the clock as set when the athlete's extra minute was added to it. A normal clock is recorded as before extra
+	 * time existed.
+	 */
+	private static void putExtraAllocation(Map<String, Object> details, FieldOfPlay fop) {
+		putExtraAllocation(details, fop.getClockAllocation());
+	}
+
+	static void putExtraAllocation(Map<String, Object> details, ClockAllocation allocation) {
+		if (allocation != null && allocation.extraTime()) {
+			details.put("allocation", allocation.longClock() ? "EXTRA_LONG" : "EXTRA_SHORT");
+		}
+	}
+
+	/** The platform clock and its allocation, captured together under the platform monitor before a save. */
+	public record ClockSnapshot(int millis, ClockAllocation allocation) {
+	}
+
+	public static ClockSnapshot clockSnapshot(FieldOfPlay fop) {
+		Integer millis = clockMillis(fop);
+		return millis == null ? null : new ClockSnapshot(millis, fop.getClockAllocation());
 	}
 
 	public static Integer clockMillis(FieldOfPlay fop) {

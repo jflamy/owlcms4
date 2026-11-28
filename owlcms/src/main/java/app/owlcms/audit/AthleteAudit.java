@@ -1,9 +1,12 @@
 package app.owlcms.audit;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Map;
 
 import app.owlcms.audit.AthleteDiff.Change;
+import app.owlcms.audit.FopAudit.ClockSnapshot;
 import app.owlcms.data.athlete.Athlete;
 
 public final class AthleteAudit {
@@ -23,7 +26,7 @@ public final class AthleteAudit {
 		writeWithClock(athlete, changes, null);
 	}
 
-	public static void writeWithClock(Athlete athlete, List<Change> changes, Integer clockMillis) {
+	public static void writeWithClock(Athlete athlete, List<Change> changes, ClockSnapshot clock) {
 		if (changes.isEmpty() || AuditContext.isSuppressed()) {
 			return;
 		}
@@ -34,14 +37,14 @@ public final class AthleteAudit {
 		if (actor == null) {
 			return;
 		}
-		write(athlete, changes, new AuditOrigin(actor, AuditContext.cause()), clockMillis);
+		write(athlete, changes, new AuditOrigin(actor, AuditContext.cause()), clock);
 	}
 
 	public static void write(Athlete athlete, List<Change> changes, AuditOrigin origin) {
 		write(athlete, changes, origin, null);
 	}
 
-	private static void write(Athlete athlete, List<Change> changes, AuditOrigin origin, Integer clockMillis) {
+	private static void write(Athlete athlete, List<Change> changes, AuditOrigin origin, ClockSnapshot clock) {
 		if (changes.isEmpty() || AuditContext.isSuppressed()) {
 			return;
 		}
@@ -60,11 +63,20 @@ public final class AthleteAudit {
 					.priorRequested(change.priorRequested())
 					.previousAttemptRequested(previousAttemptRequested(athlete, change))
 					.cause(origin.cause())
-					.details(clockMillis != null && change.attempt() != null
-							? AuditFormat.fields("clockMillis", clockMillis) : null)
+					.details(clockDetails(clock, change))
 					.build());
 		}
 		AuditLog.writeBatch(entries, sealsSave(actor));
+	}
+
+	private static Map<String, Object> clockDetails(ClockSnapshot clock, Change change) {
+		if (clock == null || change.attempt() == null) {
+			return null;
+		}
+		Map<String, Object> details = new LinkedHashMap<>();
+		details.put("clockMillis", clock.millis());
+		FopAudit.putExtraAllocation(details, clock.allocation());
+		return details;
 	}
 
 	/** A lift result and the automatic progression it causes get their own actions, so they stand out in the log. */

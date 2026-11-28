@@ -71,6 +71,11 @@ public class PassiveTimerElement extends LitTemplate {
 		syncSettings();
 	}
 
+	/** Sent with the next command: the initial warning depends on the clock set for the current athlete. */
+	public void setInitialWarningThreshold(double initialWarningThresholdSeconds) {
+		this.initialWarningThresholdSeconds = initialWarningThresholdSeconds;
+	}
+
 	public void start(Integer milliseconds) {
 		start(milliseconds, System.currentTimeMillis());
 	}

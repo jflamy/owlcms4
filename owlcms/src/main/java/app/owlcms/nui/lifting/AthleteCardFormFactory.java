@@ -1407,7 +1407,7 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 			        if (validate && !accepting) {
 				        current.validateStartingTotalsRule();
 			        }
-			        Athlete saved = AthleteRepository.saveNoMetadata(current, FopAudit.clockMillis(fop));
+			        Athlete saved = AthleteRepository.saveNoMetadata(current, FopAudit.clockSnapshot(fop));
 			        AthleteCardValues.copyTo(saved, values);
 			        // Keep the originating operational object current without submitting its old registration copy.
 			        Athlete.conditionalCopy(this.originalAthlete, saved, true, true, true);

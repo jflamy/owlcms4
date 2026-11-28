@@ -43,6 +43,7 @@ import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.group.Group;
 import app.owlcms.data.platform.Platform;
 import app.owlcms.data.team.Team;
+import app.owlcms.fieldofplay.ClockAllocation;
 import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.fieldofplay.IBreakTimer;
@@ -1286,13 +1287,8 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 	}
 
 	private Integer resolveAthleteInitialWarningMillis(Integer athleteTimeAllowed) {
-		if (athleteTimeAllowed == null || athleteTimeAllowed < 1) {
-			return null;
-		}
-		if (athleteTimeAllowed == Competition.athleteTimerOneMinute) {
-			return -1;
-		}
-		return Competition.athleteTimerInitialWarning <= athleteTimeAllowed ? Competition.athleteTimerInitialWarning : -1;
+		return ClockAllocation.initialWarningMillis(getFop() != null ? getFop().getClockAllocation() : null,
+		        athleteTimeAllowed);
 	}
 
 	private Integer resolveAthleteFinalWarningMillis(Integer athleteTimeAllowed) {
