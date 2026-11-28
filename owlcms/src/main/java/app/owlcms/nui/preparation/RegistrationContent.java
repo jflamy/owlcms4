@@ -33,8 +33,10 @@ import com.vaadin.flow.component.grid.ColumnTextAlign;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.Grid.Column;
 import com.vaadin.flow.component.grid.GridSortOrder;
+import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.html.NativeLabel;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.Notification.Position;
@@ -180,7 +182,7 @@ public class RegistrationContent extends BaseContent
 		// Button teamsListButton = createTeamsListButton();
 
 		Button drawLots = new Button(Translator.translate("DrawLotNumbers"), (e) -> {
-			drawLots();
+			confirmBulkAction(Translator.translate("DrawLotNumbers"), null, null, true, () -> drawLots());
 		});
 
 		Button deleteAthletes = new Button(Translator.translate("DeleteAthletes"), (e) -> {
@@ -194,21 +196,19 @@ public class RegistrationContent extends BaseContent
 		deleteAthletes.getElement().setAttribute("title", Translator.translate("DeleteAthletes_forListed"));
 
 		Button clearLifts = new Button(Translator.translate("ClearLifts"), (e) -> {
-			new ConfirmationDialog(Translator.translate("ClearLifts"),
+			confirmBulkAction(Translator.translate("ClearLifts"),
 			        Translator.translate("Warning_ClearAthleteLifts"),
-			        Translator.translate("LiftsCleared"), () -> {
-				        clearLifts();
-			        }).open();
+			        Translator.translate("LiftsCleared"), false, () -> clearLifts());
 		});
 		clearLifts.getElement().setAttribute("title", Translator.translate("ClearLifts_forListed"));
 		
 		Button clearWeighIn = new Button(Translator.translate("ClearWeighIn"), (e) -> {
-			new ConfirmationDialog(Translator.translate("ClearWeighIn"),
+			confirmBulkAction(Translator.translate("ClearWeighIn"),
 			        Translator.translate("Warning_WeighIn"),
-			        Translator.translate("WeighInCleared"), () -> {
+			        Translator.translate("WeighInCleared"), false, () -> {
 				        clearWeighIn();
 				        refresh();
-			        }).open();
+			        });
 		});
 
 		Button resetCats = new Button(Translator.translate("ResetCategories.ResetAthletes"), (e) -> {
@@ -944,6 +944,56 @@ public class RegistrationContent extends BaseContent
 		Participation mainRankings1 = a1.getMainRankings() != null ? a1.getMainRankings() : null;
 		Category category1 = mainRankings1 != null ? mainRankings1.getCategory() : null;
 		return "[" + a1.getShortName() + " " + a1.getGroup() + " " + category1 + " " + a1.getEntryTotal() + "]";
+	}
+
+	/** Any athlete with a body weight means the competition is under way. */
+	private boolean anyAthleteWeighedIn() {
+		return AthleteRepository.countFiltered(null, null, null, null, null, null, true, null) > 0;
+	}
+
+	/**
+	 * Opens a confirmation dialog for a bulk reset, adding a red Warning subsection when the competition is under way
+	 * or lot numbers have already been drawn. Runs immediately when no warning or confirmation message applies.
+	 */
+	private void confirmBulkAction(String title, String message, String successNotification,
+	        boolean includeRedrawWarning, Runnable action) {
+		List<String> warnings = new ArrayList<>();
+		if (anyAthleteWeighedIn()) {
+			warnings.add(Translator.translate("WeighInsStarted.Warning"));
+		}
+		if (includeRedrawWarning && AthleteRepository.anyLotNumberDrawn()) {
+			warnings.add(Translator.translate("DrawLotNumbers.RedrawWarning"));
+		}
+		if (warnings.isEmpty() && message == null) {
+			action.run();
+			return;
+		}
+		if (warnings.isEmpty()) {
+			new ConfirmationDialog(title, message, successNotification, action).open();
+			return;
+		}
+		ConfirmationDialog dialog = new ConfirmationDialog(title, null, successNotification, action);
+		H4 warningHeader = new H4("\u26A0 " + Translator.translate("Warning"));
+		warningHeader.getStyle().set("color", "var(--lumo-error-text-color)");
+		warningHeader.getStyle().set("margin-top", "0");
+		warningHeader.getStyle().set("margin-bottom", "0");
+		dialog.addBody(warningHeader);
+		for (String warning : warnings) {
+			Paragraph paragraph = new Paragraph(warning);
+			paragraph.setWidth("550px");
+			paragraph.getStyle().set("margin-top", "0");
+			paragraph.getStyle().set("margin-bottom", "0");
+			dialog.addBody(paragraph);
+		}
+		if (message != null) {
+			Paragraph paragraph = new Paragraph();
+			paragraph.getElement().setProperty("innerHTML", message);
+			paragraph.setWidth("550px");
+			paragraph.getStyle().set("margin-top", "0");
+			paragraph.getStyle().set("margin-bottom", "0");
+			dialog.addBody(paragraph);
+		}
+		dialog.open();
 	}
 
 	private void clearLifts() {

@@ -174,6 +174,15 @@ public class AthleteRepository {
 		});
 	}
 
+	/** @return true once lot numbers have been drawn: any athlete has a non-zero lot number */
+	public static boolean anyLotNumberDrawn() {
+		return JPAService.runInTransaction(em -> {
+			Long count = (Long) em.createQuery("select count(a.id) from Athlete a where a.lotNumber <> 0")
+			        .getSingleResult();
+			return count > 0;
+		});
+	}
+
 	public static long countTeamMembers(String curTeamName, Gender gender) {
 		return JPAService.runInTransaction(em -> {
 			Query query = em.createQuery(
