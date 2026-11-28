@@ -11,8 +11,17 @@
 
 **New in Release 69.1**
 
+- 69.1.0-beta01: Athletes can be assigned an extra minute on each clock.
+  - The 1:00 and 2:00 clocks become 2:00 and 3:00 on the Announcer and Timekeeper pages, with black-on-yellow warning buttons.
+  - Warning and final-warning times, clock displays, forwarded timer data, and audit records follow the allocated clock; a 2:00 clock extended from 1:00 has no initial warning.
+
+- 69.1.0-beta01: Usability: Refined the no-grid scoreboard styles, especially dark mode.
+  - Improved contrast and color separation for current athletes, groups, totals, records, and medal-score columns.
+  - Added clearer spacing and tabular-number alignment for medal scores and kg-difference columns.
+
 - 69.1.0-beta01: Score-based scoreboards (Sinclair, Q-points, GAMX and other scores) can show the kg an athlete needs to move up in the score ranking.
-  - "Show kg to Lead" shows the kg needed to take the lead; "Show kg Delta" shows the kg needed to go up by one rank. Both are on by default and can be enabled independently.
+  - "Show kg to Lead" shows the kg needed to take the lead; 
+  - "Show kg Delta" shows the kg needed to go up by one rank. Both are on by default and can be enabled independently.
   - Available on the scoreboards, medals, rankings and Top Score displays, through the display options, the `showKgLeader` and `showKgDelta` URL parameters, and the matching feature switches.
 
 <!-- 69.0 -->
