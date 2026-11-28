@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-REVISION="69.1.0-beta01ß"
+REVISION="69.1.0-beta02"
 
 set -euo pipefail
 

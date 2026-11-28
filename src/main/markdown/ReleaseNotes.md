@@ -15,7 +15,7 @@
   - The 1:00 and 2:00 clocks become 2:00 and 3:00 on the Announcer and Timekeeper pages, with black-on-yellow warning buttons.
   - Warning and final-warning times, clock displays, forwarded timer data, and audit records follow the allocated clock; a 2:00 clock extended from 1:00 has no initial warning.
 
-- 69.1.0-beta01: Usability: Refined the no-grid scoreboard styles, especially dark mode.
+- 69.1.0-beta01: Usability: Refined the no-grid dark mode scoreboard styles
   - Improved contrast and color separation for current athletes, groups, totals, records, and medal-score columns.
   - Added clearer spacing and tabular-number alignment for medal scores and kg-difference columns.
 
