@@ -37,6 +37,7 @@ import com.vaadin.flow.component.HasValue.ValueChangeEvent;
 import com.vaadin.flow.component.HasValue.ValueChangeListener;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.checkbox.CheckboxGroup;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
@@ -169,6 +170,7 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 	private TextField wrappedBWTextField;
 	private LocalizedIntegerField yobField;
 	private ComboBox<EligibleForIndividualRankingStatus> individualEligibilityField;
+	private Checkbox extraTimeField;
 	private TextField subCategoryField;
 	private NextAthleteAble previousNext;
 	private CardEntry cardEntry = CardEntry.NONE;
@@ -1071,6 +1073,12 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 		FormItem fi3 = layoutAddFormItem(layout, this.individualEligibilityField, Translator.translate("Eligibility.Status"));
 		layout.setColspan(fi3, NB_COLUMNS - 2);
 
+		this.extraTimeField = new Checkbox(Translator.translate("Athlete.ExtraTime"));
+		bindField(this.binder.forField(this.extraTimeField), this.extraTimeField, Athlete::isExtraTime,
+		        Athlete::setExtraTime);
+		FormItem fi5 = layoutAddFormItem(layout, this.extraTimeField, Translator.translate("Athlete.ExtraTimeShort"));
+		layout.setColspan(fi5, NB_COLUMNS - 1);
+
 		return layout;
 	}
 
@@ -1515,6 +1523,7 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 			this.teamField.setReadOnly(false);
 			this.federationCodesField.setReadOnly(false);
 			this.individualEligibilityField.setReadOnly(false);
+			this.extraTimeField.setReadOnly(false);
 		}
 	}
 
@@ -1527,7 +1536,8 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 			return;
 		}
 		AthleteMetadata values = AthleteMetadataEdit.fromForm(this.firstNameField.getValue(), this.lastNameField.getValue(),
-		        this.teamField.getValue(), this.federationCodesField.getValue(), this.individualEligibilityField.getValue());
+		        this.teamField.getValue(), this.federationCodesField.getValue(), this.individualEligibilityField.getValue(),
+		        this.extraTimeField.getValue());
 		this.saveTask.execute(() -> {
 			if (!this.metadataWritable) {
 				throw new SecurityException("Athlete metadata is read-only");

@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.formlayout.FormLayout.ResponsiveStep;
@@ -44,8 +45,8 @@ import app.owlcms.utils.NaturalOrderComparator;
 import ch.qos.logback.classic.Logger;
 
 /**
- * The restricted athlete form: first name, last name, team, record federations and individual eligibility, and nothing
- * else. Replaces the full registration form while the athlete's session is in progress.
+ * The restricted athlete form: first name, last name, team, record federations, individual eligibility and extra
+ * countdown time, and nothing else. Replaces the full registration form while the athlete's session is in progress.
  * Lifting cards remain separate and never open this form.
  * <p>
  * Everything the save needs is captured here, on the UI thread, when the form is opened. The save itself runs in a
@@ -121,8 +122,11 @@ public final class AthleteMetadataForm {
 		eligibility.setAllowCustomValue(false);
 		eligibility.setValue(initial.individualEligibilityStatus());
 		eligibility.setWidthFull();
+		Checkbox extraTime = new Checkbox(Translator.translate("Athlete.ExtraTime"));
+		extraTime.setValue(initial.extraTime());
 		Supplier<AthleteMetadata> currentValues = () -> AthleteMetadataEdit.fromForm(firstName.getValue(),
-		        lastName.getValue(), team.getValue(), federationCodes.getValue(), eligibility.getValue());
+		        lastName.getValue(), team.getValue(), federationCodes.getValue(), eligibility.getValue(),
+		        extraTime.getValue());
 
 		FormLayout layout = new FormLayout();
 		layout.setResponsiveSteps(new ResponsiveStep("0", 1));
@@ -131,6 +135,7 @@ public final class AthleteMetadataForm {
 		layout.addFormItem(team, Translator.translate("Team"));
 		layout.addFormItem(federationCodes, Translator.translate("Registration.Federations"));
 		layout.addFormItem(eligibility, Translator.translate("Eligibility.Status"));
+		layout.addFormItem(extraTime, Translator.translate("Athlete.ExtraTimeShort"));
 
 		VerticalLayout content = new VerticalLayout();
 		FieldOfPlay lifting = OwlcmsFactory.getFOPSessionInProgress(stored.getGroup());
@@ -186,6 +191,7 @@ public final class AthleteMetadataForm {
 		team.setReadOnly(!editable);
 		federationCodes.setReadOnly(!editable);
 		eligibility.setReadOnly(!editable);
+		extraTime.setReadOnly(!editable);
 		HorizontalLayout footer = new HorizontalLayout(cancelButton, save);
 		footer.setWidthFull();
 		footer.setJustifyContentMode(JustifyContentMode.END);

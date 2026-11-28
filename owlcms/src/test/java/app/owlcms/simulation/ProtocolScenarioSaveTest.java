@@ -59,7 +59,7 @@ public class ProtocolScenarioSaveTest {
 
 		AthleteMetadata original = AthleteMetadata.from(athlete);
 		AthleteMetadata corrected = new AthleteMetadata("Fixed", "Corrected", "Other team", "IWF,EWF",
-		        original.eligibleForIndividualRanking(), original.individualEligibilityStatus());
+		        original.eligibleForIndividualRanking(), original.individualEligibilityStatus(), original.extraTime());
 		Long stamp;
 		synchronized (fop) {
 			stamp = AthleteRepository.saveMetadata(athlete.getId(), corrected, athlete.getMetadataUpdatedAt(),

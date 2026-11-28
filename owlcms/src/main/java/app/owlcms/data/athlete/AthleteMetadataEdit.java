@@ -14,9 +14,9 @@ import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.init.OwlcmsFactory;
 
 /**
- * Editing of the name, team, record federations and individual eligibility of an athlete, without touching lifting
- * data. The restricted metadata form uses this class: it opens from the stored row and saves under the monitor of the
- * platform holding the athlete's session.
+ * Editing of the name, team, record federations, individual eligibility and extra countdown time of an athlete,
+ * without touching lifting data. The restricted metadata form uses this class: it opens from the stored row and saves
+ * under the monitor of the platform holding the athlete's session.
  */
 public final class AthleteMetadataEdit {
 
@@ -62,14 +62,15 @@ public final class AthleteMetadataEdit {
 		        : (raw.eligibleForIndividualRanking() ? EligibleForIndividualRankingStatus.ELIGIBLE
 		                : EligibleForIndividualRankingStatus.OOC_INVITED);
 		return new AthleteMetadata(trim(raw.firstName()), trim(raw.lastName()), trim(raw.team()),
-		        trim(raw.federationCodes()), status.isInclusion(), status);
+		        trim(raw.federationCodes()), status.isInclusion(), status, raw.extraTime());
 	}
 
 	/** The values entered in the form. */
 	public static AthleteMetadata fromForm(String firstName, String lastName, String team, String federationCodes,
-	        EligibleForIndividualRankingStatus status) {
+	        EligibleForIndividualRankingStatus status, boolean extraTime) {
 		Objects.requireNonNull(status, "Eligibility status");
-		return normalize(new AthleteMetadata(firstName, lastName, team, federationCodes, status.isInclusion(), status));
+		return normalize(new AthleteMetadata(firstName, lastName, team, federationCodes, status.isInclusion(), status,
+		        extraTime));
 	}
 
 	/**

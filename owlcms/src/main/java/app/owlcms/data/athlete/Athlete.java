@@ -487,6 +487,9 @@ public class Athlete {
 	/** The forced as current. */
 	@Column(columnDefinition = "boolean default false")
 	private boolean forcedAsCurrent = false;
+	/** One minute is added to each countdown given to this athlete. */
+	@Column(columnDefinition = "boolean default false")
+	private boolean extraTime = false;
 	private String isoBirthDate;
 	@Transient
 	@JsonIgnore
@@ -4065,6 +4068,14 @@ public class Athlete {
 		return this.forcedAsCurrent;
 	}
 
+	public boolean isExtraTime() {
+		return this.extraTime;
+	}
+
+	public void setExtraTime(boolean extraTime) {
+		this.extraTime = extraTime;
+	}
+
 	/**
 	 * Checks if is invited.
 	 *
@@ -4751,7 +4762,7 @@ public class Athlete {
 	/** Raw stored values: the public getters trim names, may fix their case, and derive the eligibility boolean. */
 	AthleteMetadata metadata() {
 		return new AthleteMetadata(this.firstName, this.lastName, this.team, this.federationCodes,
-		        this.eligibleForIndividualRanking, this.individualEligibilityStatus);
+		        this.eligibleForIndividualRanking, this.individualEligibilityStatus, this.extraTime);
 	}
 
 	/** Bypass the coupled eligibility setters so preservation retains the exact stored boolean and nullable enum. */
@@ -4762,6 +4773,7 @@ public class Athlete {
 		this.federationCodes = metadata.federationCodes();
 		this.eligibleForIndividualRanking = metadata.eligibleForIndividualRanking();
 		this.individualEligibilityStatus = metadata.individualEligibilityStatus();
+		this.extraTime = metadata.extraTime();
 	}
 
 	public void setEligibleForTeamRanking(boolean eligibleForTeamRanking) {

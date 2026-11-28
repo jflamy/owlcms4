@@ -43,6 +43,7 @@ public final class AthleteDiff {
 		values.put("withdrawnFromSnatch", athlete.withdrawnFromSnatch());
 		values.put("withdrawnFromCleanJerk", athlete.withdrawnFromCJ());
 		values.put("forcedAsCurrent", athlete.isForcedAsCurrent());
+		values.put("extraTime", athlete.isExtraTime());
 		addAttempt(values, "snatch1", athlete.getSnatch1AutomaticProgression(), athlete.getSnatch1Declaration(),
 				athlete.getSnatch1Change1(), athlete.getSnatch1Change2(), athlete.getSnatch1ActualLift());
 		addAttempt(values, "snatch2", athlete.getSnatch2AutomaticProgression(), athlete.getSnatch2Declaration(),
