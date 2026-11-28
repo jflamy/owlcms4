@@ -10,25 +10,135 @@ The details of each system are described below.
 
 ## Summary Table
 
-| Family | Short Label | Selector Label | Basis / Adjustments | Typical Use |
-| --- | --- | --- | --- | --- |
-| **GAMX** | `GAMX` | `GAMX (Total, 15+, BW-Adjusted)` | Peer-relative score at actual body weight (world elite ≈ 1000); equitable across men and women | Official IWF ranking system (since May 2026); best athlete and mixed team awards |
-| **GAMX** | `GAMX-M` | `GAMX-M (Total, Masters, Age- and BW-Adjusted)` | Peer-relative score adjusted for Masters age and body weight | Masters best-athlete, score-based medal, and team rankings |
-| **GAMX** | `GAMX-U` | `GAMX-U (Total, 7-17, Age- and BW-Adjusted)` | Peer-relative score adjusted for youth age and body weight (USA national U11–U20 data) | Youth competitions where physical development varies sharply by age |
-| **GAMX** | `GAMX-A` | `GAMX-A (Total, 13-40, Age- and BW-Adjusted)` | Peer-relative score adjusted for age and body weight across ages 13–40 (large USA meets) | Club or regional meets comparing best effort across youth, senior, and masters |
-| **GAMX** *(single lift)* | `GAMX-S` | `GAMX-S (Snatch, 15+, BW-Adjusted)` | Peer-relative snatch score at actual body weight | Best snatch award and results reports |
-| **GAMX** *(single lift)* | `GAMX-J` | `GAMX-J (Clean & Jerk, 15+, BW-Adjusted)` | Peer-relative clean & jerk score at actual body weight | Best clean & jerk award and results reports |
-| **GAMX** *(single lift)* | `GAMX-SM` | `GAMX-SM (Snatch, Masters, Age- and BW-Adjusted)` | Peer-relative snatch score adjusted for Masters age and body weight | Masters best snatch award and results reports |
-| **GAMX** *(single lift)* | `GAMX-JM` | `GAMX-JM (Clean & Jerk, Masters, Age- and BW-Adjusted)` | Peer-relative clean & jerk score adjusted for Masters age and body weight | Masters best clean & jerk award and results reports |
-| **Q** | `QPoints` | `QPoints (Total, 15+, BW-Adjusted)` | Body-weight-adjusted total using modern statistical modeling | Alternative to Sinclair for ages 15+ |
-| **Q** | `QMasters` | `QMasters (Total, Masters, Age- and BW-Adjusted)` | Age- and body-weight-adjusted total for Masters | IMWA and Masters federations (since 2025) |
-| **Q** | `QYouth` | `QYouth (Total, 7-20, Age- and BW-Adjusted)` | Age- and body-weight-adjusted total for youth | Youth score-based medals and best-lifter awards |
-| **Sinclair** | `Sinclair` | `Sinclair (Total, 15+, BW-Adjusted)` | Body-weight-adjusted total derived from World Championship data (15+) | Legacy scoring; still used by some federations |
-| **Sinclair** | `SMHF` | `SMHF (Total, Masters, Age- and BW-Adjusted)` | Sinclair–Meltzer–Huebner–Faber; age- and body-weight-adjusted total (uses 2020 Sinclair) | Traditional Masters formula |
-| **Robi** | `Robi` | `Robi` | Per-category IWF benchmark points | Former IWF system; evaluates category performance rather than body weight |
-| **At SR Category Weight** | `Cat. Wt. GAMX` | `GAMX at SR Category Weight` | `GAMX` computed at the upper limit of the athlete's Senior IWF category | Best-athlete award based on international medal potential |
-| **At SR Category Weight** | `Category QPoints` | `QPoints at SR Category Weight` | `QPoints` computed at the upper limit of the athlete's Senior IWF category | Best-athlete award based on medal potential using QPoints |
-| **At SR Category Weight** | `Category Sinclair` | `Sinclair at SR Category Weight` | `Sinclair` computed at the upper limit of the athlete's Senior IWF category | Best-athlete award based on medal potential using Sinclair |
+<table style="display: table; width: 100%; border-collapse: collapse; font-size: 0.92em;">
+  <thead>
+    <tr style="background-color: #dce5ee; text-align: left;">
+      <th style="border: 1px solid #c5cfd9; padding: 8px; width: 15%;">Short Label</th>
+      <th style="border: 1px solid #c5cfd9; padding: 8px; width: 27%;">Selector Label</th>
+      <th style="border: 1px solid #c5cfd9; padding: 8px; width: 30%;">Basis / Adjustments</th>
+      <th style="border: 1px solid #c5cfd9; padding: 8px; width: 28%;">Typical Use</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr style="background-color: #edf2f7;">
+      <td colspan="4" style="border: 1px solid #c5cfd9; padding: 6px 8px;"><strong>GAMX Family</strong></td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>GAMX</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">GAMX (Total, 15+, BW-Adjusted)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Peer-relative score at actual body weight (world elite &approx; 1000); equitable across men and women</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Official IWF ranking system (since May 2026); best athlete and mixed team awards</td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>GAMX-M</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">GAMX-M (Total, Masters, Age- and BW-Adjusted)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Peer-relative score adjusted for Masters age and body weight</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Masters best-athlete, score-based medal, and team rankings</td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>GAMX-U</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">GAMX-U (Total, 7-17, Age- and BW-Adjusted)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Peer-relative score adjusted for youth age and body weight (USA national U11&ndash;U20 data)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Youth competitions where physical development varies sharply by age</td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>GAMX-A</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">GAMX-A (Total, 13-40, Age- and BW-Adjusted)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Peer-relative score adjusted for age and body weight across ages 13&ndash;40 (large USA meets)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Club or regional meets comparing best effort across youth, senior, and masters</td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>GAMX-S</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">GAMX-S (Snatch, 15+, BW-Adjusted)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Peer-relative snatch score at actual body weight</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Best snatch award and results reports</td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>GAMX-J</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">GAMX-J (Clean &amp; Jerk, 15+, BW-Adjusted)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Peer-relative clean &amp; jerk score at actual body weight</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Best clean &amp; jerk award and results reports</td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>GAMX-SM</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">GAMX-SM (Snatch, Masters, Age- and BW-Adjusted)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Peer-relative snatch score adjusted for Masters age and body weight</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Masters best snatch award and results reports</td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>GAMX-JM</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">GAMX-JM (Clean &amp; Jerk, Masters, Age- and BW-Adjusted)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Peer-relative clean &amp; jerk score adjusted for Masters age and body weight</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Masters best clean &amp; jerk award and results reports</td>
+    </tr>
+    <tr style="background-color: #edf2f7;">
+      <td colspan="4" style="border: 1px solid #c5cfd9; padding: 6px 8px;"><strong>Q Family</strong></td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>QPoints</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">QPoints (Total, 15+, BW-Adjusted)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Body-weight-adjusted total using modern statistical modeling</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Alternative to Sinclair for ages 15+</td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>QMasters</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">QMasters (Total, Masters, Age- and BW-Adjusted)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Age- and body-weight-adjusted total for Masters</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">IMWA and Masters federations (since 2025)</td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>QYouth</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">QYouth (Total, 7-20, Age- and BW-Adjusted)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Age- and body-weight-adjusted total for youth</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Youth score-based medals and best-lifter awards</td>
+    </tr>
+    <tr style="background-color: #edf2f7;">
+      <td colspan="4" style="border: 1px solid #c5cfd9; padding: 6px 8px;"><strong>Sinclair</strong></td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>Sinclair</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Sinclair (Total, 15+, BW-Adjusted)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Body-weight-adjusted total derived from World Championship data (15+)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Legacy scoring; still used by some federations</td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>SMHF</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">SMHF (Total, Masters, Age- and BW-Adjusted)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Sinclair&ndash;Meltzer&ndash;Huebner&ndash;Faber; age- and body-weight-adjusted total (uses 2020 Sinclair)</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Traditional Masters formula</td>
+    </tr>
+    <tr style="background-color: #edf2f7;">
+      <td colspan="4" style="border: 1px solid #c5cfd9; padding: 6px 8px;"><strong>Robi</strong></td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>Robi</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Robi</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Per-category IWF benchmark points</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Former IWF system; evaluates category performance rather than body weight</td>
+    </tr>
+    <tr style="background-color: #edf2f7;">
+      <td colspan="4" style="border: 1px solid #c5cfd9; padding: 6px 8px;"><strong>At SR Category Weight</strong></td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>Cat. Wt. GAMX</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">GAMX at SR Category Weight</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">GAMX computed at the upper limit of the athlete's Senior IWF category</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Best-athlete award based on international medal potential</td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>Category QPoints</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">QPoints at SR Category Weight</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">QPoints computed at the upper limit of the athlete's Senior IWF category</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Best-athlete award based on medal potential using QPoints</td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top; white-space: nowrap;"><strong>Category Sinclair</strong></td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Sinclair at SR Category Weight</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Sinclair computed at the upper limit of the athlete's Senior IWF category</td>
+      <td style="border: 1px solid #d0d7de; padding: 6px 8px; vertical-align: top;">Best-athlete award based on medal potential using Sinclair</td>
+    </tr>
+  </tbody>
+</table>
 
 ## GAMX Family
 
