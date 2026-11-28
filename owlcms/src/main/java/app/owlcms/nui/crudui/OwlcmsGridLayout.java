@@ -33,6 +33,7 @@ public class OwlcmsGridLayout extends WindowBasedCrudLayout {
 	
 	private OwlcmsCrudGrid<?> owlcmsCrudGrid;
 	private H3 dialogCaption;
+	private Component pendingCaptionBadge;
 	private boolean dialogCloseOnOutsideClick = true;
 	private Runnable dialogCloseAction;
 
@@ -134,6 +135,15 @@ public class OwlcmsGridLayout extends WindowBasedCrudLayout {
 		}
 	}
 
+	public void showForm(CrudOperation operation, Component form, String caption, Component captionBadge) {
+		this.pendingCaptionBadge = captionBadge;
+		try {
+			showForm(operation, form, caption);
+		} finally {
+			this.pendingCaptionBadge = null;
+		}
+	}
+
 	@Override
 	public void showDialog(String caption, Component form) {
 		VerticalLayout dialogLayout = new VerticalLayout(form);
@@ -144,6 +154,9 @@ public class OwlcmsGridLayout extends WindowBasedCrudLayout {
 		this.dialogCaption = new H3(caption);
 		this.dialogCaption.getStyle().set("margin-top", "0");
 		this.dialogCaption.getStyle().set("margin-bottom", "0");
+		if (this.pendingCaptionBadge != null) {
+			this.dialogCaption.add(this.pendingCaptionBadge);
+		}
 		this.dialog = new Dialog(this.dialogCaption, dialogLayout);
 		// Closing the form must also detach all subsequently opened confirmations.
 		this.dialog.setModality(ModalityMode.STRICT);

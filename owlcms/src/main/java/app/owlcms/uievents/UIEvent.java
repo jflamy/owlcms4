@@ -1176,6 +1176,25 @@ public class UIEvent {
 
 	}
 
+	static public class ExtraTimeChanged extends UIEvent {
+		private Long athleteId;
+		private boolean extraTime;
+
+		public ExtraTimeChanged(Long athleteId, boolean extraTime, Object origin, FieldOfPlay fop) {
+			super(origin, fop);
+			this.athleteId = athleteId;
+			this.extraTime = extraTime;
+		}
+
+		public Long getAthleteId() {
+			return this.athleteId;
+		}
+
+		public boolean isExtraTime() {
+			return this.extraTime;
+		}
+	}
+
 	/**
 	 * Class LiftingOrderUpdated.
 	 */

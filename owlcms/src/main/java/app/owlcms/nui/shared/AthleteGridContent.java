@@ -94,6 +94,7 @@ import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.fieldofplay.IBreakTimer;
 import app.owlcms.fieldofplay.IProxyTimer;
+import app.owlcms.fieldofplay.ClockAllocation;
 import app.owlcms.i18n.Translator;
 import app.owlcms.nui.crudui.OwlcmsCrudFormFactory;
 import app.owlcms.nui.crudui.OwlcmsCrudGrid;
@@ -1301,6 +1302,18 @@ public abstract class AthleteGridContent extends BaseContent
 	}
 
 	@Subscribe
+	public void slaveExtraTimeChanged(UIEvent.ExtraTimeChanged e) {
+		Athlete current = getFop() != null ? getFop().getCurAthlete() : null;
+		if (current == null || e.getAthleteId() == null || !e.getAthleteId().equals(current.getId())) {
+			return;
+		}
+		UIEventProcessor.uiAccess(this.topBar, this.uiEventBus, e, () -> {
+			updateResetButtons(current);
+			updateExtraTimeIndicator(current);
+		});
+	}
+
+	@Subscribe
 	public void slaveUpdateGrid(UIEvent.Decision e) {
 		if (this.getCrudGrid() == null) {
 			return;
@@ -1399,13 +1412,36 @@ public abstract class AthleteGridContent extends BaseContent
 	}
 
 	protected void create1MinButton() {
-		this._1min = new Button(formatDuration(Competition.athleteTimerOneMinute), (e) -> do1Minute());
+		this._1min = new Button(formatDuration(ClockAllocation.shortClockMillis(false)), (e) -> do1Minute());
 		this._1min.getElement().setAttribute("theme", "icon");
 	}
 
 	protected void create2MinButton() {
-		this._2min = new Button(formatDuration(Competition.athleteTimerTwoMinutes), (e) -> do2Minutes());
+		this._2min = new Button(formatDuration(ClockAllocation.longClockMillis(false)), (e) -> do2Minutes());
 		this._2min.getElement().setAttribute("theme", "icon");
+	}
+
+	protected void updateResetButtons(Athlete athlete) {
+		boolean extraTime = athlete != null && athlete.isExtraTime();
+		styleResetButton(this._1min, ClockAllocation.shortClockMillis(extraTime), extraTime);
+		styleResetButton(this._2min, ClockAllocation.longClockMillis(extraTime), extraTime);
+	}
+
+	// same black-on-yellow warning look as the athlete card "Accept Change" button
+	private static void styleResetButton(Button button, int millis, boolean extraTime) {
+		if (button == null) {
+			return;
+		}
+		button.setText(formatDuration(millis));
+		if (extraTime) {
+			button.getElement().setAttribute("theme", "primary contrast icon");
+			button.getStyle().set("background-color", "#FFC107");
+			button.getStyle().set("color", "#000000");
+		} else {
+			button.getElement().setAttribute("theme", "icon");
+			button.getStyle().remove("background-color");
+			button.getStyle().remove("color");
+		}
 	}
 
 	private static String formatDuration(int millis) {
@@ -1748,6 +1784,7 @@ public abstract class AthleteGridContent extends BaseContent
 		getFop().fopEventPost(forceTime);
 		// the field of play adds the current athlete's extra minute
 		Integer timeSet = forceTime.getTimeSet();
+		updateResetButtons(getFop().getCurAthlete());
 		passiveTimerDisplay(timeSet != null ? timeSet : officialClock);
 	}
 
@@ -2073,6 +2110,7 @@ public abstract class AthleteGridContent extends BaseContent
 			Group group = getFop().getGroup();
 			// ** this.setValue(group); // does nothing if already correct
 			Integer attemptsDone = (athlete != null ? athlete.getAttemptsDone() : 0);
+			updateResetButtons(athlete != null && attemptsDone < 6 ? athlete : null);
 			// logger.debug("doUpdateTopBar {} {} {}", LoggerUtils.whereFrom(), athlete,
 			// attemptsDone);
 			if (athlete != null && attemptsDone < 6) {

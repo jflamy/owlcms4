@@ -2652,7 +2652,9 @@ public class FieldOfPlay implements IUnregister {
 		if (result.saved()) {
 			this.recordMapsStale = true;
 			// the next clock reset for this athlete must see the change; the clock already set is not touched
-			applyExtraTimeToRetainedAthletes(athleteId, metadata.extraTime());
+			if (applyExtraTimeToRetainedAthletes(athleteId, metadata.extraTime())) {
+				pushOutUIEvent(new UIEvent.ExtraTimeChanged(athleteId, metadata.extraTime(), origin, this));
+			}
 		}
 		this.logger.info("{}athlete {} metadata {}", FieldOfPlay.getLoggingName(this), athleteId,
 		        result.stale() ? "stale, not saved" : "saved");
@@ -2660,7 +2662,8 @@ public class FieldOfPlay implements IUnregister {
 	}
 
 	/** Updates the retained athletes in place: their identity matters to the clock and decision logic. */
-	private void applyExtraTimeToRetainedAthletes(Long athleteId, boolean extraTime) {
+	private boolean applyExtraTimeToRetainedAthletes(Long athleteId, boolean extraTime) {
+		boolean changed = false;
 		List<Athlete> retained = new ArrayList<>();
 		for (List<Athlete> list : Arrays.asList(this.liftingOrder, this.displayOrder, this.resultsOrder, this.leaders)) {
 			if (list != null) {
@@ -2671,9 +2674,13 @@ public class FieldOfPlay implements IUnregister {
 		        this.athleteUnderReview));
 		for (Athlete a : retained) {
 			if (a != null && athleteId.equals(a.getId())) {
+				if (a.isExtraTime() != extraTime) {
+					changed = true;
+				}
 				a.setExtraTime(extraTime);
 			}
 		}
+		return changed;
 	}
 
 	public void recomputeRecords(Athlete curAthlete) {

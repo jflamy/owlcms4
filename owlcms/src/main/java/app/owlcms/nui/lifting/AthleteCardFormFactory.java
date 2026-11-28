@@ -34,6 +34,7 @@ import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.NativeLabel;
 import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment;
@@ -138,6 +139,7 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 	private Button cancelButton;
 	private IAthleteEditing origin;
 	private Athlete originalAthlete;
+	private boolean cardExtraTime;
 	private ConcurrentEditCheck concurrentEditCheck;
 	private FormSaveTask saveTask;
 	private TextField snatch1ActualLift;
@@ -307,6 +309,23 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 		return (startNumber != null ? "[" + startNumber + "] " : "") + aFromDb.getFullId() + entryString;
 	}
 
+	@Override
+	public Component buildCaptionBadge(CrudOperation operation, Athlete domainObject) {
+		if (!this.cardExtraTime) {
+			return null;
+		}
+		Span badge = new Span(Translator.translate("Athlete.ExtraTimeShort"));
+		badge.getElement().getThemeList().add("badge");
+		badge.getStyle()
+		        .set("background-color", "#FFC107")
+		        .set("color", "#000000")
+		        .set("font-weight", "600")
+		        .set("margin-left", "0.6em")
+		        .set("vertical-align", "middle");
+		badge.getElement().setAttribute("data-testid", "athlete-card-extra-time");
+		return badge;
+	}
+
 	/**
 	 * @see app.owlcms.nui.crudui.OwlcmsCrudFormFactory#buildFooter(org.vaadin.crudui.crud.CrudOperation, java.lang.Object,
 	 *      com.vaadin.flow.component.ComponentEventListener, com.vaadin.flow.component.ComponentEventListener,
@@ -473,6 +492,7 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 			this.originalAthlete = aFromList;
 		}
 		Athlete aFromDb = AthleteRepository.findById(aFromList.getId());
+		this.cardExtraTime = aFromDb != null && aFromDb.isExtraTime();
 		this.concurrentEditCheck = ConcurrentEditCheck.open(aFromDb);
 		Athlete.conditionalCopy(getEditedAthlete(), aFromDb, true, true, true);
 
