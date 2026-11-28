@@ -16,6 +16,8 @@
 - 69.0.2: Usability: On the Registration page, Clear Lifts, Clear Weigh-In, and Draw Lot Numbers now show a warning when the competition is under way (any athlete has been weighed in).
   - Draw Lot Numbers also warns before redrawing once any athlete has a non-zero lot number.
 
+- 69.0.2: Added descriptions of the scoring systems to the documentation
+
 - 69.0.2: Jury Control vs Jury Size
   - Jury Control offers jury sizes up to the competition jury size only.
   - Lowering the competition jury size also lowers the platforms that were above it.
