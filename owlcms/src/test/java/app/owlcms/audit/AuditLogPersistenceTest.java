@@ -37,7 +37,7 @@ public class AuditLogPersistenceTest {
 			assertEquals(0, checked.unsealed());
 			assertTrue(checked.publicKey().isBuiltin());
 		}
-		assertEquals(2, named(root, AuditFileStore.PLAIN_INFIX).size());
+		assertEquals(2, named(root, AuditFileStore.SHORT_INFIX).size());
 		assertFalse(Files.exists(root.resolve("logs/audit/A.log")));
 	}
 

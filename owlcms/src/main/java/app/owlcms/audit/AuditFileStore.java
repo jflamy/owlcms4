@@ -40,8 +40,9 @@ public final class AuditFileStore implements AutoCloseable {
 	private static final Logger logger = (Logger) LoggerFactory.getLogger(AuditFileStore.class);
 	static final DateTimeFormatter NAME_TIME =
 			DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH-mm-ss.SSS'Z'").withZone(ZoneOffset.UTC);
-	static final String SEALED_INFIX = "_sealed_";
-	static final String PLAIN_INFIX = "_plain_";
+	static final String FULL_INFIX = "_full_";
+	static final String SHORT_INFIX = "_short_";
+	static final String LEGACY_SEALED_INFIX = "_sealed_";
 	static final String NAME_TIME_PATTERN = "\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}\\.\\d{3}Z";
 	private final Path directory;
 	private final AuditSigningKey key;
@@ -51,7 +52,7 @@ public final class AuditFileStore implements AutoCloseable {
 	private final LongSupplier nanos;
 	private final String runId;
 	private final String version;
-	/** Notified after each event's plain line is written; audit.open headers are not plain lines. */
+	/** Notified after each event's short line is written; audit.open headers are not short lines. */
 	private final BiConsumer<String, String> readable;
 	private final Map<String, FileState> streams = new HashMap<>();
 	private final Map<String, String> filenames = new HashMap<>();
@@ -99,7 +100,7 @@ public final class AuditFileStore implements AutoCloseable {
 			AuditRecordSnapshot.Line line = record.line(sequence);
 			state.segment.append(line.fullBytes());
 			state.segment.awaitSeals();
-			state.plain.append(line.readable());
+			state.shortFile.append(line.readable());
 			this.readable.accept(stream, line.readable());
 			this.lastTimestamps.put(stream, record.timestamp());
 			state = rollIfNeeded(stream, state, record.timestamp());
@@ -174,7 +175,7 @@ public final class AuditFileStore implements AutoCloseable {
 					failure.addSuppressed(failed);
 				}
 			}
-			state.plain.close();
+			state.shortFile.close();
 		}
 		try {
 			this.signing.close();
@@ -213,7 +214,7 @@ public final class AuditFileStore implements AutoCloseable {
 
 	private FileState roll(String stream, FileState state, OffsetDateTime openedAt) throws IOException {
 		state.segment.close();
-		state.plain.close();
+		state.shortFile.close();
 		verifyCurrentSegment(state);
 		String previousHash = state.segment.lastBlockHash();
 		FileState next = open(stream, state.path.getFileName().toString(), previousHash, openedAt);
@@ -236,13 +237,13 @@ public final class AuditFileStore implements AutoCloseable {
 		if (newest != null) {
 			String name = newest.getFileName().toString();
 			Instant lastStamp = Instant.from(NAME_TIME.parse(
-					name.substring(prefix.length() + SEALED_INFIX.length(), name.length() - 4)));
+					name.substring(prefix.length() + FULL_INFIX.length(), name.length() - 4)));
 			if (!stamp.isAfter(lastStamp)) {
 				stamp = lastStamp.plusMillis(1);
 			}
 		}
 		while (true) {
-			path = this.directory.resolve(prefix + SEALED_INFIX + NAME_TIME.format(stamp) + ".log");
+			path = this.directory.resolve(prefix + FULL_INFIX + NAME_TIME.format(stamp) + ".log");
 			try {
 				channel = FileChannel.open(path, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
 				break;
@@ -266,7 +267,7 @@ public final class AuditFileStore implements AutoCloseable {
 					this.clock, this.nanos, stream, this.runId, path.getFileName().toString(), this.version,
 					header.line(1).fullBytes(), previousFile, previousHash);
 			this.lastTimestamps.put(stream, openedAt);
-			return new FileState(path, start, output, segment, new PlainFile(plainPath(prefix, path)));
+			return new FileState(path, start, output, segment, new ShortFile(shortPath(prefix, path)));
 		} catch (IOException | RuntimeException e) {
 			try {
 				output.close();
@@ -278,7 +279,7 @@ public final class AuditFileStore implements AutoCloseable {
 	}
 
 	private Path latest(String prefix) throws IOException {
-		String pattern = Pattern.quote(prefix) + SEALED_INFIX + NAME_TIME_PATTERN + "\\.log";
+		String pattern = Pattern.quote(prefix) + FULL_INFIX + NAME_TIME_PATTERN + "\\.log";
 		try (Stream<Path> files = Files.list(this.directory)) {
 			return files.filter(path -> path.getFileName().toString().matches(pattern))
 					.max(Comparator.comparing(path -> path.getFileName().toString())).orElse(null);
@@ -361,29 +362,29 @@ public final class AuditFileStore implements AutoCloseable {
 		}
 	}
 
-	/** The plain file pairs with its sealed file: same stream prefix and timestamp. */
-	private Path plainPath(String prefix, Path sealed) {
-		String name = sealed.getFileName().toString();
-		return this.directory.resolve(prefix + PLAIN_INFIX + name.substring(prefix.length() + SEALED_INFIX.length()));
+	/** The short file pairs with its full file: same stream prefix and timestamp. */
+	private Path shortPath(String prefix, Path full) {
+		String name = full.getFileName().toString();
+		return this.directory.resolve(prefix + SHORT_INFIX + name.substring(prefix.length() + FULL_INFIX.length()));
 	}
 
 	private record FileState(Path path, long start, ChannelOutput output, SealedAuditStream segment,
-			PlainFile plain) {
+			ShortFile shortFile) {
 	}
 
 	/** Opened on its first line, so a file holding no events yet is never created. */
-	static final class PlainFile {
+	static final class ShortFile {
 		private final Path path;
 		private FileChannel channel;
 		private boolean failed;
 
-		PlainFile(Path path) {
+		ShortFile(Path path) {
 			this.path = path;
 		}
 
 		/**
-		 * The plain file is a readable copy cut from the sealed lines, not evidence: an I/O error on it is logged once and
-		 * stops this copy until the next file; it never fails the sealed write.
+		 * The short file is a readable copy cut from the full lines, not evidence: an I/O error on it is logged once
+		 * and stops this copy until the next file; it never fails the full write.
 		 */
 		void append(String line) {
 			if (this.failed) {
@@ -438,7 +439,7 @@ public final class AuditFileStore implements AutoCloseable {
 		private void failed(IOException e) {
 			if (!this.failed) {
 				this.failed = true;
-				logger.error("Plain audit file {} is incomplete; its sealed file is not affected, and the plain lines "
+				logger.error("Short audit file {} is incomplete; its full file is not affected, and the short lines "
 						+ "can be cut from it", this.path, e);
 			}
 		}

@@ -65,7 +65,7 @@ echo "started pid $!, output in $OUT"
 # 5. ready when the page answers and startup is complete (the port opens before the import and startup finish)
 for _ in $(seq 1 120); do
 	code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 "http://localhost:$PORT/")
-	if [[ "$code" == "200" ]] && grep -q "application.started" logs/audit/competition_plain_*.log 2> /dev/null; then
+	if [[ "$code" == "200" ]] && grep -q "application.started" logs/audit/competition_short_*.log 2> /dev/null; then
 		echo "ready: $(grep -h 'Importing' logs/owlcms.log 2> /dev/null | tail -1 | cut -c1-140)"
 		exit 0
 	fi

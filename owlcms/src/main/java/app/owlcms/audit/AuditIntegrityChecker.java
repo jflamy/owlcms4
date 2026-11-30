@@ -369,7 +369,9 @@ public final class AuditIntegrityChecker {
 			return stream.filter(Files::isRegularFile)
 					.filter(path -> {
 						String name = path.getFileName().toString();
-						return (name.contains(AuditFileStore.SEALED_INFIX) || name.contains("_full"))
+						return (name.contains(AuditFileStore.FULL_INFIX)
+								|| name.contains(AuditFileStore.LEGACY_SEALED_INFIX)
+								|| name.contains("_full"))
 								&& name.endsWith(".log");
 					})
 					.sorted(Comparator.comparing(path -> path.getFileName().toString())).toList();

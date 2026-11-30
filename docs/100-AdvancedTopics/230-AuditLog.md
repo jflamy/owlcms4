@@ -21,13 +21,13 @@ The page has two parts:
 The files are in the `logs/audit` directory of the OWLCMS installation. There is one stream per platform, plus a `competition` stream for actions not tied to a platform (application start, logins, exports).
 
 ```
-logs/audit/A_sealed_2026-11-16T23-02-45.786Z.log      platform A, readable columns + JSON, sealed
-logs/audit/A_plain_2026-11-16T23-02-45.786Z.log       platform A, readable columns only
-logs/audit/competition_sealed_2026-11-16T23-02-29.975Z.log
+logs/audit/A_full_2026-11-16T23-02-45.786Z.log        platform A, readable columns + JSON, sealed
+logs/audit/A_short_2026-11-16T23-02-45.786Z.log       platform A, readable columns only
+logs/audit/competition_full_2026-11-16T23-02-29.975Z.log
 ```
 
-- **Use the `_sealed_` file for analysis.** It is the only one with the JSON. The `_plain_` file has the same records without the JSON, and without the `audit.open` header line, for reading.
-- A new file is started at every OWLCMS start, and when a file reaches 10 MB. The time in the file name is UTC and sorts correctly, so `A_sealed_*.log` lists a platform's files in order.
+- **Use the `_full_` file for analysis.** It is the only one with the JSON. The `_short_` file has the same records without the JSON, and without the `audit.open` header line, for reading.
+- A new file is started at every OWLCMS start, and when a file reaches 10 MB. The time in the file name is UTC and sorts correctly, so `A_full_*.log` lists a platform's files in order.
 - The sequence number restarts at 1 in every file. Use the timestamp, not the sequence, to order records across files.
 
 ### Line format
@@ -193,13 +193,13 @@ The examples use [jq](https://jqlang.org). The first two steps prepare the data;
 Convert a sealed file into one JSON record per line (JSON Lines). All the following examples read `A.jsonl`:
 
 ```bash
-jq -cR 'select(test("^ *[0-9]+ \\| ")) | sub("^.*? \\| json="; "") | fromjson' A_sealed_*.log > A.jsonl
+jq -cR 'select(test("^ *[0-9]+ \\| ")) | sub("^.*? \\| json="; "") | fromjson' A_full_*.log > A.jsonl
 ```
 
 - `-R` reads each line as a string; `select(test(...))` keeps the record lines and skips the control lines;
 - `sub(...)` removes everything up to ` | json=`; `fromjson` parses the rest.
 
-A platform's log is usually split into several files: a new one is started at every OWLCMS start and when a file reaches 10 MB. Give them all at once, as above: the shell expands `A_sealed_*.log` in name order, which is time order, so `A.jsonl` holds the whole competition in order. The queries below do not use `sequence`, which restarts in every file.
+A platform's log is usually split into several files: a new one is started at every OWLCMS start and when a file reaches 10 MB. Give them all at once, as above: the shell expands `A_full_*.log` in name order, which is time order, so `A.jsonl` holds the whole competition in order. The queries below do not use `sequence`, which restarts in every file.
 
 ### Helper functions
 
