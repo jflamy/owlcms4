@@ -680,7 +680,7 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 	private static Element createAudioElement(String soundName) {
 		Element sound = new Element("audio");
 		sound.setAttribute("preload", "auto");
-		sound.setAttribute("src", "../local/sounds/" + soundName + ".mp3");
+		sound.setAttribute("src", "local/sounds/" + soundName + ".mp3");
 		sound.setAttribute("hidden", true);
 		return sound;
 	}

@@ -40,9 +40,9 @@ class PassiveTimerElement extends LitElement {
     this.silent = true;
     this.initialWarningThresholdSeconds = -1;
     this.finalWarningThresholdSeconds = -1;
-    this.initialWarningSoundUrl = "../local/sounds/initialWarning.mp3";
-    this.finalWarningSoundUrl = "../local/sounds/finalWarning.mp3";
-    this.timeOverSoundUrl = "../local/sounds/timeOver.mp3";
+    this.initialWarningSoundUrl = "local/sounds/initialWarning.mp3";
+    this.finalWarningSoundUrl = "local/sounds/finalWarning.mp3";
+    this.timeOverSoundUrl = "local/sounds/timeOver.mp3";
     this._animationFrameId = null;
     this._elapsed = null;
     this._lastCommandSequence = 0;

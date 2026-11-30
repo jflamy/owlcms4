@@ -16,7 +16,7 @@ class DecisionElement extends LitElement {
   render() {
     return html` 
       <link rel="stylesheet" type="text/css" .href="${stylesheetHref(this, "decision-lights")}" />
-      <audio preload="auto" id="down" src="../local/sounds/down.mp3"></audio>
+      <audio preload="auto" id="down" src="local/sounds/down.mp3"></audio>
       <div class="decisionWrapper ${this.showJuryRow() ? 'withJury' : ''} ${this.juryOnly() ? 'juryOnly' : ''}" style="${this.decisionWrapperStyle()}" >
         <div class="down" style="font-weight: 900; ${this.downStyles()}"><vaadin-icon icon="vaadin:arrow-circle-down"></vaadin-icon></div>
         ${this.juryOnly() ? '' : html`<div class="decisions" style="${this.decisionsStyles()}">

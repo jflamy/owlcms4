@@ -12,7 +12,7 @@ class BeepElement extends LitElement {
   }
 
   render() {
-    return html`<audio preload="auto" id="beeper" src="../local/sounds/beepBeep.mp3"></audio>`;
+    return html`<audio preload="auto" id="beeper" src="local/sounds/beepBeep.mp3"></audio>`;
   }
 
   static get properties() {

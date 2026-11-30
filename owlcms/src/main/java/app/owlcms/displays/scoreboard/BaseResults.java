@@ -1775,23 +1775,23 @@ public class BaseResults extends LitTemplate
 	protected String getLogoSrc() {
 		try {
 			ResourceWalker.getFileOrResourcePath("logos/bottomLogo.svg");
-			return "../../../../local/logos/bottomLogo.svg";
+			return "local/logos/bottomLogo.svg";
 		} catch (FileNotFoundException e) {
 			try {
 				ResourceWalker.getFileOrResourcePath("logos/bottomLogo.png");
-				return "../../../../local/logos/bottomLogo.png";
+				return "local/logos/bottomLogo.png";
 			} catch (FileNotFoundException e2) {
 				try {
 					ResourceWalker.getFileOrResourcePath("logos/left.svg");
-					return "../../../../local/logos/left.svg";
+					return "local/logos/left.svg";
 				} catch (FileNotFoundException e3) {
 					try {
 						ResourceWalker.getFileOrResourcePath("logos/left.png");
-						return "../../../../local/logos/left.png";
+						return "local/logos/left.png";
 					} catch (FileNotFoundException e4) {
 						// nothing found; still point to bottomLogo.svg so the
 						// missing image location is obvious in the UI
-						return "../../../../local/logos/bottomLogo.svg";
+						return "local/logos/bottomLogo.svg";
 					}
 				}
 			}
