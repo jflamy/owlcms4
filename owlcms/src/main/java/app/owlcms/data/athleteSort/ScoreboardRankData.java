@@ -194,6 +194,17 @@ public final class ScoreboardRankData {
 		return Translator.translate("Results.Extra/Invited", locale);
 	}
 
+	public static Object formatExcelRank(Athlete athlete, Integer rank, Ranking ranking, Category category,
+	        Locale locale) {
+		if (rank == null) {
+			return "";
+		}
+		if (rank > 0) {
+			return rank;
+		}
+		return formatRank(athlete, rank, ranking, category, "", locale);
+	}
+
 	public static String formatRank(Athlete athlete, Integer rank, Ranking ranking, Category category,
 	        Locale locale) {
 		return formatRank(athlete, rank, ranking, category, "-", locale);
@@ -230,20 +241,19 @@ public final class ScoreboardRankData {
 	}
 
 	private static boolean isTotalRanking(Ranking ranking) {
-		return ranking == Ranking.TOTAL || ranking == Ranking.CATEGORY_SCORE || ranking == Ranking.CUSTOM;
+		return ranking != null && ranking != Ranking.SNATCH && ranking != Ranking.CLEANJERK;
 	}
 
 	private static boolean isRankFinishedWithZero(Athlete athlete, Ranking ranking) {
 		if (athlete == null || ranking == null || athlete.getActuallyAttemptedLifts() <= 0) {
 			return false;
 		}
+		boolean snatchedOut = athlete.getSnatchAttemptsDone() >= 3
+		        && (athlete.getBestSnatch() == null || athlete.getBestSnatch() <= 0);
 		return switch (ranking) {
 			case SNATCH -> athlete.getSnatchAttemptsDone() >= 3 || athlete.isDone(null);
 			case CLEANJERK -> athlete.isDone(null);
-			case TOTAL, CATEGORY_SCORE, CUSTOM -> athlete.isDone(null)
-			        || (athlete.getSnatchAttemptsDone() >= 3
-			                && (athlete.getBestSnatch() == null || athlete.getBestSnatch() <= 0));
-			default -> athlete.isDone(null);
+			default -> athlete.isDone(null) || snatchedOut;
 		};
 	}
 

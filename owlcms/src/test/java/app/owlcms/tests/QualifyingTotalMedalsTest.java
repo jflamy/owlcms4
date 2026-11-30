@@ -10,11 +10,19 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.io.InputStream;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -34,6 +42,7 @@ import app.owlcms.data.category.Category;
 import app.owlcms.data.config.Config;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.data.jpa.JPAService;
+import app.owlcms.spreadsheet.JXLSResultSheet;
 import app.owlcms.spreadsheet.PAthlete;
 import ch.qos.logback.classic.Logger;
 
@@ -110,12 +119,16 @@ public class QualifyingTotalMedalsTest {
 		assertFalse("qualifying total failure does not mark lift rank as DNQ",
 		        "DNQ".equals(scoreboardFields.get("snatchRank")));
 		PAthlete belowQtPAthlete = new PAthlete(athletes.get(2).getMainRankings());
+		assertEquals("Athlete Excel total rank getter returns Integer for ranked lifter",
+		        Integer.valueOf(1), athletes.get(0).getTotalRankDisplay());
 		assertEquals("PAthlete formatted total rank getter returns DNQ",
 		        "DNQ", belowQtPAthlete.getTotalRankDisplay());
 		assertEquals("PAthlete formatted category score rank getter returns DNQ",
 		        "DNQ", belowQtPAthlete.getCategoryScoreRankDisplay());
-		assertFalse("PAthlete formatted snatch rank getter stays numeric",
-		        "DNQ".equals(belowQtPAthlete.getSnatchRankDisplay()));
+		assertEquals("PAthlete formatted snatch rank getter stays numeric Integer",
+		        Integer.valueOf(3), belowQtPAthlete.getSnatchRankDisplay());
+		assertEquals("in-progress athlete with rank 0 renders empty string in Excel",
+		        "", ScoreboardRankData.formatExcelRank(null, 0, Ranking.TOTAL, category, Locale.ENGLISH));
 		assertEquals("other OOC statuses still use Results.Extra/Invited",
 		        "ext.", ScoreboardRankData.ineligibleRankLabel(
 		                EligibleForIndividualRankingStatus.OOC_INVITED, true, Locale.ENGLISH));
@@ -123,7 +136,7 @@ public class QualifyingTotalMedalsTest {
 		        "DSQ", ScoreboardRankData.ineligibleRankLabel(
 		                EligibleForIndividualRankingStatus.DSQ_DOPING, false, Locale.ENGLISH));
 
-		// Re-evaluating after a final total update restores rank when QT is met, and bomb-outs stay "-" (rank 0)
+		// Re-evaluating after a final total update restores rank when QT is met, and bomb-outs show DNF
 		setResult(athletes.get(2), 85, 100);
 		setBombOut(athletes.get(3), 75);
 		competition.computeMedalsByCategory(athletes);
@@ -132,6 +145,8 @@ public class QualifyingTotalMedalsTest {
 		        "3", ScoreboardRankData.fields(athletes.get(2), Locale.ENGLISH, false).get("totalRank"));
 		assertEquals("bombed-out athlete below QT displays DNF rather than DNQ/DSQ",
 		        "DNF", ScoreboardRankData.fields(athletes.get(3), Locale.ENGLISH, false).get("totalRank"));
+		assertEquals("Excel getter returns DNF for finished bomb-out",
+		        "DNF", athletes.get(3).getTotalRankDisplay());
 		assertEquals("French uses NQ for DNQ",
 		        "NQ", ScoreboardRankData.ineligibleRankLabel(
 		                EligibleForIndividualRankingStatus.OOC_QUALIFICATION, true, Locale.FRENCH));
@@ -141,6 +156,85 @@ public class QualifyingTotalMedalsTest {
 		assertEquals("Japanese uses 未達 for DNQ",
 		        "未達", ScoreboardRankData.ineligibleRankLabel(
 		                EligibleForIndividualRankingStatus.OOC_QUALIFICATION, true, Locale.JAPANESE));
+	}
+
+	@Test
+	public void excelTemplatesRenderNumericRanksAndStatusLabels() throws Exception {
+		Competition competition = Competition.getCurrent();
+		competition.setMigrated(false);
+		competition.setImwa(false);
+		List<Athlete> athletes = AthleteRepository.findAll();
+		athletes.sort(Comparator.comparing(Athlete::getLotNumber));
+		athletes.forEach(Athlete::getCategory);
+		setResult(athletes.get(0), 90, 110);
+		setResult(athletes.get(1), 85, 105);
+		setResult(athletes.get(2), 80, 100);
+		setBombOut(athletes.get(3), 75);
+
+		Category category = athletes.get(0).getCategory();
+		category.setQualifyingTotal(185);
+		competition.computeMedalsByCategory(athletes);
+
+		List<Athlete> pAthletes = athletes.stream()
+		        .map(a -> (Athlete) new PAthlete(a.getMainRankings()))
+		        .toList();
+
+		for (String template : List.of("/templates/protocol/Protocol-A4.xlsx",
+		        "/templates/competitionResults/SnCJTot-A4.xlsx")) {
+			JXLSResultSheet sheetSource = new JXLSResultSheet(true);
+			sheetSource.setTemplateFileName(template);
+			sheetSource.setGroup(athletes.get(0).getGroup());
+			sheetSource.setSortedAthletes(pAthletes);
+			try (InputStream is = sheetSource.createInputStream(); Workbook wb = WorkbookFactory.create(is)) {
+				Sheet sheet = wb.getSheetAt(0);
+				boolean sawNumericOne = false;
+				boolean sawDnq = false;
+				boolean sawDnf = false;
+				for (Row row : sheet) {
+					if (row.getRowNum() < 9) {
+						continue;
+					}
+					Cell rankCell = row.getCell(19); // column T (total rank)
+					if (rankCell == null) {
+						continue;
+					}
+					if (rankCell.getCellType() == CellType.NUMERIC && (int) rankCell.getNumericCellValue() == 1) {
+						sawNumericOne = true;
+					} else if (rankCell.getCellType() == CellType.STRING) {
+						if ("DNQ".equals(rankCell.getStringCellValue())) {
+							sawDnq = true;
+						} else if ("DNF".equals(rankCell.getStringCellValue())) {
+							sawDnf = true;
+						}
+					}
+				}
+				assertTrue(template + " should write numeric rank 1", sawNumericOne);
+				assertTrue(template + " should write DNQ for total below QT", sawDnq);
+				assertTrue(template + " should write DNF for finished bomb-out", sawDnf);
+			}
+		}
+
+		// Best-athlete ranking: below-QT gets DNQ without leaving a rank gap, bomb-out gets DNF (not ext.)
+		athletes.get(0).setBodyWeight(75.0);
+		athletes.get(1).setBodyWeight(75.0);
+		athletes.get(2).setBodyWeight(75.0);
+		athletes.get(3).setBodyWeight(75.0);
+		// Give athlete 2 a lower body weight so their Sinclair sits between athlete 0 and athlete 1,
+		// ensuring a DNQ athlete in the middle does not leave a gap between rank 1 and rank 2.
+		athletes.get(2).setBodyWeight(55.0);
+		List<PAthlete> bestReport = AthleteSorter.bestAthleteOrderCopy(athletes, Ranking.BW_SINCLAIR);
+		Map<Long, PAthlete> byId = new HashMap<>();
+		for (PAthlete row : bestReport) {
+			byId.put(row.getId(), row);
+		}
+		assertEquals("top eligible athlete gets best-lifter rank 1",
+		        Integer.valueOf(1), byId.get(athletes.get(0).getId()).getBestLifterRankDisplay());
+		assertEquals("next eligible athlete gets rank 2 with no gap skipped by DNQ lifter",
+		        Integer.valueOf(2), byId.get(athletes.get(1).getId()).getBestLifterRankDisplay());
+		assertEquals("below-QT athlete gets DNQ on best-lifter rank, not ext.",
+		        "DNQ", byId.get(athletes.get(2).getId()).getBestLifterRankDisplay());
+		assertEquals("bombed-out athlete gets DNF on best-lifter rank, not ext.",
+		        "DNF", byId.get(athletes.get(3).getId()).getBestLifterRankDisplay());
 	}
 
 	private static void printMedalTable(String title, List<Athlete> athletes, Category category) {

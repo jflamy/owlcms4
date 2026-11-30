@@ -59,6 +59,7 @@ import app.owlcms.data.agegroup.Championship;
 import app.owlcms.data.agegroup.MedalPolicy;
 import app.owlcms.data.athleteSort.AthleteSorter;
 import app.owlcms.data.athleteSort.Ranking;
+import app.owlcms.data.athleteSort.ScoreboardRankData;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.category.CategoryRepository;
 import app.owlcms.data.category.IWFCategories;
@@ -1588,7 +1589,12 @@ public class Athlete {
 
 	@JsonIgnore
 	public int getBestLifterRank() {
-		if (!isEligibleForIndividualRanking()) {
+		EligibleForIndividualRankingStatus status = getEffectiveIndividualEligibilityStatus();
+		if (status == EligibleForIndividualRankingStatus.OOC_QUALIFICATION) {
+			Integer total = getTotal();
+			return total != null && total <= 0 ? 0 : -1;
+		}
+		if (status != EligibleForIndividualRankingStatus.ELIGIBLE) {
 			return -1;
 		}
 		return JXLSWorkbookStreamSource.isNoInterimScoresInResults() && !isDone() ? 0 : getBestAthleteRank();
@@ -3865,6 +3871,39 @@ public class Athlete {
 			return -1;
 		}
 		return (getMainRankings() != null ? getMainRankings().getTotalRank() : -1);
+	}
+
+	@JsonIgnore
+	public Object getSnatchRankDisplay() {
+		Category cat = getCategory();
+		return ScoreboardRankData.formatExcelRank(this, getSnatchRank(), Ranking.SNATCH, cat, Translator.getLocale());
+	}
+
+	@JsonIgnore
+	public Object getCleanJerkRankDisplay() {
+		Category cat = getCategory();
+		return ScoreboardRankData.formatExcelRank(this, getCleanJerkRank(), Ranking.CLEANJERK, cat,
+		        Translator.getLocale());
+	}
+
+	@JsonIgnore
+	public Object getTotalRankDisplay() {
+		Category cat = getCategory();
+		return ScoreboardRankData.formatExcelRank(this, getTotalRank(), Ranking.TOTAL, cat, Translator.getLocale());
+	}
+
+	@JsonIgnore
+	public Object getCategoryScoreRankDisplay() {
+		Category cat = getCategory();
+		return ScoreboardRankData.formatExcelRank(this, getCategoryScoreRank(), Ranking.CATEGORY_SCORE, cat,
+		        Translator.getLocale());
+	}
+
+	@JsonIgnore
+	public Object getBestLifterRankDisplay() {
+		Category cat = getCategory();
+		return ScoreboardRankData.formatExcelRank(this, getBestLifterRank(), Ranking.BW_SINCLAIR, cat,
+		        Translator.getLocale());
 	}
 
 	/**

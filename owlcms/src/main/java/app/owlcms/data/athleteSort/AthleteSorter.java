@@ -76,7 +76,8 @@ public class AthleteSorter implements Serializable {
 
 		BestAthleteRankSetter rankSetter = new BestAthleteRankSetter();
 		for (PAthlete athlete : athletes) {
-			rankSetter.assign(athlete, isEligibleForBestAthleteRanking(athlete),
+			rankSetter.assign(athlete,
+			        getEffectiveIndividualEligibilityStatus(athlete, athlete.getCategory()),
 			        Ranking.getRankingValue(athlete._getAthlete(), rankingType));
 		}
 	}
@@ -189,13 +190,6 @@ public class AthleteSorter implements Serializable {
 			curLifter.setLotNumber(lotNumber++);
 			curLifter.setStartNumber(0);
 		}
-	}
-
-	private static boolean isEligibleForBestAthleteRanking(Athlete athlete) {
-		if (athlete instanceof PAthlete) {
-			athlete = ((PAthlete) athlete)._getAthlete();
-		}
-		return athlete != null && athlete.isEligibleForIndividualRanking();
 	}
 
 	/**
