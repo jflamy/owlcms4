@@ -5,7 +5,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.lang.reflect.Field;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.junit.After;
 import org.junit.Before;
@@ -14,6 +18,7 @@ import org.junit.Test;
 import app.owlcms.data.config.Config;
 import app.owlcms.data.config.ForwardingConnection;
 import app.owlcms.monitors.ForwardingDestination;
+import app.owlcms.monitors.ForwardingEndpointResolver;
 
 public class ForwardingDestinationTest {
 
@@ -45,6 +50,7 @@ public class ForwardingDestinationTest {
 
 	@After
 	public void restoreForwardingProperties() {
+		ForwardingEndpointResolver.resetLookupForTests();
 		restoreProperty("enableEventForwarding", this.originalEnableEventForwardingProperty);
 		restoreProperty("controlpanel", this.originalControlPanelProperty);
 		restoreProperty("launcher", this.originalLauncherProperty);
@@ -91,8 +97,8 @@ public class ForwardingDestinationTest {
 		List<ForwardingDestination> destinations = ForwardingDestination.fromConfig(config);
 
 		assertEquals(2, destinations.size());
-		assertDestination(destinations.get(0), "wss://database.example/ws", "database-key");
-		assertDestination(destinations.get(1), "wss://tracker.example/ws", "tracker-key");
+		assertDestination(destinations.get(0), "wss://tracker.example/ws", "tracker-key");
+		assertDestination(destinations.get(1), "wss://database.example/ws", "database-key");
 	}
 
 	@Test
@@ -250,23 +256,24 @@ public class ForwardingDestinationTest {
 		assertEquals(1, config.getForwardingDestinations().size());
 		List<ForwardingConnection> effective = config.getEffectiveForwardingDestinations();
 		assertEquals(3, effective.size());
-		assertFalse(effective.get(0).isManaged());
+		assertTrue(effective.get(0).isEnvironmentManaged());
+		assertFalse(effective.get(0).isControlPanelManaged());
+		assertEquals("https://remote.example", effective.get(0).getUrl());
 		assertTrue(effective.get(1).isEnvironmentManaged());
 		assertFalse(effective.get(1).isControlPanelManaged());
-		assertEquals("https://remote.example", effective.get(1).getUrl());
-		assertTrue(effective.get(2).isEnvironmentManaged());
-		assertFalse(effective.get(2).isControlPanelManaged());
-		assertEquals("ws://127.0.0.1:8096/ws", effective.get(2).getUrl());
+		assertEquals("ws://127.0.0.1:8096/ws", effective.get(1).getUrl());
+		assertFalse(effective.get(2).isManaged());
+		assertEquals("https://persisted.example", effective.get(2).getUrl());
 
 		// Pausing an environment connection suppresses forwarding without persisting it
-		effective.get(2).setActive(false);
+		effective.get(1).setActive(false);
 		config.setForwardingDestinations(effective);
 		assertEquals(1, config.getForwardingDestinations().size());
-		assertFalse(config.getEffectiveForwardingDestinations().get(2).isActive());
+		assertFalse(config.getEffectiveForwardingDestinations().get(1).isActive());
 		List<ForwardingDestination> destinations = ForwardingDestination.fromConfig(config);
 		assertEquals(2, destinations.size());
-		assertDestination(destinations.get(0), "https://persisted.example", "db-key");
-		assertDestination(destinations.get(1), "https://remote.example", "remote-key");
+		assertDestination(destinations.get(0), "https://remote.example", "remote-key");
+		assertDestination(destinations.get(1), "https://persisted.example", "db-key");
 	}
 
 	@Test
@@ -298,6 +305,81 @@ public class ForwardingDestinationTest {
 
 		assertEquals(1, destinations.size());
 		assertDestination(destinations.get(0), "https://results.example", "new-key");
+	}
+
+	@Test
+	public void loopbackAndLocalAddressesOnSamePortDeduplicateWithEnvPriority() throws Exception {
+		InetAddress localLan = InetAddress.getByName("192.168.1.177");
+		InetAddress loopback = InetAddress.getByName("127.0.0.1");
+		ForwardingEndpointResolver.setLookupForTests(host -> switch (host) {
+			case "127.0.0.1" -> List.of(loopback);
+			case "owlcms.local", "192.168.1.177" -> List.of(localLan);
+			default -> throw new UnknownHostException(host);
+		}, () -> Set.of(loopback, localLan));
+
+		Config config = configWithConnections(
+		        new ForwardingConnection("ws://localhost:8096/ws", null),
+		        new ForwardingConnection("ws://owlcms.local:8096/ws", "lan-key"),
+		        new ForwardingConnection("ws://localhost:8097/ws", "other-port-key"));
+		System.setProperty("remote", "ws://127.0.0.1:8096/ws");
+		System.setProperty("updateKey", "env-key");
+
+		List<ForwardingDestination> destinations = ForwardingDestination.fromConfig(config);
+
+		assertEquals(2, destinations.size());
+		assertDestination(destinations.get(0), "ws://127.0.0.1:8096/ws", "env-key");
+		assertDestination(destinations.get(1), "ws://localhost:8097/ws", "other-port-key");
+	}
+
+	@Test
+	public void privateHostAliasesMatchWhileDistinctPublicHostsOnSharedIpDoNot() throws Exception {
+		InetAddress lanTracker = InetAddress.getByName("192.168.1.50");
+		InetAddress sharedPublic = InetAddress.getByName("203.0.113.10");
+		ForwardingEndpointResolver.setLookupForTests(host -> switch (host) {
+			case "tracker.local", "192.168.1.50" -> List.of(lanTracker);
+			case "meet1.fly.dev", "meet2.fly.dev" -> List.of(sharedPublic);
+			default -> throw new UnknownHostException(host);
+		}, Set::of);
+
+		Config config = configWithConnections(
+		        new ForwardingConnection("ws://tracker.local:8096/ws", "first-key"),
+		        new ForwardingConnection("ws://192.168.1.50:8096/ws", "second-key"),
+		        new ForwardingConnection("wss://meet1.fly.dev/ws", "k1"),
+		        new ForwardingConnection("wss://meet2.fly.dev/ws", "k2"));
+
+		List<ForwardingDestination> destinations = ForwardingDestination.fromConfig(config);
+
+		assertEquals(3, destinations.size());
+		assertDestination(destinations.get(0), "ws://tracker.local:8096/ws", "first-key");
+		assertDestination(destinations.get(1), "wss://meet1.fly.dev/ws", "k1");
+		assertDestination(destinations.get(2), "wss://meet2.fly.dev/ws", "k2");
+	}
+
+	@Test
+	public void duplicateFinderFollowsTopToBottomPrecedenceAndClearsWhenHigherRowIsPaused() throws Exception {
+		InetAddress loopback = InetAddress.getByName("127.0.0.1");
+		InetAddress otherHost = InetAddress.getByName("192.168.0.173");
+		ForwardingEndpointResolver.setLookupForTests(host -> switch (host) {
+			case "127.0.0.1" -> List.of(loopback);
+			case "192.168.0.173" -> List.of(otherHost);
+			default -> throw new UnknownHostException(host);
+		}, () -> Set.of(loopback));
+
+		ForwardingConnection envConnection = new ForwardingConnection("ws://127.0.0.1:8096/ws", "env-key", true, false,
+		        true);
+		List<ForwardingConnection> connections = List.of(
+		        envConnection,
+		        new ForwardingConnection("ws://192.168.0.173:8096/ws", null, true, false, false),
+		        new ForwardingConnection("ws://localhost:8096/ws", null, true, false, false),
+		        new ForwardingConnection("ws://[::1]:8096/ws", null, false, false, false));
+
+		// Environment connection (index 0) comes first and shadows localhost (index 2); inactive index 3 is ignored
+		assertEquals(Map.of(2, "ws://127.0.0.1:8096/ws"),
+		        ForwardingEndpointResolver.findDuplicateActiveIndices(connections));
+
+		// Pausing the environment connection un-shadows localhost without altering its stored active flag
+		envConnection.setActive(false);
+		assertEquals(Map.of(), ForwardingEndpointResolver.findDuplicateActiveIndices(connections));
 	}
 
 	private static Config configWithConnections(ForwardingConnection... connections) {

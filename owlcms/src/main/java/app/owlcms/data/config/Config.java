@@ -14,12 +14,14 @@ import java.nio.file.Path;
 import java.sql.Blob;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
 import java.util.TimeZone;
 
 import javax.persistence.Cacheable;
@@ -756,20 +758,19 @@ public class Config {
 
 	@JsonIgnore
 	public List<ForwardingConnection> getEffectiveForwardingDestinations() {
-		List<ForwardingConnection> connections = getForwardingDestinations();
+		List<ForwardingConnection> connections = new ArrayList<>();
+		Set<String> managedUrls = new HashSet<>();
 		for (ForwardingConnection managed : runtimeEnvironmentConnections()) {
 			String managedUrl = normalizeForwardingUrl(managed.getUrl());
-			int existingIndex = -1;
-			for (int i = 0; i < connections.size(); i++) {
-				if (managedUrl.equals(normalizeForwardingUrl(connections.get(i).getUrl()))) {
-					existingIndex = i;
-					break;
-				}
+			if (managedUrl != null) {
+				managedUrls.add(managedUrl);
 			}
-			if (existingIndex >= 0) {
-				connections.set(existingIndex, managed);
-			} else {
-				connections.add(managed);
+			connections.add(managed);
+		}
+		for (ForwardingConnection persisted : getForwardingDestinations()) {
+			String persistedUrl = normalizeForwardingUrl(persisted.getUrl());
+			if (persistedUrl != null && !managedUrls.contains(persistedUrl)) {
+				connections.add(persisted);
 			}
 		}
 		return connections;

@@ -7,9 +7,7 @@
 package app.owlcms.monitors;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 import org.slf4j.Logger;
@@ -17,6 +15,7 @@ import org.slf4j.LoggerFactory;
 
 import app.owlcms.data.config.Config;
 import app.owlcms.data.config.ForwardingConnection;
+import app.owlcms.monitors.ForwardingEndpointResolver.EndpointIdentity;
 import app.owlcms.utils.StartupUtils;
 
 /**
@@ -69,8 +68,11 @@ public final class ForwardingDestination {
 		return resolveDestinations(config, false);
 	}
 
+	private record ResolvedDestination(ForwardingDestination destination, EndpointIdentity endpoint) {
+	}
+
 	private static List<ForwardingDestination> resolveDestinations(Config config, boolean logResolution) {
-		Map<String, ForwardingDestination> destinationsByUrl = new LinkedHashMap<>();
+		List<ResolvedDestination> resolved = new ArrayList<>();
 		if (config == null) {
 			return new ArrayList<>();
 		}
@@ -81,14 +83,18 @@ public final class ForwardingDestination {
 			return new ArrayList<>();
 		}
 		for (DestinationInput input : collectDestinationInputs(config, logResolution)) {
-			addDestination(destinationsByUrl, input, logResolution);
+			addDestination(resolved, input, logResolution);
 		}
-		return new ArrayList<>(destinationsByUrl.values());
+		List<ForwardingDestination> result = new ArrayList<>(resolved.size());
+		for (ResolvedDestination entry : resolved) {
+			result.add(entry.destination());
+		}
+		return result;
 	}
 
 	/**
-	 * Single source of truth for the ordered destination inputs. Persisted connections are followed
-	 * by non-blank environment connections, so environment keys win when URLs deduplicate.
+	 * Single source of truth for the ordered destination inputs. Managed environment connections come
+	 * first (matching display order and precedence), followed by persisted database connections.
 	 */
 	private static List<DestinationInput> collectDestinationInputs(Config config, boolean logResolution) {
 		List<DestinationInput> inputs = new ArrayList<>();
@@ -96,20 +102,17 @@ public final class ForwardingDestination {
 			logRawInputs(config);
 		}
 		int connectionNumber = 1;
-		List<String> inactiveManagedUrls = new ArrayList<>();
 		for (ForwardingConnection connection : config.getEffectiveForwardingDestinations()) {
-			if (connection != null && connection.isManaged() && !connection.isActive()) {
-				inactiveManagedUrls.add(normalizeBaseUrl(connection.getUrl()));
+			if (connection == null) {
+				continue;
 			}
-			if (connection != null && connection.isActive()) {
-				inputs.add(new DestinationInput(connection.getUrl(), connection.getUpdateKey(),
-				        "database connection " + connectionNumber));
+			String source = connection.isManaged()
+			        ? "environment"
+			        : "database connection " + connectionNumber++;
+			if (connection.isActive()) {
+				inputs.add(new DestinationInput(connection.getUrl(), connection.getUpdateKey(), source));
 			}
-			connectionNumber++;
 		}
-		addEnvironmentInput(inputs, "OWLCMS_REMOTE", "remote", "updateKey", false);
-		addEnvironmentInput(inputs, "OWLCMS_VIDEODATA", "videodata", "videoDataKey", false);
-		inputs.removeIf(input -> inactiveManagedUrls.contains(normalizeBaseUrl(input.baseUrl())));
 		return inputs;
 	}
 
@@ -127,25 +130,6 @@ public final class ForwardingDestination {
 		String url = StartupUtils.getStringParam(urlParam);
 		logger.info("forwarder environment input: name={}, URL={}, key={}", name, displayUrl(url),
 		        keyPresence(StartupUtils.getStringParam(keyParam)));
-	}
-
-	private static void addEnvironmentInput(List<DestinationInput> inputs, String name, String urlParam,
-			String keyParam, boolean logResolution) {
-		String url = StartupUtils.getStringParam(urlParam);
-		if (url != null && !url.isBlank()) {
-			if ("remote".equals(urlParam)) {
-				url = url.replaceFirst("/update$", "");
-			}
-			String key = StartupUtils.getStringParam(keyParam);
-			if (logResolution) {
-				logger.info("forwarder environment input added: name={}, URL={}, key={}", name, url,
-				        keyPresence(key));
-			}
-			inputs.add(new DestinationInput(url, key, "environment " + name));
-		} else if (logResolution) {
-			logger.info("forwarder environment input ignored: name={}, reason={}", name,
-			        url == null ? "unset" : "blank");
-		}
 	}
 
 	/** One configured (URL, key) pair before normalization and deduplication into a destination. */
@@ -172,7 +156,7 @@ public final class ForwardingDestination {
 		        config.getParamEventForwardingEnabled(), summaries);
 	}
 
-	private static void addDestination(Map<String, ForwardingDestination> destinationsByUrl, DestinationInput input,
+	private static void addDestination(List<ResolvedDestination> resolved, DestinationInput input,
 			boolean logResolution) {
 		String normalizedUrl = normalizeBaseUrl(input.baseUrl());
 		if (normalizedUrl == null) {
@@ -186,17 +170,43 @@ public final class ForwardingDestination {
 			logger.error("forwarding destination URL must start with http://, https://, ws://, or wss://: {}", normalizedUrl);
 			return;
 		}
-		ForwardingDestination previous = destinationsByUrl.put(normalizedUrl, destination);
-		if (logResolution) {
-			if (previous == null) {
+		EndpointIdentity endpoint = ForwardingEndpointResolver.resolve(normalizedUrl);
+		int existingIndex = findMatchingIndex(resolved, normalizedUrl, endpoint);
+		if (existingIndex < 0) {
+			resolved.add(new ResolvedDestination(destination, endpoint));
+			if (logResolution) {
 				logger.info("forwarder input added: source={}, URL={}, key={}", input.source(), normalizedUrl,
 				        keyPresence(destination.getUpdateKey()));
+			}
+			return;
+		}
+		ForwardingDestination existing = resolved.get(existingIndex).destination();
+		if (logResolution) {
+			if (normalizedUrl.equals(existing.getBaseUrl())) {
+				logger.info("forwarder input skipped as duplicate: source={}, URL={}, retained key={}, skipped key={}",
+				        input.source(), normalizedUrl, keyPresence(existing.getUpdateKey()),
+				        keyPresence(destination.getUpdateKey()));
 			} else {
-				logger.info("forwarder input deduped by priority: source={}, URL={}, retained key={}, replaced key={}",
-				        input.source(), normalizedUrl, keyPresence(destination.getUpdateKey()),
-				        keyPresence(previous.getUpdateKey()));
+				logger./**/warn(
+				        "forwarder duplicate endpoint skipped: source={}, URL={} duplicates {} (same address and port), retained key={}, skipped key={}",
+				        input.source(), normalizedUrl, existing.getBaseUrl(), keyPresence(existing.getUpdateKey()),
+				        keyPresence(destination.getUpdateKey()));
 			}
 		}
+	}
+
+	private static int findMatchingIndex(List<ResolvedDestination> resolved, String normalizedUrl,
+			EndpointIdentity endpoint) {
+		for (int i = 0; i < resolved.size(); i++) {
+			ResolvedDestination existing = resolved.get(i);
+			if (normalizedUrl.equals(existing.destination().getBaseUrl())) {
+				return i;
+			}
+			if (endpoint != null && endpoint.sameEndpoint(existing.endpoint())) {
+				return i;
+			}
+		}
+		return -1;
 	}
 
 	private static String displayUrl(String url) {
