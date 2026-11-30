@@ -447,14 +447,14 @@ public class ResultsMedals extends Results implements ResultsParameters, Display
 		if (mainRankings != null) {
 			boolean liftMedals = awardsLiftMedals(a);
 			int snatchRank = mainRankings.getSnatchRank();
-			ja.put("snatchRank", formatRank(snatchRank));
+			ja.put("snatchRank", formatRank(a, snatchRank, Ranking.SNATCH, mainRankings.getCategory()));
 			ja.put("snatchMedal", liftMedals && snatchRank >= 1 && snatchRank <= 3 ? "medal" + snatchRank : "");
 
 			int cleanJerkRank = mainRankings.getCleanJerkRank();
-			ja.put("cleanJerkRank", formatRank(cleanJerkRank));
+			ja.put("cleanJerkRank", formatRank(a, cleanJerkRank, Ranking.CLEANJERK, mainRankings.getCategory()));
 			ja.put("cleanJerkMedal", liftMedals && cleanJerkRank >= 1 && cleanJerkRank <= 3 ? "medal" + cleanJerkRank : "");
 
-			ja.put("totalRank", formatRank(mainRankings.getTotalRank()));
+			ja.put("totalRank", formatRank(a, mainRankings.getTotalRank(), Ranking.TOTAL, mainRankings.getCategory()));
 		} else {
 			this.logger.error("main rankings null for {}", a);
 		}

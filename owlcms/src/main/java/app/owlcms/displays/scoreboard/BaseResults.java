@@ -131,7 +131,7 @@ public class BaseResults extends LitTemplate
 	private boolean groupPinnedFromURL;
 	// captured on the UI thread; getAthleteJson runs in uiAccess closures on event-bus threads
 	// where OwlcmsSession.getLocale() is unreliable.
-	private Locale capturedLocale = Locale.ENGLISH;
+	protected Locale capturedLocale = Locale.ENGLISH;
 
 	public BaseResults() {
 		this.uiEventLogger.setLevel(Level.INFO);
@@ -1113,14 +1113,11 @@ public class BaseResults extends LitTemplate
 	}
 
 	protected String formatRank(Integer total) {
-		if (total == null || total == 0) {
-			return "&nbsp;";
-		} else if (total == -1) {
-			// invited lifter, not eligible.
-			return Translator.translate("Results.Extra/Invited");
-		} else {
-			return total.toString();
-		}
+		return formatRank(null, total, null, null);
+	}
+
+	protected String formatRank(Athlete athlete, Integer rank, Ranking ranking, Category category) {
+		return ScoreboardRankData.formatRank(athlete, rank, ranking, category, "&nbsp;", this.capturedLocale);
 	}
 
 	protected ArrayNode getAgeGroupNamesJson(LinkedHashMap<String, Participation> currentAthleteParticipations) {
@@ -1153,9 +1150,9 @@ public class BaseResults extends LitTemplate
 		ja.put("total", formatInt(a.getTotal()));
 		Participation mainRankings = a.getMainRankings();
 		if (mainRankings != null) {
-			ja.put("snatchRank", formatRank(mainRankings.getSnatchRank()));
-			ja.put("cleanJerkRank", formatRank(mainRankings.getCleanJerkRank()));
-			ja.put("totalRank", formatRank(mainRankings.getTotalRank()));
+			ja.put("snatchRank", formatRank(a, mainRankings.getSnatchRank(), Ranking.SNATCH, mainRankings.getCategory()));
+			ja.put("cleanJerkRank", formatRank(a, mainRankings.getCleanJerkRank(), Ranking.CLEANJERK, mainRankings.getCategory()));
+			ja.put("totalRank", formatRank(a, mainRankings.getTotalRank(), Ranking.TOTAL, mainRankings.getCategory()));
 		} else {
 			this.logger.error("main rankings null for {}", a);
 		}

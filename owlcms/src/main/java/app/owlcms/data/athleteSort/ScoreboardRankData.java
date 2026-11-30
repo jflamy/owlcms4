@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 
 import app.owlcms.data.agegroup.Championship;
 import app.owlcms.data.athlete.Athlete;
+import app.owlcms.data.athlete.EligibleForIndividualRankingStatus;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.category.Participation;
 import app.owlcms.i18n.Translator;
@@ -135,10 +136,14 @@ public final class ScoreboardRankData {
 		        ? participation.getCategory().getAgeGroup().getComputedScoringSystem()
 		        : athlete.getComputedScoringSystem();
 		boolean weightMedals = medalSystem == Ranking.TOTAL;
-		fields.put("snatchRank", rank(participation.getSnatchRank(), locale));
-		fields.put("cleanJerkRank", rank(participation.getCleanJerkRank(), locale));
-		fields.put("totalRank", rank(participation.getTotalRank(), locale));
-		fields.put("medalRank", rank(medalRank, locale));
+		fields.put("snatchRank", formatRank(athlete, participation.getSnatchRank(), Ranking.SNATCH,
+		        participation.getCategory(), locale));
+		fields.put("cleanJerkRank", formatRank(athlete, participation.getCleanJerkRank(), Ranking.CLEANJERK,
+		        participation.getCategory(), locale));
+		fields.put("totalRank", formatRank(athlete, participation.getTotalRank(), Ranking.TOTAL,
+		        participation.getCategory(), locale));
+		fields.put("medalRank", formatRank(athlete, medalRank, Ranking.CATEGORY_SCORE,
+		        participation.getCategory(), locale));
 		fields.put("age", athlete.getAge() != null ? athlete.getAge().toString() : "");
 		Double rawMedalScore = participation.getCategoryScore();
 		double medalScoreValue = rawMedalScore != null ? rawMedalScore : 0.0D;
@@ -155,7 +160,8 @@ public final class ScoreboardRankData {
 		Ranking bestSystem = participation.getCategory().getAgeGroup().getChampionship()
 		        .getEffectiveBestAthleteScoringSystem();
 		fields.put("sinclair", score(Ranking.getRankingValue(athlete, bestSystem), locale));
-		fields.put("sinclairRank", rank(athlete.getBestLifterRank(), locale));
+		fields.put("sinclairRank", formatRank(athlete, athlete.getBestLifterRank(), bestSystem,
+		        participation.getCategory(), locale));
 		return fields;
 	}
 
@@ -175,9 +181,75 @@ public final class ScoreboardRankData {
 		return fields;
 	}
 
-	private static String rank(int rank, Locale locale) {
-		return rank == 0 ? "-" : rank < 0 ? Translator.translate("Results.Extra/Invited", locale)
-		        : Integer.toString(rank);
+	public static String ineligibleRankLabel(EligibleForIndividualRankingStatus eligibilityStatus,
+	        boolean totalRanking, Locale locale) {
+		if (eligibilityStatus != null) {
+			if (eligibilityStatus.isDisqualification()) {
+				return translateOrDefault("Results.DSQ", "DSQ", locale);
+			}
+			if (totalRanking && eligibilityStatus == EligibleForIndividualRankingStatus.OOC_QUALIFICATION) {
+				return translateOrDefault("Results.DNQ", "DNQ", locale);
+			}
+		}
+		return Translator.translate("Results.Extra/Invited", locale);
+	}
+
+	public static String formatRank(Athlete athlete, Integer rank, Ranking ranking, Category category,
+	        Locale locale) {
+		return formatRank(athlete, rank, ranking, category, "-", locale);
+	}
+
+	public static String formatRank(Athlete athlete, Integer rank, Ranking ranking, Category category,
+	        String inProgressLabel, Locale locale) {
+		if (rank == null) {
+			return inProgressLabel;
+		}
+		if (rank == 0) {
+			return isRankFinishedWithZero(athlete, ranking)
+			        ? translateOrDefault("Results.DNF", inProgressLabel, locale)
+			        : inProgressLabel;
+		}
+		if (rank < 0) {
+			EligibleForIndividualRankingStatus eligibilityStatus = athlete != null
+			        ? AthleteSorter.getEffectiveIndividualEligibilityStatus(athlete, category)
+			        : null;
+			return ineligibleRankLabel(eligibilityStatus, isTotalRanking(ranking), locale);
+		}
+		return rank.toString();
+	}
+
+	public static String formatRank(Integer rank, EligibleForIndividualRankingStatus eligibilityStatus,
+	        boolean totalRanking, Locale locale) {
+		if (rank == null || rank == 0) {
+			return "-";
+		}
+		if (rank < 0) {
+			return ineligibleRankLabel(eligibilityStatus, totalRanking, locale);
+		}
+		return rank.toString();
+	}
+
+	private static boolean isTotalRanking(Ranking ranking) {
+		return ranking == Ranking.TOTAL || ranking == Ranking.CATEGORY_SCORE || ranking == Ranking.CUSTOM;
+	}
+
+	private static boolean isRankFinishedWithZero(Athlete athlete, Ranking ranking) {
+		if (athlete == null || ranking == null || athlete.getActuallyAttemptedLifts() <= 0) {
+			return false;
+		}
+		return switch (ranking) {
+			case SNATCH -> athlete.getSnatchAttemptsDone() >= 3 || athlete.isDone(null);
+			case CLEANJERK -> athlete.isDone(null);
+			case TOTAL, CATEGORY_SCORE, CUSTOM -> athlete.isDone(null)
+			        || (athlete.getSnatchAttemptsDone() >= 3
+			                && (athlete.getBestSnatch() == null || athlete.getBestSnatch() <= 0));
+			default -> athlete.isDone(null);
+		};
+	}
+
+	private static String translateOrDefault(String key, String fallback, Locale locale) {
+		String translated = Translator.translateOrElseNull(key, locale);
+		return translated != null && !translated.isBlank() ? translated : fallback;
 	}
 
 	private static String score(double score, Locale locale) {

@@ -25,11 +25,13 @@ import app.owlcms.data.athlete.EligibleForIndividualRankingStatus;
 import app.owlcms.data.athlete.Gender;
 import app.owlcms.data.athleteSort.AthleteSorter;
 import app.owlcms.data.athleteSort.Ranking;
+import app.owlcms.data.athleteSort.ScoreboardRankData;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.category.IRankHolder;
 import app.owlcms.data.category.Participation;
 import app.owlcms.data.group.Group;
 import app.owlcms.fieldofplay.FieldOfPlay;
+import app.owlcms.i18n.Translator;
 import ch.qos.logback.classic.Logger;
 
 /**
@@ -1084,6 +1086,31 @@ public class PAthlete extends Athlete implements IRankHolder {
 			return -1;
 		}
 		return this.p.getTotalRank();
+	}
+
+	public String getSnatchRankDisplay() {
+		return ScoreboardRankData.formatRank(this, getSnatchRank(), Ranking.SNATCH, getCategory(),
+		        Translator.getLocale());
+	}
+
+	public String getCleanJerkRankDisplay() {
+		return ScoreboardRankData.formatRank(this, getCleanJerkRank(), Ranking.CLEANJERK, getCategory(),
+		        Translator.getLocale());
+	}
+
+	public String getTotalRankDisplay() {
+		return ScoreboardRankData.formatRank(this, getTotalRank(), Ranking.TOTAL, getCategory(),
+		        Translator.getLocale());
+	}
+
+	public String getCategoryScoreRankDisplay() {
+		return ScoreboardRankData.formatRank(this, getCategoryScoreRank(), Ranking.CATEGORY_SCORE, getCategory(),
+		        Translator.getLocale());
+	}
+
+	public String getBestLifterRankDisplay() {
+		return ScoreboardRankData.formatRank(this, getBestLifterRank(), Ranking.BW_SINCLAIR, getCategory(),
+		        Translator.getLocale());
 	}
 
 	@Override

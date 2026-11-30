@@ -56,6 +56,7 @@ import app.owlcms.data.athlete.RegistrationTabPolicy.CardEntry;
 import app.owlcms.data.agegroup.Championship;
 import app.owlcms.data.athleteSort.AthleteSorter;
 import app.owlcms.data.athleteSort.Ranking;
+import app.owlcms.data.athleteSort.ScoreboardRankData;
 import app.owlcms.data.athleteSort.WinningOrderComparator;
 import app.owlcms.data.category.UnfinishedCategories;
 import app.owlcms.data.competition.Competition;
@@ -112,20 +113,23 @@ public class SessionResultsContent extends AthleteGridContent implements HasDyna
 		        .setAutoWidth(true).setFlexGrow(0).setTextAlign(ColumnTextAlign.CENTER);
 		grid.addColumn("snatchRank").setHeader(Translator.translate("SnatchRank"))
 		        .setComparator(new WinningOrderComparator(Ranking.SNATCH, false))
-		        .setRenderer(new TextRenderer<>((a) -> Ranking.formatScoreboardRank(a.getSnatchRank())))
+		        .setRenderer(new TextRenderer<>(a -> ScoreboardRankData.formatRank(
+		                a, a.getSnatchRank(), Ranking.SNATCH, a.getCategory(), Translator.getLocale())))
 		        .setAutoWidth(true).setFlexGrow(0).setTextAlign(ColumnTextAlign.CENTER);
 		grid.addColumn("bestCleanJerk").setHeader(Translator.translate("Clean_and_Jerk"))
 		        .setAutoWidth(true).setFlexGrow(0).setTextAlign(ColumnTextAlign.CENTER);
 		grid.addColumn("cleanJerkRank").setHeader(Translator.translate("Clean_and_Jerk_Rank"))
 		        .setComparator(new WinningOrderComparator(Ranking.CLEANJERK, false))
-		        .setRenderer(new TextRenderer<>((a) -> Ranking.formatScoreboardRank(a.getCleanJerkRank())))
+		        .setRenderer(new TextRenderer<>(a -> ScoreboardRankData.formatRank(
+		                a, a.getCleanJerkRank(), Ranking.CLEANJERK, a.getCategory(), Translator.getLocale())))
 		        .setAutoWidth(true).setFlexGrow(0).setTextAlign(ColumnTextAlign.CENTER);
 		grid.addColumn("total").setHeader(Translator.translate("Total"))
 		        .setComparator(new WinningOrderComparator(Ranking.TOTAL, true))
 		        .setAutoWidth(true).setFlexGrow(0).setTextAlign(ColumnTextAlign.CENTER);
 		grid.addColumn("totalRank").setHeader(Translator.translate("TotalRank"))
 		        .setComparator(new WinningOrderComparator(Ranking.TOTAL, false))
-		        .setRenderer(new TextRenderer<>((a) -> Ranking.formatScoreboardRank(a.getTotalRank())))
+		        .setRenderer(new TextRenderer<>(a -> ScoreboardRankData.formatRank(
+		                a, a.getTotalRank(), Ranking.TOTAL, a.getCategory(), Translator.getLocale())))
 		        .setAutoWidth(true).setFlexGrow(0).setTextAlign(ColumnTextAlign.CENTER);
 
 		// NumberRenderer<Athlete> renderer;

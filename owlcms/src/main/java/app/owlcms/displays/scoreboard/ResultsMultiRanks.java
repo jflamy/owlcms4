@@ -21,6 +21,7 @@ import app.owlcms.data.agegroup.AgeGroup;
 import app.owlcms.data.agegroup.AgeGroupRepository;
 import app.owlcms.data.athlete.Athlete;
 import app.owlcms.data.athleteSort.Ranking;
+import app.owlcms.data.athleteSort.ScoreboardRankData;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.category.Participation;
 import app.owlcms.data.config.FeatureSwitch;
@@ -51,17 +52,11 @@ public class ResultsMultiRanks extends Results {
 	}
 
 	@Override
-	protected String formatRank(Integer total) {
-		if (total == null) {
+	protected String formatRank(Athlete athlete, Integer rank, Ranking ranking, Category category) {
+		if (rank == null) {
 			return "&nbsp;";
-		} else if (total == 0) {
-			return "&ndash;";
-		} else if (total == -1) {
-			// invited lifter, not eligible.
-			return Translator.translate("Results.Extra/Invited");
-		} else {
-			return total.toString();
 		}
+		return ScoreboardRankData.formatRank(athlete, rank, ranking, category, "&ndash;", this.capturedLocale);
 	}
 
 	@Override
@@ -89,7 +84,7 @@ public class ResultsMultiRanks extends Results {
 		ja.set("snatchRanks", getRanksJson(a, Ranking.SNATCH, this.getAgeGroupMap()));
 		ja.set("cleanJerkRanks", getRanksJson(a, Ranking.CLEANJERK, this.getAgeGroupMap()));
 		ja.set("totalRanks", getRanksJson(a, Ranking.TOTAL, this.getAgeGroupMap()));
-		ja.set("medalRanks", getMedalRanksJson(this.getAgeGroupMap()));
+		ja.set("medalRanks", getMedalRanksJson(a, this.getAgeGroupMap()));
 		ja.put("group", a.getGroup().getName());
 		ja.put("subCategory", a.getSubCategory());
 
@@ -126,20 +121,20 @@ public class ResultsMultiRanks extends Results {
 		for (Entry<String, Participation> e : this.getAgeGroupMap().entrySet()) {
 			Participation p = e.getValue();
 			if (p == null) {
-				JsonUtils.set(ranks, i, formatRank(null));
+				JsonUtils.set(ranks, i, formatRank(a, null, r, null));
 			} else {
 				switch (r) {
 					case CLEANJERK:
-						JsonUtils.set(ranks, i, formatRank(p.getCleanJerkRank()));
+						JsonUtils.set(ranks, i, formatRank(a, p.getCleanJerkRank(), Ranking.CLEANJERK, p.getCategory()));
 						break;
 					case SNATCH:
-						JsonUtils.set(ranks, i, formatRank(p.getSnatchRank()));
+						JsonUtils.set(ranks, i, formatRank(a, p.getSnatchRank(), Ranking.SNATCH, p.getCategory()));
 						break;
 					case TOTAL:
-						JsonUtils.set(ranks, i, formatRank(p.getTotalRank()));
+						JsonUtils.set(ranks, i, formatRank(a, p.getTotalRank(), Ranking.TOTAL, p.getCategory()));
 						break;
 					default:
-						JsonUtils.set(ranks, i, formatRank(p.getCategoryScoreRank()));
+						JsonUtils.set(ranks, i, formatRank(a, p.getCategoryScoreRank(), Ranking.CATEGORY_SCORE, p.getCategory()));
 						break;
 				}
 			}
@@ -148,11 +143,14 @@ public class ResultsMultiRanks extends Results {
 		return ranks;
 	}
 
-	private ArrayNode getMedalRanksJson(LinkedHashMap<String, Participation> participations) {
+	private ArrayNode getMedalRanksJson(Athlete a, LinkedHashMap<String, Participation> participations) {
 		ArrayNode ranks = JsonUtils.array();
 		int index = 0;
 		for (Participation participation : participations.values()) {
-			JsonUtils.set(ranks, index++, formatRank(participation != null ? participation.getCategoryScoreRank() : null));
+			JsonUtils.set(ranks, index++, formatRank(a,
+			        participation != null ? participation.getCategoryScoreRank() : null,
+			        Ranking.CATEGORY_SCORE,
+			        participation != null ? participation.getCategory() : null));
 		}
 		return ranks;
 	}

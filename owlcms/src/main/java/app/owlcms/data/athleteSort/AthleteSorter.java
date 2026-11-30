@@ -397,6 +397,9 @@ public class AthleteSorter implements Serializable {
 	 * @return the effective status, possibly {@code OOC_QUALIFICATION} when below the category qualifying total
 	 */
 	public static EligibleForIndividualRankingStatus getEffectiveIndividualEligibilityStatus(Athlete athlete, Category category) {
+		if (athlete instanceof PAthlete) {
+			athlete = ((PAthlete) athlete)._getAthlete();
+		}
 		EligibleForIndividualRankingStatus status = athlete.getEffectiveIndividualEligibilityStatus();
 		if (status == EligibleForIndividualRankingStatus.ELIGIBLE
 		        && !Competition.getCurrent().isEffectiveImwa()

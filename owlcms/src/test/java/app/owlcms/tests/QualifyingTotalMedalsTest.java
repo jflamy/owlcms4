@@ -13,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.junit.AfterClass;
 import org.junit.BeforeClass;
@@ -24,13 +25,16 @@ import app.owlcms.data.agegroup.MedalPolicy;
 import app.owlcms.data.agegroup.TeamPointsPolicy;
 import app.owlcms.data.athlete.Athlete;
 import app.owlcms.data.athlete.AthleteRepository;
+import app.owlcms.data.athlete.EligibleForIndividualRankingStatus;
 import app.owlcms.data.athlete.Gender;
 import app.owlcms.data.athleteSort.AthleteSorter;
 import app.owlcms.data.athleteSort.Ranking;
+import app.owlcms.data.athleteSort.ScoreboardRankData;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.config.Config;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.data.jpa.JPAService;
+import app.owlcms.spreadsheet.PAthlete;
 import ch.qos.logback.classic.Logger;
 
 public class QualifyingTotalMedalsTest {
@@ -60,6 +64,7 @@ public class QualifyingTotalMedalsTest {
 		athletes.stream().map(Athlete::getGroup).distinct().forEach(group -> group.setMasters(true));
 
 		athletes.sort(Comparator.comparing(Athlete::getLotNumber));
+		athletes.forEach(Athlete::getCategory);
 		setResult(athletes.get(0), 90, 110);
 		setResult(athletes.get(1), 85, 105);
 		setResult(athletes.get(2), 80, 100);
@@ -91,6 +96,51 @@ public class QualifyingTotalMedalsTest {
 		assertRanks(athletes, 1, 2, -1, -1);
 		assertTotalMedals(athletes, true, true, false, false);
 		assertTeamPoints(athletes, 28, 25, 0, 0);
+		assertEquals("athlete below qualifying total gets OOC_QUALIFICATION dynamically",
+		        EligibleForIndividualRankingStatus.OOC_QUALIFICATION,
+		        AthleteSorter.getEffectiveIndividualEligibilityStatus(athletes.get(2), category));
+		assertEquals("base persisted eligibility status on athlete remains ELIGIBLE",
+		        EligibleForIndividualRankingStatus.ELIGIBLE,
+		        athletes.get(2).getEffectiveIndividualEligibilityStatus());
+		Map<String, String> scoreboardFields = ScoreboardRankData.fields(athletes.get(2), Locale.ENGLISH, false);
+		assertEquals("scoreboard uses DNQ for total rank when below qualifying total",
+		        "DNQ", scoreboardFields.get("totalRank"));
+		assertEquals("scoreboard uses DNQ for medal rank when below qualifying total",
+		        "DNQ", scoreboardFields.get("medalRank"));
+		assertFalse("qualifying total failure does not mark lift rank as DNQ",
+		        "DNQ".equals(scoreboardFields.get("snatchRank")));
+		PAthlete belowQtPAthlete = new PAthlete(athletes.get(2).getMainRankings());
+		assertEquals("PAthlete formatted total rank getter returns DNQ",
+		        "DNQ", belowQtPAthlete.getTotalRankDisplay());
+		assertEquals("PAthlete formatted category score rank getter returns DNQ",
+		        "DNQ", belowQtPAthlete.getCategoryScoreRankDisplay());
+		assertFalse("PAthlete formatted snatch rank getter stays numeric",
+		        "DNQ".equals(belowQtPAthlete.getSnatchRankDisplay()));
+		assertEquals("other OOC statuses still use Results.Extra/Invited",
+		        "ext.", ScoreboardRankData.ineligibleRankLabel(
+		                EligibleForIndividualRankingStatus.OOC_INVITED, true, Locale.ENGLISH));
+		assertEquals("explicit DSQ statuses use DSQ on all rankings",
+		        "DSQ", ScoreboardRankData.ineligibleRankLabel(
+		                EligibleForIndividualRankingStatus.DSQ_DOPING, false, Locale.ENGLISH));
+
+		// Re-evaluating after a final total update restores rank when QT is met, and bomb-outs stay "-" (rank 0)
+		setResult(athletes.get(2), 85, 100);
+		setBombOut(athletes.get(3), 75);
+		competition.computeMedalsByCategory(athletes);
+		assertRanks(athletes, 1, 2, 3, 0);
+		assertEquals("re-evaluated athlete meeting QT regains numeric total rank",
+		        "3", ScoreboardRankData.fields(athletes.get(2), Locale.ENGLISH, false).get("totalRank"));
+		assertEquals("bombed-out athlete below QT displays DNF rather than DNQ/DSQ",
+		        "DNF", ScoreboardRankData.fields(athletes.get(3), Locale.ENGLISH, false).get("totalRank"));
+		assertEquals("French uses NQ for DNQ",
+		        "NQ", ScoreboardRankData.ineligibleRankLabel(
+		                EligibleForIndividualRankingStatus.OOC_QUALIFICATION, true, Locale.FRENCH));
+		assertEquals("Russian uses Cyrillic abbreviation for DNQ",
+		        "НКВ", ScoreboardRankData.ineligibleRankLabel(
+		                EligibleForIndividualRankingStatus.OOC_QUALIFICATION, true, Locale.forLanguageTag("ru")));
+		assertEquals("Japanese uses 未達 for DNQ",
+		        "未達", ScoreboardRankData.ineligibleRankLabel(
+		                EligibleForIndividualRankingStatus.OOC_QUALIFICATION, true, Locale.JAPANESE));
 	}
 
 	private static void printMedalTable(String title, List<Athlete> athletes, Category category) {
@@ -136,7 +186,7 @@ public class QualifyingTotalMedalsTest {
 			return "";
 		}
 		if (athlete.getTotalRank() < 1) {
-			return "OOC: below QT";
+			return "DNQ: below QT";
 		}
 		boolean belowQualifyingTotal = athlete.getTotal() < category.getQualifyingTotal();
 		if (athlete.getTotalRank() > 3) {
@@ -189,6 +239,17 @@ public class QualifyingTotalMedalsTest {
 		athlete.setCleanJerk1ActualLift(Integer.toString(cleanJerk));
 		athlete.setCleanJerk2ActualLift(Integer.toString(-cleanJerk));
 		athlete.setCleanJerk3ActualLift(Integer.toString(-cleanJerk));
+		athlete.setValidation(true);
+	}
+
+	private static void setBombOut(Athlete athlete, int snatch) {
+		athlete.setValidation(false);
+		athlete.setSnatch1ActualLift(Integer.toString(snatch));
+		athlete.setSnatch2ActualLift(Integer.toString(-snatch));
+		athlete.setSnatch3ActualLift(Integer.toString(-snatch));
+		athlete.setCleanJerk1ActualLift("-95");
+		athlete.setCleanJerk2ActualLift("-95");
+		athlete.setCleanJerk3ActualLift("-95");
 		athlete.setValidation(true);
 	}
 }
