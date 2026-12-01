@@ -41,6 +41,7 @@ import app.owlcms.data.agegroup.MedalPolicy;
 import app.owlcms.data.agegroup.TeamPointsPolicy;
 import app.owlcms.data.athleteSort.Ranking;
 import app.owlcms.data.athleteSort.RankingConfig;
+import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.config.TcrrCompliance;
 import app.owlcms.i18n.Translator;
 import app.owlcms.nui.results.ScoringSystemSelect;
@@ -126,6 +127,15 @@ public class ChampionshipDetailsForm extends VerticalLayout {
 		FormLayout.FormItem scoringSystemItem = medalsLayout.addFormItem(scoringSystemField,
 		        Translator.translate("Championship.totalMedalScoring"));
 		scoringSystemItem.setVisible(championship.getMedalPolicy().includesTotal());
+
+		Checkbox qualifyingTotalRequiredForMedalsField = new Checkbox(
+		        Translator.translate("Championship.qualifyingTotalRequiredForMedals"),
+		        championship.isQualifyingTotalRequiredForMedals());
+		medalsLayout.add(qualifyingTotalRequiredForMedalsField);
+		Checkbox qualifyingTotalRequiredForRankingField = new Checkbox(
+		        Translator.translate("Championship.qualifyingTotalRequiredForRanking"),
+		        championship.isQualifyingTotalRequiredForRanking());
+		medalsLayout.add(qualifyingTotalRequiredForRankingField);
 
 		medalPolicyField.addValueChangeListener(e -> {
 			if (!e.isFromClient()) {
@@ -385,6 +395,9 @@ public class ChampionshipDetailsForm extends VerticalLayout {
 
 		Runnable refreshFieldState = () -> {
 			medalPolicyField.setEnabled(true);
+			boolean qualificationPoliciesLocked = FeatureSwitch.USAW_SESSION_BLOCKS.isEffective();
+			qualifyingTotalRequiredForMedalsField.setEnabled(!qualificationPoliciesLocked);
+			qualifyingTotalRequiredForRankingField.setEnabled(!qualificationPoliciesLocked);
 			scoringSystemField.setEnabled(championship.getMedalPolicy() == MedalPolicy.TOTAL_ONLY);
 			teamPointsPolicyField.setEnabled(championship.getMedalPolicy() != MedalPolicy.TOTAL_ONLY);
 			boolean genderedEnabled = Boolean.TRUE.equals(menWomenTeamsEnabledField.getValue());
@@ -456,6 +469,12 @@ public class ChampionshipDetailsForm extends VerticalLayout {
 			championship.setBestSnatchScoringSystem(bestSnatchField.getRanking());
 			championship.setBestCJScoringSystem(bestCJField.getRanking());
 			championship.setMedalPolicy(medalPolicyField.getValue());
+			if (!FeatureSwitch.USAW_SESSION_BLOCKS.isEffective()) {
+				championship.setQualifyingTotalRequiredForMedals(
+				        Boolean.TRUE.equals(qualifyingTotalRequiredForMedalsField.getValue()));
+				championship.setQualifyingTotalRequiredForRanking(
+				        Boolean.TRUE.equals(qualifyingTotalRequiredForRankingField.getValue()));
+			}
 			championship.setTeamPointsPolicy(teamPointsPolicyField.getValue());
 			championship.normalizeTeamPointsPolicy();
 			boolean genderedEnabled = Boolean.TRUE.equals(menWomenTeamsEnabledField.getValue());
