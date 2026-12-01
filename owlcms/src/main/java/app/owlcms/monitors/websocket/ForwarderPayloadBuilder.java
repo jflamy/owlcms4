@@ -27,6 +27,7 @@ import app.owlcms.audit.ExportAudit;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.data.export.ChecksummedJsonExport.ChecksummedInputStream;
 import app.owlcms.data.export.v2.CompetitionDataV2;
+import app.owlcms.data.records.PersonalRecords;
 import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.i18n.Translator;
@@ -450,10 +451,10 @@ public class ForwarderPayloadBuilder {
 	 */
 	public static void populateRecordInfo(Map<String, Object> sb, JsonNode records, FieldOfPlay fop) {
 		if (records != null) {
-			if (fop.getNewRecords() != null && !fop.getNewRecords().isEmpty()) {
+			if (!PersonalRecords.ordinaryOnly(fop.getNewRecords()).isEmpty()) {
 				sb.put("recordKind", "new");
 				sb.put("recordMessage", Translator.translate("Scoreboard.NewRecord"));
-			} else if (fop.getChallengedRecords() != null && !fop.getChallengedRecords().isEmpty()) {
+			} else if (!PersonalRecords.ordinaryOnly(fop.getChallengedRecords()).isEmpty()) {
 				sb.put("recordKind", "attempt");
 				sb.put("recordMessage", Translator.translate("Scoreboard.RecordAttempt"));
 			} else {
@@ -481,10 +482,10 @@ public class ForwarderPayloadBuilder {
 
 	private static void populateRecordInfoStrings(Map<String, String> sb, JsonNode records, FieldOfPlay fop) {
 		if (records != null) {
-			if (fop.getNewRecords() != null && !fop.getNewRecords().isEmpty()) {
+			if (!PersonalRecords.ordinaryOnly(fop.getNewRecords()).isEmpty()) {
 				sb.put("recordKind", "new");
 				sb.put("recordMessage", Translator.translate("Scoreboard.NewRecord"));
-			} else if (fop.getChallengedRecords() != null && !fop.getChallengedRecords().isEmpty()) {
+			} else if (!PersonalRecords.ordinaryOnly(fop.getChallengedRecords()).isEmpty()) {
 				sb.put("recordKind", "attempt");
 				sb.put("recordMessage", Translator.translate("Scoreboard.RecordAttempt"));
 			} else {

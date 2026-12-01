@@ -43,6 +43,7 @@ import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.Config;
 import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.group.Group;
+import app.owlcms.data.records.PersonalRecords;
 import app.owlcms.data.platform.Platform;
 import app.owlcms.data.team.Team;
 import app.owlcms.fieldofplay.ClockAllocation;
@@ -1149,10 +1150,10 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 
 	private void populateRecordInfo(Map<String, Object> sb) {
 		if (this.records != null) {
-			if (this.fop.getNewRecords() != null && !this.fop.getNewRecords().isEmpty()) {
+			if (!PersonalRecords.ordinaryOnly(this.fop.getNewRecords()).isEmpty()) {
 				mapPut(sb, "recordKind", "new");
 				mapPut(sb, "recordMessage", Translator.translate("Scoreboard.NewRecord"));
-			} else if (this.fop.getChallengedRecords() != null && !this.fop.getChallengedRecords().isEmpty()) {
+			} else if (!PersonalRecords.ordinaryOnly(this.fop.getChallengedRecords()).isEmpty()) {
 				mapPut(sb, "recordKind", "attempt");
 				mapPut(sb, "recordMessage",
 				        Translator.translate("Scoreboard.RecordAttempt"));

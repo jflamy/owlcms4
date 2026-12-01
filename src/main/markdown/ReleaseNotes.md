@@ -11,6 +11,8 @@
 
 **New in Release 69.1**
 
+- 69.1.0-beta06: Personal Best records can be created and updated from registered athlete data and the best lifts achieved in the current competition.
+
 - 69.1.0-beta05: local/robi/RobiCategories.xlsx is now in the OWLCMS records format, extracted from the IWF site.
 
 - 69.1.0-beta04: Language and System Settings can reload, download, or remove local translation overrides.

@@ -46,6 +46,76 @@ public class RecordRepository {
 	static Logger logger = (Logger) LoggerFactory.getLogger(RecordRepository.class);
 	private static final int ID_UPDATE_BATCH_SIZE = 200;
 
+	public record PersonalBestsLoadResult(int athletes, int created, int removed) {
+	}
+
+	public static PersonalBestsLoadResult loadPersonalBests() {
+		List<Athlete> athletes = AthleteRepository.findAll();
+		PersonalBestsLoadResult result = JPAService.runInTransaction(em -> {
+			Query delete = em.createQuery(
+			        "DELETE FROM RecordEvent rec WHERE rec.recordFederation = :federation "
+			        + "AND (rec.groupNameString IS NULL OR TRIM(BOTH ' ' FROM rec.groupNameString) = '')");
+			delete.setParameter("federation", PersonalRecords.FEDERATION);
+			int removed = delete.executeUpdate();
+
+			int created = 0;
+			for (Athlete athlete : athletes) {
+				Integer snatch = effectivePersonalBest(
+				        athlete.getPersonalBestSnatch(),
+				        athlete.getBestSnatch());
+				Integer cleanJerk = effectivePersonalBest(
+				        athlete.getPersonalBestCleanJerk(),
+				        athlete.getBestCleanJerk());
+				Integer total = effectivePersonalBest(
+				        athlete.getPersonalBestTotal(),
+				        athlete.getTotal());
+				if (snatch != null && snatch > 0) {
+					em.persist(PersonalRecords.newBaseline(athlete, Ranking.SNATCH, snatch));
+					created++;
+				}
+				if (cleanJerk != null && cleanJerk > 0) {
+					em.persist(PersonalRecords.newBaseline(athlete, Ranking.CLEANJERK, cleanJerk));
+					created++;
+				}
+				if (total != null && total > 0) {
+					em.persist(PersonalRecords.newBaseline(athlete, Ranking.TOTAL, total));
+					created++;
+				}
+			}
+			return new PersonalBestsLoadResult(athletes.size(), created, removed);
+		});
+		recomputePersonalRecords();
+		return result;
+	}
+
+	public static Integer effectivePersonalBest(Integer registrationBest, Integer achievedBest) {
+		if (registrationBest == null || registrationBest <= 0) {
+			return achievedBest != null && achievedBest > 0 ? achievedBest : null;
+		}
+		if (achievedBest == null || achievedBest <= 0) {
+			return registrationBest;
+		}
+		return Math.max(registrationBest, achievedBest);
+	}
+
+	public static List<RecordEvent> findPersonalRecords(String identity) {
+		if (identity == null || identity.isBlank()) {
+			return List.of();
+		}
+		return JPAService.runInTransaction(em -> {
+			Query query = em.createQuery(
+			        "SELECT rec FROM RecordEvent rec "
+			        + "WHERE rec.recordName = :identity "
+			        + "AND (rec.recordFederation = :personal OR rec.recordFederation LIKE 'Personal:%') "
+			        + "AND (rec.active IS NULL OR rec.active = true)");
+			query.setParameter("identity", identity);
+			query.setParameter("personal", PersonalRecords.FEDERATION);
+			@SuppressWarnings("unchecked")
+			List<RecordEvent> records = query.getResultList();
+			return records;
+		});
+	}
+
 	public static void clearByExample(RecordEvent re) {
 		JPAService.runInTransaction(em -> {
 			Query q = em.createQuery("DELETE FROM RecordEvent a WHERE "
@@ -692,7 +762,12 @@ public class RecordRepository {
 	public static List<String> findAllRecordNames() {
 		ArrayList<String> names = new ArrayList<>();
 		JPAService.runInTransaction(em -> {
-			Query q = em.createNativeQuery("SELECT DISTINCT a.recordName FROM RecordEvent a WHERE (a.active IS NULL OR a.active = true)");
+			Query q = em.createNativeQuery(
+			        "SELECT DISTINCT a.recordName FROM RecordEvent a "
+			        + "WHERE (a.active IS NULL OR a.active = true) "
+			        + "AND a.recordFederation IS NOT NULL "
+			        + "AND a.recordFederation <> 'Personal' "
+			        + "AND NOT (a.recordFederation LIKE 'Personal:%')");
 			@SuppressWarnings("unchecked")
 			List<Object> records = q.getResultList();
 
@@ -1001,6 +1076,68 @@ public class RecordRepository {
 		}
 	}
 
+	public static void recomputePersonalRecords() {
+		JPAService.runInTransaction(em -> {
+			Query delete = em.createQuery(
+			        "DELETE FROM RecordEvent rec "
+			        + "WHERE (rec.recordFederation = :personal OR rec.recordFederation LIKE 'Personal:%') "
+			        + "AND rec.groupNameString IS NOT NULL "
+			        + "AND TRIM(BOTH ' ' FROM rec.groupNameString) <> ''");
+			delete.setParameter("personal", PersonalRecords.FEDERATION);
+			delete.executeUpdate();
+			return null;
+		});
+
+		LinkedList<ActualLiftInfo> lifts = new LinkedList<>();
+		for (Athlete athlete : AthleteRepository.findAll()) {
+			for (int liftNumber = 1; liftNumber <= 6; liftNumber++) {
+				Integer lift = athlete.getActualLiftOrNull(liftNumber);
+				if (lift != null) {
+					ActualLiftInfo info = new ActualLiftInfo();
+					info.setA(athlete);
+					info.setLift(lift);
+					info.setLiftNo(liftNumber);
+					info.setT(athlete.getLiftTime(liftNumber));
+					lifts.add(info);
+				}
+			}
+		}
+		lifts.sort((left, right) -> ObjectUtils.compare(left.getT(), right.getT()));
+
+		for (ActualLiftInfo lift : lifts) {
+			Athlete athlete = lift.getA();
+			List<RecordEvent> matchingRecords = findPersonalRecords(PersonalRecords.identityFor(athlete));
+			List<RecordEvent> improvedRecords = new ArrayList<>();
+			for (RecordEvent record : matchingRecords) {
+				if (lift.getLiftNo() <= 3 && record.getRecordLift() == Ranking.SNATCH
+				        && lift.getLift() > record.getRecordValue()) {
+					RecordEvent improved = improveRecord(lift, record, lift.getLift());
+					if (improved != null) {
+						improvedRecords.add(improved);
+					}
+				} else if (lift.getLiftNo() > 3 && record.getRecordLift() == Ranking.CLEANJERK
+				        && lift.getLift() > record.getRecordValue()) {
+					RecordEvent improved = improveRecord(lift, record, lift.getLift());
+					if (improved != null) {
+						improvedRecords.add(improved);
+					}
+				} else if (lift.getLiftNo() > 3 && record.getRecordLift() == Ranking.TOTAL
+				        && athlete.getBestSnatch() > 0) {
+					int total = athlete.getBestSnatch() + lift.getLift();
+					if (total > record.getRecordValue()) {
+						RecordEvent improved = improveRecord(lift, record, total);
+						if (improved != null) {
+							improvedRecords.add(improved);
+						}
+					}
+				}
+			}
+			for (RecordEvent improved : improvedRecords) {
+				save(improved);
+			}
+		}
+	}
+
 	public static void recomputeNewRecords() {
 		try {
 			clearNewRecords();
@@ -1164,7 +1301,12 @@ public class RecordRepository {
 	public static List<String> findDistinctRecordNames() {
 		return JPAService.runInTransaction(em -> {
 			return em.createQuery(
-			        "SELECT DISTINCT rec.recordName FROM RecordEvent rec WHERE rec.recordName IS NOT NULL AND (rec.active IS NULL OR rec.active = true) ORDER BY rec.recordName",
+			        "SELECT DISTINCT rec.recordName FROM RecordEvent rec "
+			        + "WHERE rec.recordName IS NOT NULL "
+			        + "AND rec.recordFederation IS NOT NULL "
+			        + "AND rec.recordFederation <> 'Personal' "
+			        + "AND NOT (rec.recordFederation LIKE 'Personal:%') "
+			        + "AND (rec.active IS NULL OR rec.active = true) ORDER BY rec.recordName",
 			        String.class)
 			        .getResultList();
 		});

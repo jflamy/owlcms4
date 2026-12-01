@@ -40,6 +40,7 @@ import app.owlcms.data.records.RecordEvent;
 import app.owlcms.data.records.RecordDefinitionReader;
 import app.owlcms.data.records.RecordFilter;
 import app.owlcms.data.records.RecordRepository;
+import app.owlcms.data.records.PersonalRecords;
 import app.owlcms.fieldofplay.FOPEvent;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.fieldofplay.MockFieldOfPlay;
@@ -69,6 +70,63 @@ public class RecordsTest {
     final Logger logger = (Logger) LoggerFactory.getLogger(RecordsTest.class);
 
     private List<Athlete> athletes;
+
+    @Test
+    public void personalFederationRecognitionIsExact() {
+        assertTrue(PersonalRecords.isPersonalFederation("Personal"));
+        assertTrue(PersonalRecords.isPersonalFederation("Personal:CAN"));
+        assertFalse(PersonalRecords.isPersonalFederation("Personal:"));
+        assertFalse(PersonalRecords.isPersonalFederation("Personalized"));
+        assertFalse(PersonalRecords.isPersonalFederation(null));
+    }
+
+    @Test
+    public void personalIdentityPreservesMembershipAndCanonicalNameFallback() {
+        Athlete athlete = new Athlete();
+        athlete.setMembership(" 00123 ");
+        assertEquals("00123", PersonalRecords.identityFor(athlete));
+
+        Athlete fallback = new Athlete();
+        fallback.setFirstName("José");
+        fallback.setLastName("Da Silva");
+        fallback.setTeam("Team A");
+        fallback.setYearOfBirth(2000);
+        String identity = PersonalRecords.identityFor(fallback);
+        assertTrue(identity.startsWith("GEN:"));
+        assertEquals(16, identity.length());
+        assertEquals(identity, PersonalRecords.identityFor(fallback));
+    }
+
+    @Test
+    public void personalBaselineUsesFixedBoundsAndAgeGroup() {
+        Athlete athlete = new Athlete();
+        athlete.setMembership("CA001");
+        athlete.setGender(Gender.M);
+
+        RecordEvent baseline = PersonalRecords.newBaseline(athlete, Ranking.SNATCH, 100);
+
+        assertEquals("Personal", baseline.getRecordFederation());
+        assertEquals("CA001", baseline.getRecordName());
+        assertEquals(Ranking.SNATCH, baseline.getRecordLift());
+        assertEquals(100.0D, baseline.getRecordValue(), 0.0D);
+        assertEquals("PB", baseline.getAgeGrp());
+        assertEquals(0, baseline.getAgeGrpLower());
+        assertEquals(999, baseline.getAgeGrpUpper());
+        assertEquals(0, baseline.getBwCatLower());
+        assertEquals(Integer.valueOf(999), baseline.getBwCatUpper());
+        assertNotNull(baseline.getRecordDate());
+    }
+
+    @Test
+    public void loadPersonalBestsUsesMaximumOfRegistrationAndAchievedLift() {
+        assertEquals(Integer.valueOf(110),
+                RecordRepository.effectivePersonalBest(100, 110));
+        assertEquals(Integer.valueOf(100),
+                RecordRepository.effectivePersonalBest(100, 90));
+        assertEquals(Integer.valueOf(110),
+                RecordRepository.effectivePersonalBest(null, 110));
+        assertNull(RecordRepository.effectivePersonalBest(0, 0));
+    }
 
     @Test
     public void excessiveImportedRecordNamesCollapseToFederations() {

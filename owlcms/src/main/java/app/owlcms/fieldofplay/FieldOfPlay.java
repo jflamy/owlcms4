@@ -88,6 +88,7 @@ import app.owlcms.data.platform.PlatformRepository;
 import app.owlcms.data.records.RecordConfig;
 import app.owlcms.data.records.RecordEvent;
 import app.owlcms.data.records.RecordFilter;
+import app.owlcms.data.records.PersonalRecords;
 import app.owlcms.nui.shared.SafeEventBusRegistration;
 import app.owlcms.fieldofplay.FOPEvent.BarbellOrPlatesChanged;
 import app.owlcms.fieldofplay.FOPEvent.CeremonyDone;
@@ -3140,7 +3141,6 @@ public class FieldOfPlay implements IUnregister {
 		// Platform.applyChildrenEquipment), not on session load.
 		// TC screen can still override settings during the session.
 		AgeGroup ageGroup = a.getAgeGroup();
-		Integer age = a.getAge();
 		int maximumAllowedBarWeight = PlatformEquipmentCalculator.maximumAllowedBarWeight(
 				a.getGender(), ageGroup != null ? ageGroup.getMaxAge() : null,
 				FeatureSwitch.LIGHT_BAR_U13.isEffective(),
@@ -3156,7 +3156,6 @@ public class FieldOfPlay implements IUnregister {
 				newWeight,
 				standardBarWeight(a.getGender()),
 				maximumAllowedBarWeight,
-				FeatureSwitch.USAW_COLLARS.isEffective() && age != null && age > 13,
 				FeatureSwitch.NO_COLLARS_5KG_BAR.isEffective(),
 				getPlatform().isUseNonStandardBar(),
 				getPlatform().getNonStandardBarWeight(),
@@ -3357,7 +3356,7 @@ public class FieldOfPlay implements IUnregister {
 			boolean reversalToGood = e.success && actualLift <= 0;
 			boolean reversalToBad = !e.success && actualLift > 0;
 			boolean newRecord = e.success && getLastChallengedRecords() != null
-					&& !getLastChallengedRecords().isEmpty();
+					&& !PersonalRecords.ordinaryOnly(getLastChallengedRecords()).isEmpty();
 
 			// No jury decision waits for the Speaker: it is applied at once, and the Speaker announces it
 			// (section 13 of the seven-person adjudication design).
@@ -4844,12 +4843,6 @@ public class FieldOfPlay implements IUnregister {
 		// logger.debug("recompute record map");
 		this.groupRecords.clear();
 		for (Athlete a : athletes) {
-			if (!hasCompleteRecordLookupProfile(a)) {
-				this.displayableRecordsByAthlete.put(a, List.of());
-				this.eligibleRecordsByAthlete.put(a, List.of());
-				continue;
-			}
-
 			List<RecordEvent> displayableRecords = RecordFilter.computeDisplayableRecordsForAthlete(a);
 			this.displayableRecordsByAthlete.put(a, displayableRecords);
 
@@ -4861,11 +4854,9 @@ public class FieldOfPlay implements IUnregister {
 		}
 	}
 
-	private boolean hasCompleteRecordLookupProfile(Athlete athlete) {
-		return athlete != null
-				&& athlete.getFullBirthDate() != null
-				&& athlete.getGender() != null
-				&& athlete.getBodyWeight() != null;
+	public void refreshRecordMaps() {
+		recomputeRecordsMap(this.displayOrder);
+		recomputeRecords(getCurAthlete());
 	}
 
 	/**

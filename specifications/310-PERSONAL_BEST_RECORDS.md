@@ -59,9 +59,13 @@ Follow repository instructions and applicable skills:
 8. As little persistence as possible: no new `Athlete` field; `Athlete.membership`
    is never modified. A membership-based identity is already stored on the athlete;
    otherwise, the fallback identity is computed transiently when needed.
-9. PBs originate from registration (form or file) or from imported record files.
-10. If a registration file contains any PB column, that import is authoritative:
-    delete all Personal records, then rebuild baselines from the file.
+9. Registration data is loaded normally; PB values remain athlete fields until the
+   explicit **Load Personal Bests** action is invoked.
+10. The Load Personal Bests action updates exact `Personal` baseline rows from
+    athlete data. Each baseline is the maximum of the registered PB field and the
+    athlete's achieved best lift. Blank/zero registered data alone does not create
+    a baseline, but achieved lifts do. It does not modify `Personal:<source>` rows
+    or meet provisional improvements.
 11. Personal federations are importable/exportable with the normal record workbook.
 12. Public displays show a translated "Personal Best" label, never the identity.
 
@@ -86,7 +90,7 @@ Compute with one pure function, `PersonalRecords.identityFor(Athlete)`:
 
 1. If `membership` is nonblank: `trim(membership)`. Preserve case and leading zeros.
    Never parse as a number.
-2. Otherwise: `GEN:` + hex SHA-256 of `canonicalName|canonicalTeam|discriminator`
+2. Otherwise: `GEN:` + first 12 hex characters of the SHA-256 of `canonicalName|canonicalTeam|discriminator`
    where
    - `canonicalName` = `getFullName()` after NFKD normalization, removal of combining
      marks, `toUpperCase(Locale.ROOT)`, trim, whitespace collapsed to one space;
@@ -128,16 +132,12 @@ a Personal branch to key logic unless a test proves it necessary.
 
 ### 3.4 Source precedence and reload
 
-- **Registration file with any PB column** (`PersonalBestSnatch`,
-  `PersonalBestCleanJerk`, `PersonalBestTotal` in `NRegistrationFileProcessor`'s
-  header map): delete **every** record in **every** Personal federation, then create
-  one baseline row per positive PB value per athlete under federation `Personal`.
-  Detect by column presence, not by nonblank values, so blank cells intentionally
-  clear old baselines.
-- **Registration file without PB columns**: leave Personal records untouched.
-- **Registration form save** for one athlete: delete that athlete's rows with
-  federation `Personal` and empty `groupNameString`, then recreate from the three
-  form fields. Do not touch other federations or meet improvements.
+- **Registration file/form**: load PB columns and fields normally. Do not synchronize
+  `RecordEvent` baselines automatically.
+- **Load Personal Bests action**: delete exact federation `Personal` baseline rows,
+  then recreate baselines from current registered athlete values. Lower values replace
+  a lower registration PB unless the athlete has achieved a higher lift; blank/zero
+  values with no achieved lift create no baseline.
 - **Record workbook import** containing Personal rows: existing official-replacement
   and provisional rules apply unchanged; Personal rows are just records.
 - Non-participating athletes' PBs are irrelevant, so full deletion on registration
@@ -250,39 +250,29 @@ box; ordinary record tests unchanged.
 
 Gate: matrix rows for improvements/reversals pass.
 
-### Phase 4: Registration file import
+### Phase 4: Load Personal Bests action
 
-1. In `NRegistrationFileProcessor`, detect whether the header row contained any of
-   the three PB columns.
-2. If yes, inside the import transaction after athletes are merged: delete all rows
-   where `isPersonalFederation(recordFederation)`; then for every athlete with a
-   positive `getPersonalBest*()` value create the corresponding baseline via
-   `PersonalRecords.newBaseline` and persist it.
-3. If lifts exist in the database, call the new
-   `RecordRepository.recomputePersonalRecords()` afterwards. Do not call the
-   existing general `recomputeNewRecords()` operation.
-4. Refresh record maps on active FOPs once at the end, not per athlete.
-5. Test with a small registration workbook fixture: PB columns present clears
-   pre-existing Personal rows (including an imported `Personal:CAN` row) and creates
-   baselines; PB columns absent leaves Personal rows untouched; blank cell yields no
-   baseline for that lift. Include completed lifts and assert that ordinary record
-   rows retain their IDs and field values across registration replacement and replay.
+1. Leave registration file and form imports unchanged.
+2. Add **Load Personal Bests** to the record management toolbar.
+3. The action runs `RecordRepository.loadPersonalBests()` outside the Vaadin UI thread.
+4. Delete all baseline rows whose federation is exactly `Personal` and whose
+   `groupNameString` is empty.
+5. Recreate baselines from current athlete PB fields:
+   use `max(registration PB, achieved best lift)`; zero/null/blank values without
+   an achieved lift create no baseline.
+6. Preserve `Personal:<source>` baselines and meet provisional rows.
+7. Run `RecordRepository.recomputePersonalRecords()` to rebuild only Personal
+   provisional improvements after completed lifts.
+8. Refresh active FOP record maps once and show a result summary.
 
-Gate: precedence rules of 3.4 verified by tests.
+Gate: rerunning the action with lower, equal, zero, or blank registration values
+produces the current registration baseline state.
 
 ### Phase 5: Registration form
 
-1. Keep the three fields bound to `Athlete.personalBest*` as seed inputs.
-2. On successful form commit (find the existing post-save hook in
-   `NAthleteRegistrationFormFactory`), in a background task: delete the athlete's
-   rows with federation `Personal` and empty `groupNameString`, recreate from the
-   three fields, then refresh record maps for the athlete's FOP under `ui.access`
-   only for the UI part.
-3. Cancel must persist nothing.
-4. No new UI controls. Optionally show the current PB (max Personal value) as
-   read-only helper text using an existing translation key if one fits; otherwise skip.
-
-Gate: manual check — edit PB, save, PB box updates; cancel changes nothing.
+1. Keep the three existing athlete PB fields bound normally.
+2. Do not synchronize them automatically on form save.
+3. The operator invokes **Load Personal Bests** after registration changes.
 
 ### Phase 6: Workbook import/export
 
@@ -334,10 +324,11 @@ Gate: round trip preserves federation, identity, and values.
 | Good lift 101 over PB 100 (two federations) | One provisional row per federation |
 | Jury reversal of that lift | Rows removed; 100 shown again |
 | Equal or failed lift; total with no snatch | No Personal row created |
-| Registration file with PB columns | All Personal rows deleted, baselines rebuilt |
-| Registration file without PB columns | Personal rows untouched |
-| Blank PB cell | No baseline for that lift |
-| PB reload after lifts recorded | `recomputePersonalRecords` restores only Personal improvements |
+| Load Personal Bests with lower registered value than an achieved lift | Baseline uses the achieved lift |
+| Load Personal Bests with blank or zero registration value and an achieved lift | Baseline uses the achieved lift |
+| Load Personal Bests with blank/zero registration value and no achieved lift | No baseline for that lift |
+| Load Personal Bests repeated | Baselines match registration data with no duplicates |
+| Load after lifts recorded | `recomputePersonalRecords` restores only Personal improvements |
 | PB reload/replay with ordinary baselines and provisionals | Ordinary row IDs and all field values unchanged, including imported provisionals without participating owners |
 | Personal replay repeated | No duplicate Personal improvements; ordinary records untouched |
 | Form save changes PB | Only that athlete's `Personal` baselines replaced |
@@ -349,8 +340,8 @@ Gate: round trip preserves federation, identity, and values.
 
 - Two athletes with identical membership IDs, or identical canonical
   name+team+birth discriminator with no membership, are treated as one identity.
-- A registration import that includes PB columns discards all Personal records,
-  including previously imported ones.
+- **Load Personal Bests** replaces exact `Personal` baselines but does not replace
+  `Personal:<source>` rows.
 - Correcting name, team, or birth date of an athlete without a membership ID changes
   the generated identity; reload registration PBs afterwards.
 

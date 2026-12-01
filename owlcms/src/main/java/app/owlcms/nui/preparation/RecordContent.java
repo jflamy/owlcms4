@@ -16,6 +16,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 import org.slf4j.LoggerFactory;
 import org.vaadin.crudui.crud.CrudListener;
@@ -39,6 +40,7 @@ import app.owlcms.components.JXLSDownloader;
 import app.owlcms.spreadsheet.JXLSExportRecords;
 import com.vaadin.flow.component.grid.Grid.Column;
 import com.vaadin.flow.component.grid.Grid.SelectionMode;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.html.NativeLabel;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -68,6 +70,7 @@ import app.owlcms.data.records.RecordEvent;
 import app.owlcms.data.records.RecordRepository;
 import app.owlcms.i18n.Translator;
 import app.owlcms.init.OwlcmsSession;
+import app.owlcms.init.OwlcmsFactory;
 import app.owlcms.nui.admin.RecordFederationComparisonReport;
 import app.owlcms.nui.crudui.OwlcmsCrudFormFactory;
 import app.owlcms.nui.crudui.OwlcmsGridLayout;
@@ -244,10 +247,12 @@ public class RecordContent extends BaseContent implements CrudListener<RecordEve
 				createImportButton(),
 				createDisplayOrderButton(),
 				createManageRecordsButton(),
-				createEligibilityReportButton());
+				createEligibilityReportButton(),
+				createLoadPersonalBestsButton());
 		row1.setAlignItems(FlexComponent.Alignment.CENTER);
 		row1.setPadding(false);
 		row1.setSpacing(true);
+		row1.setWidthFull();
 		if (Config.getCurrent().isRecordRepository()) {
 			row1.add(createLogoutButton());
 		}
@@ -471,6 +476,35 @@ public class RecordContent extends BaseContent implements CrudListener<RecordEve
 		recomputeRecordsButton.getElement().getStyle().set("margin-right", "1em");
 		recomputeRecordsButton.getElement().setAttribute("title", Translator.translate("Preparation.RecomputeNewRecordsExplanation"));
 		return recomputeRecordsButton;
+	}
+
+	private Button createLoadPersonalBestsButton() {
+		Button button = new Button(Translator.translate("Records.LoadPersonalBests"),
+		        buttonClickEvent -> {
+			        UI ui = UI.getCurrent();
+			        buttonClickEvent.getSource().setEnabled(false);
+			        CompletableFuture
+			                .supplyAsync(RecordRepository::loadPersonalBests)
+			                .whenComplete((result, error) -> ui.access(() -> {
+				                buttonClickEvent.getSource().setEnabled(true);
+				                if (error != null) {
+					                Notification.show(Translator.translate("Error") + ": " + error.getCause(), 5000,
+					                        Notification.Position.MIDDLE);
+					                return;
+				                }
+				                OwlcmsFactory.getFOPs().forEach(fieldOfPlay -> fieldOfPlay.refreshRecordMaps());
+				                Notification.show(
+				                        Translator.translate("Records.LoadPersonalBestsResult",
+				                                result.athletes(), result.created(), result.removed()),
+				                        5000,
+				                        Notification.Position.MIDDLE);
+				                this.crud.refreshFromRepository();
+			                }));
+		        });
+		button.setIcon(VaadinIcon.TROPHY.create());
+		button.getElement().getStyle().set("margin-right", "1em");
+		button.getElement().setAttribute("title", Translator.translate("Records.LoadPersonalBestsExplanation"));
+		return button;
 	}
 
 	private Button createKeepLatestOfficialRecordsButton() {

@@ -54,6 +54,7 @@ import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.Config;
 import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.group.Group;
+import app.owlcms.data.records.PersonalRecords;
 import app.owlcms.data.team.Team;
 import app.owlcms.displays.video.StylesDirSelection;
 import app.owlcms.fieldofplay.FOPState;
@@ -1704,9 +1705,9 @@ public class BaseResults extends LitTemplate
 	}
 
 	private void spotlightRecords(FieldOfPlay fop) {
-		if (fop.getNewRecords() != null && !fop.getNewRecords().isEmpty()) {
+		if (!PersonalRecords.ordinaryOnly(fop.getNewRecords()).isEmpty()) {
 			spotlightNewRecord();
-		} else if (fop.getChallengedRecords() != null && !fop.getChallengedRecords().isEmpty()) {
+		} else if (!PersonalRecords.ordinaryOnly(fop.getChallengedRecords()).isEmpty()) {
 			spotlightRecordAttempt();
 		} else {
 			this.getElement().setProperty("recordKind", "none");
