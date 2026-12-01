@@ -155,7 +155,9 @@ public class LiftingNavigationContent extends BaseNavigationContent implements N
 		Button juryMobile = openInNewTabWithFop(JuryNavigationContent.class, Translator.translate("JuryMember_Mobile_Device"));
 		Button juryKeypad = openInNewTabWithFop(JuryKeypadContent.class, Translator.translate("Jury_Keypad"));
 		Button testing = openInNewTabWithFop(TestingContent.class, Translator.translate("TestButtons.Title"));
-		FlexibleGridLayout grid2 = HomeNavigationContent.navigationGrid(referee, juryMobile, juryKeypad, testing);
+		juryKeypad.getStyle().set("grid-column", "1");
+		FlexibleGridLayout grid2 = HomeNavigationContent.navigationGrid(
+		        referee, testing, juryKeypad, juryMobile);
 		doGroup(Translator.translate("Referees_Jury"), grid2, this);
 
 		Button medalCeremony = openInNewTabWithFop(MedalCeremonyContent.class, Translator.translate("PublicMsg.Medals"));

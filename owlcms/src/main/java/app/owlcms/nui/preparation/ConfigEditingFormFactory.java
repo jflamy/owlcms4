@@ -678,9 +678,12 @@ public class ConfigEditingFormFactory
 		downloadTranslation.addClickListener(buttonClickEvent -> confirmPublicTranslationDownload(
 		        downloadTranslation));
 
-		HorizontalLayout translationButtons = new HorizontalLayout(downloadTranslation, reloadTranslation,
-		        removeTranslation);
-		if (Translator.isDevelopmentTranslationUpdateAvailable()) {
+		HorizontalLayout translationButtons = new HorizontalLayout();
+		boolean developmentTranslation = Translator.isGoogleSheetsApiKeyConfigured();
+		if (!developmentTranslation) {
+			translationButtons.add(downloadTranslation, reloadTranslation, removeTranslation);
+		}
+		if (developmentTranslation && Translator.isDevelopmentTranslationUpdateAvailable()) {
 			Button updateDevelopmentTranslation = new Button(
 			        Translator.translate("TranslationDownload.UpdateDevelopmentFile"));
 			updateDevelopmentTranslation.addClickListener(
