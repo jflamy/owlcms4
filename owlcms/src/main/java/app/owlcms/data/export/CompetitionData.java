@@ -233,6 +233,7 @@ public class CompetitionData {
 		CompetitionData newData = mapper.readValue(serialized, CompetitionData.class);
 		Championship.assignMissingOrder(newData.getChampionships());
 		normalizeTeamPointsPolicies(newData.getChampionships());
+		normalizeQualificationTotalPolicies(newData.getChampionships(), newData.getCompetition());
 		newData.normalizeImportedCompetitionTemplate();
 		RecordConfig.normalizeImportedRecordNames(newData.getRecords(), newData.getRecordConfig());
 		newData.setPlatforms(PlatformRepository.canonicalizeImportedPlatforms(newData.getPlatforms(), newData.getGroups()));
@@ -246,6 +247,7 @@ public class CompetitionData {
 		CompetitionData newData = mapper.readValue(serialized, CompetitionData.class);
 		Championship.assignMissingOrder(newData.getChampionships());
 		normalizeTeamPointsPolicies(newData.getChampionships());
+		normalizeQualificationTotalPolicies(newData.getChampionships(), newData.getCompetition());
 		newData.normalizeImportedCompetitionTemplate();
 		RecordConfig.normalizeImportedRecordNames(newData.getRecords(), newData.getRecordConfig());
 		newData.setPlatforms(PlatformRepository.canonicalizeImportedPlatforms(newData.getPlatforms(), newData.getGroups()));
@@ -257,6 +259,16 @@ public class CompetitionData {
 		if (championships != null) {
 			championships.stream().filter(Objects::nonNull).forEach(Championship::normalizeTeamPointsPolicy);
 		}
+	}
+
+	private static void normalizeQualificationTotalPolicies(List<Championship> championships,
+	        Competition competition) {
+		if (championships == null) {
+			return;
+		}
+		boolean requireRanking = competition == null || !competition.isImwa();
+		championships.stream().filter(Objects::nonNull)
+		        .forEach(championship -> championship.initializeQualificationTotalPolicies(true, requireRanking));
 	}
 
 	private void normalizeImportedCompetitionTemplate() {

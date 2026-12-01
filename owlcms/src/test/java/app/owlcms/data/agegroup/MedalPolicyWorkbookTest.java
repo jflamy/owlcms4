@@ -41,19 +41,22 @@ public class MedalPolicyWorkbookTest {
 
 	@Test
 	public void legacyWorkbookIgnoresPreviousMedalAndPointPolicies() throws Exception {
-		importWorkbook(true, MedalPolicy.LIFTS_ONLY, TeamPointsPolicy.LIFTS_ONLY);
-		importWorkbook(true, null, null);
+		importWorkbook(true, MedalPolicy.LIFTS_ONLY, TeamPointsPolicy.LIFTS_ONLY, true, true);
+		importWorkbook(true, null, null, null, null);
 		assertPolicies(MedalPolicy.ALL_THREE, TeamPointsPolicy.ALL_THREE);
-		importWorkbook(false, null, null);
+		assertQualificationPolicies(true, false);
+		importWorkbook(false, null, null, null, null);
 		assertPolicies(MedalPolicy.TOTAL_ONLY, TeamPointsPolicy.TOTAL_ONLY);
+		assertQualificationPolicies(true, false);
 	}
 
 	@Test
 	public void explicitWorkbookPoliciesConstrainTeamPoints() throws Exception {
 		for (MedalPolicy medals : MedalPolicy.values()) {
 			for (TeamPointsPolicy points : TeamPointsPolicy.values()) {
-				importWorkbook(false, medals, points);
+				importWorkbook(false, medals, points, false, false);
 				assertPolicies(medals, TeamPointsPolicy.effective(points, medals));
+				assertQualificationPolicies(false, false);
 			}
 		}
 	}
@@ -70,7 +73,17 @@ public class MedalPolicyWorkbookTest {
 		}
 	}
 
-	private void importWorkbook(boolean legacyLiftMedals, MedalPolicy medals, TeamPointsPolicy points) throws Exception {
+	private void assertQualificationPolicies(boolean medals, boolean ranking) {
+		for (Championship championship : List.of(ChampionshipRepository.ensureCompetitionTemplate(),
+		        ChampionshipRepository.findByName("Workbook"))) {
+			assertNotNull(championship);
+			assertEquals(medals, championship.isQualifyingTotalRequiredForMedals());
+			assertEquals(ranking, championship.isQualifyingTotalRequiredForRanking());
+		}
+	}
+
+	private void importWorkbook(boolean legacyLiftMedals, MedalPolicy medals, TeamPointsPolicy points,
+	        Boolean medalQualification, Boolean rankingQualification) throws Exception {
 		List<String> errors = new ArrayList<>();
 		AgeGroupDefinitionReader.setErrorCollector(errors::add);
 		try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
@@ -81,6 +94,8 @@ public class MedalPolicyWorkbookTest {
 			if (medals != null) {
 				headers.add("medalPolicy");
 				headers.add("teamPointsPolicy");
+				headers.add("qualifyingTotalRequiredForMedals");
+				headers.add("qualifyingTotalRequiredForRanking");
 			}
 			Row header = sheet.createRow(0);
 			for (int column = 0; column < headers.size(); column++) {
@@ -99,6 +114,8 @@ public class MedalPolicyWorkbookTest {
 				if (medals != null) {
 					row.createCell(8).setCellValue(medals.name());
 					row.createCell(9).setCellValue(points.name());
+					row.createCell(10).setCellValue(Boolean.TRUE.equals(medalQualification));
+					row.createCell(11).setCellValue(Boolean.TRUE.equals(rankingQualification));
 				}
 			}
 			workbook.write(output);

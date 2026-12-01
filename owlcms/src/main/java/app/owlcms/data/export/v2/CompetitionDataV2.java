@@ -277,6 +277,8 @@ public class CompetitionDataV2 {
 		List<Championship> result = this.championships.stream().map(V2Json::toChampionship)
 		        .collect(Collectors.toList());
 		Championship.assignMissingOrder(result);
+		boolean requireRanking = this.competition == null || !this.competition.isImwa();
+		result.forEach(championship -> championship.initializeQualificationTotalPolicies(true, requireRanking));
 		result.forEach(Championship::normalizeTeamPointsPolicy);
 		return result;
 	}

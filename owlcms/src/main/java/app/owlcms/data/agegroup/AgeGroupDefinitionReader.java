@@ -286,6 +286,9 @@ public class AgeGroupDefinitionReader {
 		Map<String, ChampionshipType> importedTypes = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 		Iterator<Row> rowIterator = sheet.rowIterator();
 		Map<String, Integer> headerColumns = new HashMap<>();
+		Competition competition = em.createQuery("select c from Competition c", Competition.class)
+		        .getResultList().stream().findFirst().orElse(null);
+		boolean defaultRankingRequirement = competition == null || !competition.isEffectiveImwa();
 		while (rowIterator.hasNext()) {
 			Row row = rowIterator.next();
 			int iRow = row.getRowNum();
@@ -316,6 +319,11 @@ public class AgeGroupDefinitionReader {
 			championship.setBestCJScoringSystem(getRankingValue(row, iRow, headerColumns, "bestcjscoringsystem"));
 			championship.setSnatchCJTotalMedals(getBooleanValue(row, headerColumns, "snatchcjtotalmedals", false));
 			championship.setMedalPolicy(getMedalPolicyValue(row, iRow, headerColumns));
+			championship.initializeQualificationTotalPolicies(true, defaultRankingRequirement);
+			championship.setQualifyingTotalRequiredForMedals(getBooleanValue(row, headerColumns,
+			        "qualifyingtotalrequiredformedals", true));
+			championship.setQualifyingTotalRequiredForRanking(getBooleanValue(row, headerColumns,
+			        "qualifyingtotalrequiredforranking", defaultRankingRequirement));
 			championship.setTeamPointsPolicy(getTeamPointsPolicyValue(row, iRow, headerColumns, "teampointspolicy"));
 			championship.normalizeTeamPointsPolicy();
 			championship.setTeamPoints1st(getIntegerValue(row, iRow, headerColumns, "teampoints1st"));

@@ -510,6 +510,22 @@ public class JSONExportImportTest {
     }
 
     @Test
+    public void legacyJsonUsesImwaQualificationDefaults() {
+        String json = "{\"competition\":{\"imwa\":true},\"championships\":[{\"name\":\"Masters\",\"type\":\"MASTERS\"}]}";
+
+        Championship v1 = new CompetitionData().importDataFromString(json).getChampionships().get(0);
+        CompetitionDataV2 v2Data = new CompetitionDataV2().importData(
+                new ByteArrayInputStream(("{\"formatVersion\":\"2.0\"," + json.substring(1))
+                        .getBytes(StandardCharsets.UTF_8)));
+        Championship v2 = v2Data.importedChampionships().get(0);
+
+        for (Championship championship : List.of(v1, v2)) {
+            assertTrue(championship.isQualifyingTotalRequiredForMedals());
+            assertFalse(championship.isQualifyingTotalRequiredForRanking());
+        }
+    }
+
+    @Test
     public void priorJsonMapsMixedTeamSizeToExplicitRosterSizeAndDefaultsToCombinedTeams() {
         CompetitionData v1Explicit = new CompetitionData().importDataFromString(
                 "{\"competition\":{\"mixedTeamSize\":6}}");
@@ -609,6 +625,8 @@ public class JSONExportImportTest {
         Championship template = new Championship(Championship.COMPETITION_TEMPLATE_NAME, null);
         template.setCompetitionTemplate(true);
         template.setMedalPolicy(MedalPolicy.LIFTS_ONLY);
+        template.setQualifyingTotalRequiredForMedals(false);
+        template.setQualifyingTotalRequiredForRanking(false);
         template.setTeamPointsPolicy(TeamPointsPolicy.ALL_THREE);
         template.normalizeTeamPointsPolicy();
 
@@ -617,11 +635,16 @@ public class JSONExportImportTest {
         Championship restored = V2Json.toChampionship(V2Json.toJson(copy));
 
         assertEquals(MedalPolicy.LIFTS_ONLY, restored.getMedalPolicy());
+        assertFalse(restored.isQualifyingTotalRequiredForMedals());
+        assertFalse(restored.isQualifyingTotalRequiredForRanking());
         assertEquals(TeamPointsPolicy.ALL_THREE, restored.getTeamPointsPolicy());
         assertTrue(copy.computeCompetitionDefaultDifferences(template, false).isEmpty());
         copy.setMedalPolicy(MedalPolicy.ALL_THREE);
         assertTrue(copy.computeCompetitionDefaultDifferences(template, false).stream()
                 .anyMatch(difference -> difference.startsWith("medalPolicy=")));
+        copy.setQualifyingTotalRequiredForRanking(true);
+        assertTrue(copy.computeCompetitionDefaultDifferences(template, false).stream()
+                .anyMatch(difference -> difference.startsWith("qualifyingTotalRequiredForRanking=")));
     }
 
     @Test
