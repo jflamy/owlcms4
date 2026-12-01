@@ -11,13 +11,13 @@
 
 **New in Release 69.1**
 
+- 69.1.0-beta04: Language and System Settings can reload, download, or remove local translation overrides.
+  - The public Google Sheet download is available without a key so translators with access to the sheet can pull it in directly
+  - The authoritative development file has a separate API-keyed update action.
+
 - 69.1.0-beta03: Championships can independently require meeting the category qualifying total for the total medal and for ranking (both enabled by default in the Medals section).
   - Enabling IMWA rules overrides these settings to require the qualifying total for the total medal only, keeping athletes below the qualifying total ranked, and disables editing them while active.
   - Both settings are saved in database exports and age-group workbooks.
-
-- 69.1.0-beta03: Language and System Settings can reload, download, or remove local translation overrides.
-  - The public Google Sheet download is available without a key so translators with access to the sheet can pull it in directly
-  - The authoritative development file has a separate API-keyed update action.
 
 - 69.1.0-beta02: Athletes can be assigned an extra minute on each clock.
   - The 1:00 and 2:00 clocks become 2:00 and 3:00 on the Announcer and Timekeeper pages, with black-on-yellow warning buttons.
