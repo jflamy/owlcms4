@@ -42,7 +42,7 @@ On every platform, we provide configurations for Visual Studio Code (VS Code).
    - x64: `C:\Dev\Java\jbrsdk-25.0.5.1-windows-x64-b635.102\lib\hotswap\hotswap-agent.jar`
    - ARM64: `C:\Dev\Java\jbrsdk-25.0.5.1-windows-aarch64-b635.102\lib\hotswap\hotswap-agent.jar`
 4. Copy `owlcms-windows.code-workspace` to `owlcms.code-workspace`. x64 is preconfigured; on ARM64, replace `windows-x64` with `windows-aarch64` in `java.configuration.runtimes[].path` and `terminal.integrated.env.windows.JAVA_HOME`.
-5. Copy `.vscode/.env.example` to `.vscode/.env` and edit the values to override, such as `OWLCMS_PORT`.
+5. Copy `.vscode/.env.example` to `.vscode/.env` and edit the values to override, such as `OWLCMS_PORT` or `OWLCMS_LOCALDIR` .
 6. Open `owlcms.code-workspace` and accept the recommended Java extensions.
 
 #### Linux x64
@@ -54,7 +54,7 @@ On every platform, we provide configurations for Visual Studio Code (VS Code).
 3. Download `hotswap-agent-2.0.5.jar` from the [HotswapAgent 2.0.5 release](https://github.com/HotswapProjects/HotswapAgent/releases/tag/RELEASE-2.0.5). Create the `lib/hotswap` directory and copy the jar to:
    `/opt/java/jbrsdk-25.0.5.1-linux-x64-b635.102/lib/hotswap/hotswap-agent.jar`
 4. Copy `owlcms-linux.code-workspace` to `owlcms.code-workspace`.
-5. Copy `.vscode/.env.example` to `.vscode/.env` and edit the values to override, such as `OWLCMS_PORT`.
+5. Copy `.vscode/.env.example` to `.vscode/.env` and edit the values to override, such as `OWLCMS_PORT` or `OWLCMS_LOCALDIR` .
 6. Open `owlcms.code-workspace` and accept the recommended Java extensions.
 
 #### Raspberry Pi/Linux ARM64
@@ -66,19 +66,17 @@ On every platform, we provide configurations for Visual Studio Code (VS Code).
 3. Download `hotswap-agent-2.0.5.jar` from the [HotswapAgent 2.0.5 release](https://github.com/HotswapProjects/HotswapAgent/releases/tag/RELEASE-2.0.5). Create the `lib/hotswap` directory and copy the jar to:
    `/opt/java/jbrsdk-25.0.5.1-linux-aarch64-b635.102/lib/hotswap/hotswap-agent.jar`
 4. Copy `owlcms-rpi.code-workspace` to `owlcms.code-workspace`.
-5. Copy `.vscode/.env.example` to `.vscode/.env` and edit the values to override, such as `OWLCMS_PORT`.
+5. Copy `.vscode/.env.example` to `.vscode/.env` and edit the values to override, such as `OWLCMS_PORT` or `OWLCMS_LOCALDIR` .
 6. Open `owlcms.code-workspace` and accept the recommended Java extensions.
-  
+
 
 #### Cloud development 
 
 You can avoid these steps by developing in the cloud, using Github Codespaces.   You can start a codespace from the github page for jflamy/owlcms4.  You will be prompted to use a workspace, and should use the "devcontainer" workspace definition.
 
-## Building a production version
+## Testing the Production Jar
 
-The actual build chain is a Github Actions workflow, in `.github/workflows/release.yaml`.   This workflow is complicated by the fact that the releases are not in the main repository, but in two separate repositories, in order to have separate binaries and documentation for stable and pre- releases.
-
-But you can use maven to create a production build manually, as follows
+OWLCMS is released as a "uberjar", a single jar that contains all the dependencies. This file can then be run using `java -jar owlcms.jar` 
 
 ### Pre-requisites
 
@@ -90,11 +88,24 @@ But you can use maven to create a production build manually, as follows
 ### Building and testing
 
 - From the owlcms4 directory, running ``mvn -P production -am -pl clean owlcms package `` should give you 
-  - `owlcms/target/owlcms.jar` a working  "uberjar" (that is, a .jar file that contains all the dependencies together in a single file).  This file can then be run using `java -jar owlcms.jar app.owlcms.Main` 
-  - `owlcms/target/owlcms.zip` contains a copy of the local files required.  This is what the owlcms installers use.
+  - `owlcms/target/owlcms.jar` that is run using `java -jar owlcms.jar` 
+  - `owlcms/target/owlcms.zip` also contains a copy of the local files (css, etc.).  The owlcms installers use this.
 
 ### Building a Docker container
 
 There is a Dockerfile in owlcms4top to build owlcms for quick testing to the fly.io cloud (see deploy.sh).
 
 The `owlcms-docker` project prepares the shaded application jar and logging configuration for the root Dockerfile. Both Fly.io testing and release builds use this same Dockerfile after Maven prepares the context.
+
+## Releasing a production version
+
+The actual build chain is a Github Actions workflow, in `.github/workflows/release.yaml`.  Secrets are required, as follows:
+
+- DOCKER_USER: Docker Hub username used for login.
+- DOCKER_TOKEN: Docker Hub access token/password used for login and image publication.
+- DOCKER_REG: Docker registry namespace; for OWLCMS this should be owlcms, producing owlcms/owlcms
+- OWLCMS_ORG_TOKEN: GitHub token used to:
+  - Authenticate GitHub CLI.
+    Push documentation and tags to owlcms/owlcms4 or owlcms/owlcms4-prerelease.
+  - Create the GitHub release and upload the ZIP.
+  - Push the version and release commits back to the source repository.
