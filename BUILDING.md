@@ -109,5 +109,5 @@ The actual build chain is a Github Actions workflow, in `.github/workflows/relea
 - OWLCMS_ORG_TOKEN: GitHub token used to:
   - Authenticate GitHub CLI.
   - Create the GitHub release and upload the ZIP.
-  - Push documentation, `version.txt`, and tags to owlcms/owlcms4 or owlcms/owlcms4-prerelease -- if you clone the repository you will need to change this to your own repositories.
+  - Push documentation, and tags to owlcms/owlcms4 or owlcms/owlcms4-prerelease -- if you clone the repository you will need to change this to your own repositories.
   - Push the release tag to the source repository (no files or commits are pushed back to the source branch).
