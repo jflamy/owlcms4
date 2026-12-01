@@ -11,17 +11,23 @@
 
 **New in Release 69.1**
 
-- 69.1.0-beta01: Language and System Settings can reload, download, or remove local translation overrides. The public Google Sheet download is available without a key; the authoritative development file has a separate API-keyed update action.
+- 69.1.0-beta03: Championships can independently require meeting the category qualifying total for the total medal and for ranking (both enabled by default in the Medals section).
+  - Enabling IMWA rules overrides these settings to require the qualifying total for the total medal only, keeping athletes below the qualifying total ranked, and disables editing them while active.
+  - Both settings are saved in database exports and age-group workbooks.
 
-- 69.1.0-beta01: Athletes can be assigned an extra minute on each clock.
+- 69.1.0-beta03: Language and System Settings can reload, download, or remove local translation overrides.
+  - The public Google Sheet download is available without a key so translators with access to the sheet can pull it in directly
+  - The authoritative development file has a separate API-keyed update action.
+
+- 69.1.0-beta02: Athletes can be assigned an extra minute on each clock.
   - The 1:00 and 2:00 clocks become 2:00 and 3:00 on the Announcer and Timekeeper pages, with black-on-yellow warning buttons.
   - Warning and final-warning times, clock displays, forwarded timer data, and audit records follow the allocated clock; a 2:00 clock extended from 1:00 has no initial warning.
 
-- 69.1.0-beta01: Usability: Refined the no-grid dark mode scoreboard styles
+- 69.1.0-beta02: Usability: Refined the no-grid dark mode scoreboard styles
   - Improved contrast and color separation for current athletes, groups, totals, records, and medal-score columns.
   - Added clearer spacing and tabular-number alignment for medal scores and kg-difference columns.
 
-- 69.1.0-beta01: Score-based scoreboards (Sinclair, Q-points, GAMX and other scores) can show the kg an athlete needs to move up in the score ranking.
+- 69.1.0-beta02: Score-based scoreboards (Sinclair, Q-points, GAMX and other scores) can show the kg an athlete needs to move up in the score ranking.
   - "Show kg to Lead" shows the kg needed to take the lead; 
   - "Show kg Delta" shows the kg needed to go up by one rank. Both are on by default and can be enabled independently.
   - Available on the scoreboards, medals, rankings and Top Score displays, through the display options, the `showKgLeader` and `showKgDelta` URL parameters, and the matching feature switches.
