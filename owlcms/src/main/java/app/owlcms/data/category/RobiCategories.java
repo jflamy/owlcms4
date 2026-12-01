@@ -11,7 +11,6 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -76,7 +75,7 @@ public class RobiCategories {
 	private static ArrayList<Category> ythReferenceCategories;
 
 	/**
-	 * Create category templates that will be copied to instantiate the actual categories. The world records are read and included in the template.
+	 * Create ROBI reference categories from a standard IWF records workbook.
 	 *
 	 * @param workbook
 	 * @return
@@ -84,75 +83,88 @@ public class RobiCategories {
 	public static Map<String, Category> createCategoryTemplates(Workbook workbook) {
 		Map<String, Category> categoryMap = new HashMap<>();
 		DataFormatter dataFormatter = new DataFormatter();
-		Sheet sheet = workbook.getSheetAt(0);
-		Iterator<Row> rowIterator = sheet.rowIterator();
-		int iRow = 0;
-		rows: while (rowIterator.hasNext()) {
-			int iColumn = 0;
-			Row row;
-			if (iRow == 0) {
-				// process header
-				row = rowIterator.next();
+
+		for (Sheet sheet : workbook) {
+			Row headerRow = sheet.getRow(0);
+			if (headerRow == null) {
+				continue;
 			}
-			row = rowIterator.next();
+			Map<String, Integer> columns = headerColumns(headerRow, dataFormatter);
+			if (!columns.keySet().containsAll(
+			        List.of("Federation", "RecordName", "AgeGroup", "M/F", "bwLow", "bwUpper", "Lift", "Record"))) {
+				continue;
+			}
 
-			Category c = new Category();
+			for (int rowNumber = 1; rowNumber <= sheet.getLastRowNum(); rowNumber++) {
+				Row row = sheet.getRow(rowNumber);
+				if (row == null || !cellValue(row, columns, "Federation", dataFormatter).equals("IWF")
+				        || !cellValue(row, columns, "RecordName", dataFormatter).equals("World")
+				        || !cellValue(row, columns, "Lift", dataFormatter).equals("Total")) {
+					continue;
+				}
 
-			Iterator<Cell> cellIterator = row.cellIterator();
+				String ageGroup = cellValue(row, columns, "AgeGroup", dataFormatter);
+				String genderCode = cellValue(row, columns, "M/F", dataFormatter);
+				if (!List.of("SR", "JR", "Youth").contains(ageGroup)
+				        || !List.of("M", "F").contains(genderCode)) {
+					continue;
+				}
 
-			while (cellIterator.hasNext()) {
-
-				Cell cell = cellIterator.next();
+				Cell upperCell = row.getCell(columns.get("bwUpper"));
+				Cell recordCell = row.getCell(columns.get("Record"));
+				Cell lowerCell = row.getCell(columns.get("bwLow"));
 				try {
-					switch (iColumn) {
-						case 0: {
-							String cellValue = dataFormatter.formatCellValue(cell);
-							String trim = cellValue.trim();
-							if (trim.isBlank()) {
-								c = null;
-								break rows;
-							}
-							c.setCode(trim);
-							categoryMap.put(cellValue, c);
-						}
-							break;
-						case 1: {
-							String cellValue = dataFormatter.formatCellValue(cell);
-							if (cellValue != null && !cellValue.trim().isEmpty()) {
-								try {
-									c.setGender(Gender.valueOf(cellValue));
-								} catch (IllegalArgumentException e) {
-									c.setGender(cellValue.contentEquals("W") ? Gender.F : Gender.M);
-								}
-							}
-						}
-							break;
-						case 2: {
-							c.setMaximumWeight(cell.getNumericCellValue());
-						}
-							break;
-						case 3: {
-							c.setWrSr((int) Math.round(cell.getNumericCellValue()));
-						}
-							break;
-						case 4: {
-							c.setWrJr((int) Math.round(cell.getNumericCellValue()));
-						}
-							break;
-						case 5: {
-							c.setWrYth((int) Math.round(cell.getNumericCellValue()));
-						}
-							break;
+					String upperText = dataFormatter.formatCellValue(upperCell).trim();
+					double minimumWeight = Double.parseDouble(dataFormatter.formatCellValue(lowerCell).trim());
+					double maximumWeight = upperText.startsWith(">") ? 999.0D
+					        : Double.parseDouble(upperText);
+					int record = (int) Math.round(Double.parseDouble(dataFormatter.formatCellValue(recordCell).trim()));
+					Gender gender = Gender.valueOf(genderCode);
+					String categoryGroup = ageGroup.equals("Youth") ? "Youth" : "JR-SR";
+					String key = categoryGroup + "|" + gender + "|" + maximumWeight;
+					Category category = categoryMap.computeIfAbsent(key, ignored -> {
+						Category newCategory = new Category();
+						newCategory.setGender(gender);
+						newCategory.setMinimumWeight(minimumWeight);
+						newCategory.setMaximumWeight(maximumWeight);
+						newCategory.setWrSr(0);
+						newCategory.setWrJr(0);
+						newCategory.setWrYth(0);
+						return newCategory;
+					});
+					switch (ageGroup) {
+						case "SR" -> category.setWrSr(record);
+						case "JR" -> category.setWrJr(record);
+						case "Youth" -> category.setWrYth(record);
+						default -> throw new IllegalStateException("Unexpected age group " + ageGroup);
 					}
-					iColumn++;
-				} catch (Exception e) {
-					logger.error("Error processing cell {}: {}", cell.getAddress(), LoggerUtils.stackTrace(e));
-					throw new RuntimeException("Error processing cell " + cell.getAddress(), e);
+				} catch (RuntimeException e) {
+					Cell location = upperCell != null ? upperCell : row.getCell(0);
+					String address = location != null ? location.getAddress().toString()
+					        : "row " + (rowNumber + 1);
+					logger.error("Error processing record at {}: {}", address, LoggerUtils.stackTrace(e));
+					throw new IllegalArgumentException("Error processing IWF record at "
+					        + sheet.getSheetName() + "!" + address, e);
 				}
 			}
-			iRow++;
+		}
+		if (categoryMap.isEmpty()) {
+			throw new IllegalArgumentException("No IWF total world records found in ROBI workbook");
 		}
 		return categoryMap;
+	}
+
+	private static String cellValue(Row row, Map<String, Integer> columns, String name, DataFormatter dataFormatter) {
+		Cell cell = row.getCell(columns.get(name));
+		return cell == null ? "" : dataFormatter.formatCellValue(cell).trim();
+	}
+
+	private static Map<String, Integer> headerColumns(Row headerRow, DataFormatter dataFormatter) {
+		Map<String, Integer> columns = new HashMap<>();
+		for (Cell cell : headerRow) {
+			columns.put(dataFormatter.formatCellValue(cell).trim(), cell.getColumnIndex());
+		}
+		return columns;
 	}
 
 	public static Category findRobiCategory(Athlete a) {

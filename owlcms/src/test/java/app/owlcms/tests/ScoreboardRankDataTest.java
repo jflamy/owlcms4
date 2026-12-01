@@ -466,7 +466,7 @@ public class ScoreboardRankDataTest {
 			assertEquals(0, savedBoray.getMainRankings().getCategoryScoreKgTop());
 			assertEquals(2, savedBarak.getMainRankings().getCategoryScoreRank());
 			assertEquals(11, savedBarak.getMainRankings().getCategoryScoreKgDelta());
-			assertTrue(savedBarak.getMainRankings().getCategoryScoreKgTop() > 11);
+			assertEquals(11, savedBarak.getMainRankings().getCategoryScoreKgTop());
 			assertEquals(3, savedBuzinhani.getMainRankings().getCategoryScoreRank());
 			int buzinhaniPrevDelta = savedBuzinhani.getMainRankings().getCategoryScoreKgDelta();
 			int buzinhaniLeaderDelta = ScoreTarget.kgDifference(savedBuzinhani,
@@ -474,6 +474,7 @@ public class ScoreboardRankDataTest {
 			assertTrue("rank 3 delta to rank 2 should be positive", buzinhaniPrevDelta > 0);
 			assertTrue("rank 3 delta to leader should exceed delta to rank 2",
 			        buzinhaniLeaderDelta > buzinhaniPrevDelta);
+			assertEquals(buzinhaniLeaderDelta, savedBuzinhani.getMainRankings().getCategoryScoreKgTop());
 
 			Double leaderScore = ScoreboardRankData.leaderScore(savedBuzinhani, medalsByCategory, null);
 			assertEquals(savedBoray.getMainRankings().getCategoryScore(), leaderScore);

@@ -178,7 +178,9 @@ The **Q** family adjusts an athlete's total using modern statistical modeling (t
 
 - **`Robi`**: The alternate IWF scoring system. Because Robi points are calibrated per weight category rather than strictly by body weight, Robi evaluated performance relative to category benchmarks rather than "best lifter pound-for-pound".
 
-  **Warning**: Use of Robi requires the competition organizer to update the `local/robi/RobiCategories.xlsx` files so it has current World records
+  > **Warning**: Use of Robi requires the competition organizer to update `local/robi/RobiCategories.xlsx` with  current IWF records in the standard OWLCMS records format. OWLCMS reads the `Total` rows for Senior, Junior, and Youth records; Junior and Senior share the same bodyweight categories, while Youth categories are read separately. 
+  >
+  > Contact `owlcms@jflamy.dev` if you need help getting a records file.
 
 ## Scoring at SR Category Weight
 

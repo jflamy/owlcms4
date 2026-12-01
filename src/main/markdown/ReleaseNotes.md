@@ -11,6 +11,8 @@
 
 **New in Release 69.1**
 
+- 69.1.0-beta05: local/robi/RobiCategories.xlsx is now in the OWLCMS records format, extracted from the IWF site.
+
 - 69.1.0-beta04: Language and System Settings can reload, download, or remove local translation overrides.
   - The public Google Sheet download is available without a key so translators with access to the sheet can pull it in directly
   - The authoritative development file has a separate API-keyed update action.
