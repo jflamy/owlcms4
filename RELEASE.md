@@ -2,12 +2,9 @@
 
 This repo uses a GitHub Actions workflow ([.github/workflows/release.yaml](.github/workflows/release.yaml)) to build OWLCMS and create a GitHub Release.
 
-The workflow also **pushes back** a few generated/“assembled” artifacts to the source branch -- the `release.sh` script does a `git pull` to retrieve them:
-
-- `version.txt` updated to the exact semver tag that was built
-- `ReleaseNotes.md` assembled from `src/main/markdown/*`
-- an updated default `REVISION` in `release.sh` (so you can see what was last built)
-- a git tag matching the release semver
+The workflow pushes release documentation, `version.txt`, and the release tag to the target
+stable or prerelease repository, and pushes only the release tag back to the source repository
+(no files or commits are pushed back to the source branch).
 
 ## Prerelease builds (alpha/beta/rc)
 
@@ -17,7 +14,7 @@ Prerelease builds are the usual flow.
 
 - Checkout your prerelease branch.
 - Ensure your working tree is clean.
-- Pull the latest changes (including any “assembled” artifacts from the previous run).
+- Pull the latest changes and tags.
 
 ### 2) Set the new revision
 
@@ -38,7 +35,8 @@ Optionally update the prefix pages (used for alpha/beta/rc/final headers):
 - `src/main/markdown/rc.md`
 - `src/main/markdown/release.md`
 
-Do **not** manually edit the root `ReleaseNotes.md` for a release. That file is assembled by the workflow and pushed back.
+Do **not** manually edit a root `ReleaseNotes.md` for a release; the workflow assembles the
+release notes from `src/main/markdown/*` during the build.
 
 ### 4) Commit your changes
 
@@ -57,7 +55,7 @@ The script will:
 - (by default) commit + push the release-note source files and `release.sh` (so the workflow builds exactly what you have)
 - trigger the GitHub Actions workflow on the **current branch**
 - wait for completion
-- on success, `git pull --ff-only` to retrieve the assembled artifacts and the tag
+- on success, `git fetch --tags origin` retrieves the new release tag
 
 ## Main release (stable)
 

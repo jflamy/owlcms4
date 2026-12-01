@@ -108,12 +108,9 @@ else
   DO_GIT_PULL=false ./release.sh "$@"
 fi
 
-# Step 7: Refresh local mainXX from origin after release.sh.
-# release.sh triggers CI-side release commits and may or may not leave the local
-# branch advanced to the remote tip, depending on local branch tracking/state.
-# Pull explicitly here so the merge-back to devXX always uses the released main tip.
-echo "Refreshing ${MAIN_BRANCH} from origin..."
-git pull --ff-only origin "${MAIN_BRANCH}"
+# Step 7: Fetch the release tag pushed by CI.
+echo "Fetching tags from origin..."
+git fetch --tags origin
 
 # Step 8: Switch back to devXX
 echo "Switching back to ${DEV_BRANCH}..."

@@ -45,7 +45,7 @@ done
 #   - Commits + pushes release note sources (src/main/markdown/*) and release.sh before triggering
 #     (so CI builds what you see)
 #   - Runs the workflow on the current git branch
-#   - After a successful run, does a safe git pull --ff-only from origin/<current branch>
+#   - After a successful run, fetches the new release tag from origin
 #   - Retries interrupted monitoring; reports failure only after confirming the run's conclusion
 
 if [[ -z "${REVISION}" ]]; then
@@ -306,18 +306,11 @@ else
   fi
 fi
 
-if [[ "${DO_GIT_PULL}" == "true" ]]; then
-  echo "Updating local repo via git pull from origin/${GIT_REF} (--ff-only)…"
-
-  if [[ -n "$(git status --porcelain)" ]]; then
-    echo "ERROR: Working tree is not clean; refusing to run git pull." >&2
-    echo "Commit/stash changes and re-run with DO_GIT_PULL=true." >&2
-    exit 2
-  fi
-
-  git pull --ff-only origin "${GIT_REF}"
-fi
-
 if [[ "${RUN_FAILED}" == "true" ]]; then
   exit 1
+fi
+
+if [[ "${DO_GIT_PULL}" == "true" ]]; then
+  echo "Fetching release tag ${REVISION} from origin…"
+  git fetch --tags origin
 fi

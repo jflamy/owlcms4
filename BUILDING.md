@@ -101,11 +101,13 @@ The `owlcms-docker` project prepares the shaded application jar and logging conf
 
 The actual build chain is a Github Actions workflow, in `.github/workflows/release.yaml`.  Secrets are required, as follows:
 
-- DOCKER_USER: Docker Hub username used for login.
-- DOCKER_TOKEN: Docker Hub access token/password used for login and image publication.
-- DOCKER_REG: Docker registry namespace; for OWLCMS this should be owlcms, producing owlcms/owlcms
+- DOCKER_USER: Docker Hub username used for login (for example, my_user)
+- DOCKER_TOKEN: Docker Hub personal access token/password used for login and image publication.
+- DOCKER_REG: Docker registry namespace
+  - for personal projects, this is usually the same as DOCKER_USER, so the image would be my_user/owlcms
+  - if DOCKER_USER is a member of an organization org, setting DOCKER_REG to org will create org/owlcms
 - OWLCMS_ORG_TOKEN: GitHub token used to:
   - Authenticate GitHub CLI.
-    Push documentation and tags to owlcms/owlcms4 or owlcms/owlcms4-prerelease.
   - Create the GitHub release and upload the ZIP.
-  - Push the version and release commits back to the source repository.
+  - Push documentation, `version.txt`, and tags to owlcms/owlcms4 or owlcms/owlcms4-prerelease -- if you clone the repository you will need to change this to your own repositories.
+  - Push the release tag to the source repository (no files or commits are pushed back to the source branch).

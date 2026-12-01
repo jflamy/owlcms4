@@ -225,41 +225,14 @@ jobs:
             --notes-file "${RELEASE_NOTES_FILE}" \
             owlcms/target/owlcms_${{ env.REVISION }}.zip
           set +x
-          
-      - name: Update Source Repository
+
+      - name: Tag Source Repository
         env:
           GH_TOKEN: ${{ secrets.OWLCMS_ORG_TOKEN }}
         run: |
           set -x
-          git config user.email "${{ github.actor }}@users.noreply.github.com"
-          git config user.name "${{ github.actor }}"
-
           # Ensure pushes work even though checkout disabled persisted credentials.
           git remote set-url origin https://x-access-token:${{ secrets.OWLCMS_ORG_TOKEN }}@github.com/${{ github.repository }}.git
-
-          # Update version.txt to match the semver tag that was built.
-          echo ${{ env.REVISION }} > version.txt
-
-          # Update the default REVISION shown in release.sh so it reflects the last successful build.
-          # Expects release.sh line 2 to look like: REVISION="${1:-...}"
-          if grep -q '^REVISION="' release.sh; then
-            sed -i -E 's#^REVISION="\$\{1:-[^}]*\}"#REVISION="${1:-${{ env.REVISION }}}"#' release.sh
-            if ! grep -q '${{ env.REVISION }}' release.sh; then
-              echo "ERROR: Failed to update REVISION in release.sh" >&2
-              cat release.sh | head -5
-              exit 1
-            fi
-            echo "Updated release.sh default REVISION to ${{ env.REVISION }}"
-          else
-            echo "WARNING: Could not find REVISION line in release.sh" >&2
-          fi
-
-          # Commit the version marker and updated release helper.
-          git add version.txt release.sh
-          git commit -m "Release ${{ env.REVISION }}" --allow-empty
-          git push origin HEAD
-
-          # Tag AFTER committing so the tag points at the committed artifacts.
           git tag ${{ env.REVISION }}
           git push origin ${{ env.REVISION }}
           set +x
