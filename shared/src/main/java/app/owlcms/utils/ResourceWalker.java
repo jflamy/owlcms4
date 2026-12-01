@@ -67,6 +67,7 @@ public class ResourceWalker {
 	static Logger logger = (Logger) LoggerFactory.getLogger(ResourceWalker.class);
 	private static boolean initializedLocalDir = false;
 	private static Path localDirPath = null;
+	private static boolean localDirFromZip = false;
 	/** Placeholder base for checking classpath resource names; never read. */
 	private static final Path CLASSPATH_ROOT = Paths.get("classpath-root");
 	private static Supplier<byte[]> localZipBlobSupplier;
@@ -76,6 +77,7 @@ public class ResourceWalker {
 	}
 
 	public static void checkForLocalOverrideDirectory() {
+		localDirFromZip = false;
 		// Start with default directory
 		Path curDir = Paths.get(".", "local").normalize();
 		
@@ -112,6 +114,7 @@ public class ResourceWalker {
 	}
 
 	public static synchronized Path createLocalDir() {
+		localDirFromZip = false;
 		Path f = null;
 		try {
 			f = MemTempUtils.createTempDirectory("owlcmsOverride");
@@ -126,6 +129,7 @@ public class ResourceWalker {
 	}
 
 	public static synchronized Path createLocalRealDir() {
+		localDirFromZip = false;
 		Path f = null;
 		try {
 			f = Files.createTempDirectory("config");
@@ -292,6 +296,10 @@ public class ResourceWalker {
 			initLocalDir();
 		}
 		return localDirPath;
+	}
+
+	public static boolean isLocalDirFromZip() {
+		return localDirFromZip;
 	}
 
 	public static InputStream getLocalizedResourceAsStream(String resourceName) {
@@ -614,6 +622,7 @@ public class ResourceWalker {
 			throw new Exception("cannot create directory ", e);
 		}
 		ZipUtils.extractZip(new ByteArrayInputStream(localContent2), f);
+		localDirFromZip = true;
 		setLocalDirPath(f);
 		setInitializedLocalDir(true);
 		logger.info("new in-memory override path {}", getLocalDirPath().normalize());
@@ -627,6 +636,7 @@ public class ResourceWalker {
 			logger.debug("created temp directory {}", f);
 		}
 		ZipUtils.extractZip(in, f);
+		localDirFromZip = true;
 		setLocalDirPath(f);
 		setInitializedLocalDir(true);
 		logger.info("new in-memory override path {}", getLocalDirPath().normalize());

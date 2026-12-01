@@ -44,6 +44,7 @@ import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.html.UnorderedList;
 import com.vaadin.flow.component.markdown.Markdown;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.page.PendingJavaScriptResult;
@@ -59,6 +60,7 @@ import com.vaadin.flow.router.Location;
 
 import app.owlcms.components.fields.MaskedSecretField;
 import app.owlcms.components.fields.OwlcmsPasswordField;
+import app.owlcms.apputils.NotificationUtils;
 import app.owlcms.data.athlete.Gender;
 import app.owlcms.data.config.Config;
 import app.owlcms.data.config.ForwardingConnection;
@@ -658,22 +660,126 @@ public class ConfigEditingFormFactory
 		layout.add(title);
 		layout.setColspan(title, 2);
 
-		Button resetTranslation = new Button(Translator.translate("reloadTranslation"),
-		        buttonClickEvent -> {
-		        	Translator.reset();
-		        	// Broadcast fresh translations to all connected WebSocket clients
-		        	WebSocketEventSender.sendTranslationsToAll();
-		        });
-		Button reloadFromGoogleSheets = new Button(Translator.translate("reloadTranslationFromGoogleSheets"),
-		        buttonClickEvent -> {
-		        	Translator.resetFromGoogleSheets();
-		        	WebSocketEventSender.sendTranslationsToAll();
-		        });
-		String googleSheetsApiKey = System.getenv("GOOGLE_SHEETS_API_KEY");
-		reloadFromGoogleSheets.setEnabled(googleSheetsApiKey != null && !googleSheetsApiKey.isBlank());
-		HorizontalLayout translationButtons = new HorizontalLayout(resetTranslation, reloadFromGoogleSheets);
+		Button reloadTranslation = new Button(Translator.translate("reloadTranslation"));
+		Button removeTranslation = new Button(
+		        Translator.translate("TranslationDownload.RemoveLocalOverrides"));
+		reloadTranslation.setEnabled(Translator.hasLocalTranslationOverride());
+		removeTranslation.setEnabled(Translator.hasLocalTranslationOverride());
+		reloadTranslation.addClickListener(buttonClickEvent -> {
+			Translator.reset();
+			WebSocketEventSender.sendTranslationsToAll();
+			buttonClickEvent.getSource().getUI().ifPresent(ui -> ui.getPage().reload());
+		});
+		removeTranslation.addClickListener(buttonClickEvent -> removeLocalTranslationOverrides(
+		        reloadTranslation, removeTranslation));
+
+		Button downloadTranslation = new Button(
+		        Translator.translate("TranslationDownload.DownloadLocalOverrides"));
+		downloadTranslation.addClickListener(buttonClickEvent -> confirmPublicTranslationDownload(
+		        downloadTranslation));
+
+		HorizontalLayout translationButtons = new HorizontalLayout(downloadTranslation, reloadTranslation,
+		        removeTranslation);
+		if (Translator.isDevelopmentTranslationUpdateAvailable()) {
+			Button updateDevelopmentTranslation = new Button(
+			        Translator.translate("TranslationDownload.UpdateDevelopmentFile"));
+			updateDevelopmentTranslation.addClickListener(
+			        buttonClickEvent -> reloadTranslationsFromGoogleSheets(updateDevelopmentTranslation, true));
+			translationButtons.add(updateDevelopmentTranslation);
+		}
 		layout.addFormItem(translationButtons, Translator.translate("reloadTranslationInfo"));
 		return layout;
+	}
+
+	private void confirmPublicTranslationDownload(Button downloadButton) {
+		ConfirmationDialog confirmation = new ConfirmationDialog(
+		        Translator.translate("TranslationDownload.DownloadLocalOverrides"),
+		        Translator.translate("TranslationDownload.OverrideWarning"),
+		        Translator.translate("TranslationDownload.DownloadLocalOverrides"),
+		        null, null,
+		        () -> reloadTranslationsFromGoogleSheets(downloadButton, false));
+		confirmation.open();
+	}
+
+	private void removeLocalTranslationOverrides(Button reloadButton, Button removeButton) {
+		UI ui = UI.getCurrent();
+		removeButton.setEnabled(false);
+		startTranslationTask(() -> {
+			try {
+				Translator.removeLocalTranslationOverride();
+				WebSocketEventSender.sendTranslationsToAll();
+				ui.access(() -> {
+					Notification.show(Translator.translate("TranslationDownload.Removed"));
+					ui.getPage().reload();
+				});
+			} catch (IOException e) {
+				logger.error("Translation override removal failed", e);
+				ui.access(() -> {
+					removeButton.setEnabled(Translator.hasLocalTranslationOverride());
+					NotificationUtils.errorNotification(
+					        Translator.translate("TranslationDownload.RemoveFailed", e.getMessage()));
+				});
+			}
+		});
+	}
+
+	private void reloadTranslationsFromGoogleSheets(Button button, boolean useApiKey) {
+		UI ui = UI.getCurrent();
+		button.setEnabled(false);
+		startTranslationTask(() -> {
+			try {
+				Translator.TranslationDownload download = Translator.prepareGoogleSheetsDownload(useApiKey);
+				if (download.requiresOverwriteConfirmation()) {
+					ui.access(() -> confirmTranslationDownload(ui, button, download));
+				} else {
+					writeTranslationDownload(ui, button, download);
+				}
+			} catch (Exception e) {
+				reportTranslationFailure(ui, button, e);
+			}
+		});
+	}
+
+	private void confirmTranslationDownload(UI ui, Button button, Translator.TranslationDownload download) {
+		ConfirmationDialog confirmation = new ConfirmationDialog(
+		        Translator.translate("TranslationDownload.LengthTitle"),
+		        Translator.translate("TranslationDownload.LengthWarning", download.downloadedRows(),
+		                download.previousRows()),
+		        null,
+		        () -> startTranslationTask(
+		                () -> writeTranslationDownload(ui, button, download)));
+		confirmation.setCancelAction(() -> button.setEnabled(true));
+		confirmation.open();
+	}
+
+	private void writeTranslationDownload(UI ui, Button button, Translator.TranslationDownload download) {
+		try {
+			Path target = Translator.writeGoogleSheetsDownload(download);
+			ui.access(() -> {
+				Translator.resetFromLocal();
+				WebSocketEventSender.sendTranslationsToAll();
+				String source = Translator.translate(download.source() == Translator.TranslationDownloadSource.API_KEY
+				        ? "TranslationDownload.SourceApi"
+				        : "TranslationDownload.SourcePublic");
+				Notification.show(Translator.translate("TranslationDownload.Success", source, target));
+				ui.getPage().reload();
+			});
+		} catch (Exception e) {
+			reportTranslationFailure(ui, button, e);
+		}
+	}
+
+	private void reportTranslationFailure(UI ui, Button button, Exception error) {
+		logger.error("Translation download failed", error);
+		ui.access(() -> {
+			NotificationUtils.errorNotification(
+			        Translator.translate("TranslationDownload.Failed", error.getMessage()));
+			button.setEnabled(true);
+		});
+	}
+
+	private static void startTranslationTask(Runnable task) {
+		Thread.ofVirtual().name("translation-download").start(Translator.propagate(task));
 	}
 
 	private FormLayout tzForm() {
