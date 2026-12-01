@@ -69,6 +69,7 @@ public class QualifyingTotalMedalsTest {
 	public void qualifyingTotalMedalAndRankingPoliciesAreIndependent() {
 		Competition competition = Competition.getCurrent();
 		competition.setMigrated(false);
+		competition.setImwa(false);
 		competition.setSnatchCJTotalMedals(true);
 		List<Athlete> athletes = AthleteRepository.findAll();
 		assertEquals(4, athletes.size());
@@ -182,19 +183,49 @@ public class QualifyingTotalMedalsTest {
 		Championship championship = Championship.of(null);
 		Championship copy = new Championship("Copy", ChampionshipType.U);
 		Config config = Config.getCurrent();
+		Competition competition = Competition.getCurrent();
 		boolean previous = config.getFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS);
+		boolean previousImwa = competition.isImwa();
 		championship.setQualifyingTotalRequiredForMedals(true);
 		championship.setQualifyingTotalRequiredForRanking(true);
 		config.setFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS, true);
 		try {
+			competition.setImwa(false);
 			assertFalse(championship.isQualifyingTotalRequiredForMedals());
 			assertFalse(championship.isQualifyingTotalRequiredForRanking());
 			copy.copyCompetitionSettingsFrom(championship);
+			config.setFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS, false);
+			assertTrue(copy.isQualifyingTotalRequiredForMedals());
+			assertTrue(copy.isQualifyingTotalRequiredForRanking());
 		} finally {
 			config.setFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS, previous);
+			competition.setImwa(previousImwa);
 		}
-		assertTrue(copy.isQualifyingTotalRequiredForMedals());
-		assertTrue(copy.isQualifyingTotalRequiredForRanking());
+	}
+
+	@Test
+	public void imwaForcesMedalsOnlyQualificationPolicy() {
+		Championship championship = Championship.of(null);
+		Championship copy = new Championship("Imwa Copy", ChampionshipType.U);
+		Competition competition = Competition.getCurrent();
+		Config config = Config.getCurrent();
+		boolean previousImwa = competition.isImwa();
+		boolean previousUsaw = config.getFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS);
+		championship.setQualifyingTotalRequiredForMedals(false);
+		championship.setQualifyingTotalRequiredForRanking(true);
+		try {
+			config.setFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS, false);
+			competition.setImwa(true);
+			assertTrue(championship.isQualifyingTotalRequiredForMedals());
+			assertFalse(championship.isQualifyingTotalRequiredForRanking());
+			copy.copyCompetitionSettingsFrom(championship);
+			competition.setImwa(false);
+			assertFalse(copy.isQualifyingTotalRequiredForMedals());
+			assertTrue(copy.isQualifyingTotalRequiredForRanking());
+		} finally {
+			competition.setImwa(previousImwa);
+			config.setFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS, previousUsaw);
+		}
 	}
 
 	@Test

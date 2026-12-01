@@ -635,8 +635,8 @@ public class JSONExportImportTest {
         Championship restored = V2Json.toChampionship(V2Json.toJson(copy));
 
         assertEquals(MedalPolicy.LIFTS_ONLY, restored.getMedalPolicy());
-        assertFalse(restored.isQualifyingTotalRequiredForMedals());
-        assertFalse(restored.isQualifyingTotalRequiredForRanking());
+        assertFalse(restored.getConfiguredQualifyingTotalRequiredForMedals());
+        assertFalse(restored.getConfiguredQualifyingTotalRequiredForRanking());
         assertEquals(TeamPointsPolicy.ALL_THREE, restored.getTeamPointsPolicy());
         assertTrue(copy.computeCompetitionDefaultDifferences(template, false).isEmpty());
         copy.setMedalPolicy(MedalPolicy.ALL_THREE);

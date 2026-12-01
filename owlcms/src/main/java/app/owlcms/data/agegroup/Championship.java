@@ -628,6 +628,9 @@ public class Championship implements Comparable<Championship>, Serializable {
 		if (FeatureSwitch.USAW_SESSION_BLOCKS.isEffective()) {
 			return false;
 		}
+		if (Competition.getCurrent().isEffectiveImwa()) {
+			return true;
+		}
 		if (computeUsesCompetitionDefaults()) {
 			return getCompetitionDefaults().isQualifyingTotalRequiredForMedals();
 		}
@@ -640,6 +643,9 @@ public class Championship implements Comparable<Championship>, Serializable {
 
 	public boolean isQualifyingTotalRequiredForRanking() {
 		if (FeatureSwitch.USAW_SESSION_BLOCKS.isEffective()) {
+			return false;
+		}
+		if (Competition.getCurrent().isEffectiveImwa()) {
 			return false;
 		}
 		if (computeUsesCompetitionDefaults()) {
@@ -663,12 +669,12 @@ public class Championship implements Comparable<Championship>, Serializable {
 	}
 
 	@JsonIgnore
-	boolean getConfiguredQualifyingTotalRequiredForMedals() {
+	public boolean getConfiguredQualifyingTotalRequiredForMedals() {
 		return resolveQualifyingTotalRequiredForMedals();
 	}
 
 	@JsonIgnore
-	boolean getConfiguredQualifyingTotalRequiredForRanking() {
+	public boolean getConfiguredQualifyingTotalRequiredForRanking() {
 		return resolveQualifyingTotalRequiredForRanking();
 	}
 

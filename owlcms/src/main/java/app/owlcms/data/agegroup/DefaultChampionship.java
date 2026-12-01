@@ -7,6 +7,7 @@
 package app.owlcms.data.agegroup;
 
 import app.owlcms.data.athleteSort.Ranking;
+import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.FeatureSwitch;
 
 public class DefaultChampionship extends Championship {
@@ -95,6 +96,9 @@ public class DefaultChampionship extends Championship {
 		if (FeatureSwitch.USAW_SESSION_BLOCKS.isEffective()) {
 			return false;
 		}
+		if (Competition.getCurrent().isEffectiveImwa()) {
+			return true;
+		}
 		Championship template = template();
 		return template == null || template.isQualifyingTotalRequiredForMedals();
 	}
@@ -104,18 +108,21 @@ public class DefaultChampionship extends Championship {
 		if (FeatureSwitch.USAW_SESSION_BLOCKS.isEffective()) {
 			return false;
 		}
+		if (Competition.getCurrent().isEffectiveImwa()) {
+			return false;
+		}
 		Championship template = template();
 		return template == null || template.isQualifyingTotalRequiredForRanking();
 	}
 
 	@Override
-	boolean getConfiguredQualifyingTotalRequiredForMedals() {
+	public boolean getConfiguredQualifyingTotalRequiredForMedals() {
 		Championship template = template();
 		return template == null || template.getConfiguredQualifyingTotalRequiredForMedals();
 	}
 
 	@Override
-	boolean getConfiguredQualifyingTotalRequiredForRanking() {
+	public boolean getConfiguredQualifyingTotalRequiredForRanking() {
 		Championship template = template();
 		return template == null || template.getConfiguredQualifyingTotalRequiredForRanking();
 	}

@@ -77,8 +77,8 @@ public class MedalPolicyWorkbookTest {
 		for (Championship championship : List.of(ChampionshipRepository.ensureCompetitionTemplate(),
 		        ChampionshipRepository.findByName("Workbook"))) {
 			assertNotNull(championship);
-			assertEquals(medals, championship.isQualifyingTotalRequiredForMedals());
-			assertEquals(ranking, championship.isQualifyingTotalRequiredForRanking());
+			assertEquals(medals, championship.getConfiguredQualifyingTotalRequiredForMedals());
+			assertEquals(ranking, championship.getConfiguredQualifyingTotalRequiredForRanking());
 		}
 	}
 

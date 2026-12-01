@@ -41,6 +41,7 @@ import app.owlcms.data.agegroup.MedalPolicy;
 import app.owlcms.data.agegroup.TeamPointsPolicy;
 import app.owlcms.data.athleteSort.Ranking;
 import app.owlcms.data.athleteSort.RankingConfig;
+import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.config.TcrrCompliance;
 import app.owlcms.i18n.Translator;
@@ -395,7 +396,8 @@ public class ChampionshipDetailsForm extends VerticalLayout {
 
 		Runnable refreshFieldState = () -> {
 			medalPolicyField.setEnabled(true);
-			boolean qualificationPoliciesLocked = FeatureSwitch.USAW_SESSION_BLOCKS.isEffective();
+			boolean qualificationPoliciesLocked = FeatureSwitch.USAW_SESSION_BLOCKS.isEffective()
+			        || Competition.getCurrent().isEffectiveImwa();
 			qualifyingTotalRequiredForMedalsField.setEnabled(!qualificationPoliciesLocked);
 			qualifyingTotalRequiredForRankingField.setEnabled(!qualificationPoliciesLocked);
 			scoringSystemField.setEnabled(championship.getMedalPolicy() == MedalPolicy.TOTAL_ONLY);
@@ -469,7 +471,8 @@ public class ChampionshipDetailsForm extends VerticalLayout {
 			championship.setBestSnatchScoringSystem(bestSnatchField.getRanking());
 			championship.setBestCJScoringSystem(bestCJField.getRanking());
 			championship.setMedalPolicy(medalPolicyField.getValue());
-			if (!FeatureSwitch.USAW_SESSION_BLOCKS.isEffective()) {
+			if (!FeatureSwitch.USAW_SESSION_BLOCKS.isEffective()
+			        && !Competition.getCurrent().isEffectiveImwa()) {
 				championship.setQualifyingTotalRequiredForMedals(
 				        Boolean.TRUE.equals(qualifyingTotalRequiredForMedalsField.getValue()));
 				championship.setQualifyingTotalRequiredForRanking(
