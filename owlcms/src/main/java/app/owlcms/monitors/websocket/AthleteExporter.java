@@ -11,9 +11,12 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import app.owlcms.data.athlete.Athlete;
+import app.owlcms.data.athlete.EligibleForIndividualRankingStatus;
+import app.owlcms.data.athleteSort.AthleteSorter;
 import app.owlcms.data.athleteSort.ScoreboardRankData;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.category.Participation;
@@ -319,9 +322,15 @@ public class AthleteExporter {
 		// Session ranks
 		Participation mainRankings = athlete.getMainRankings();
 		if (mainRankings != null) {
-			displayInfo.put("snatchRank", formatInt(mainRankings.getSnatchRank()));
-			displayInfo.put("cleanJerkRank", formatInt(mainRankings.getCleanJerkRank()));
-			displayInfo.put("totalRank", formatInt(mainRankings.getTotalRank()));
+			Locale locale = Config.getCurrent().getDefaultLocale();
+			EligibleForIndividualRankingStatus status = AthleteSorter.getEffectiveIndividualEligibilityStatus(athlete,
+			        mainRankings.getCategory());
+			displayInfo.put("snatchRank",
+			        ScoreboardRankData.formatRank(mainRankings.getSnatchRank(), status, false, locale));
+			displayInfo.put("cleanJerkRank",
+			        ScoreboardRankData.formatRank(mainRankings.getCleanJerkRank(), status, false, locale));
+			displayInfo.put("totalRank",
+			        ScoreboardRankData.formatRank(mainRankings.getTotalRank(), status, true, locale));
 		} else {
 			displayInfo.put("snatchRank", "-");
 			displayInfo.put("cleanJerkRank", "-");

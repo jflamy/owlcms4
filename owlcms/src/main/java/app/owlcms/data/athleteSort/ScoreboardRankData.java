@@ -183,15 +183,21 @@ public final class ScoreboardRankData {
 
 	public static String ineligibleRankLabel(EligibleForIndividualRankingStatus eligibilityStatus,
 	        boolean totalRanking, Locale locale) {
-		if (eligibilityStatus != null) {
-			if (eligibilityStatus.isDisqualification()) {
-				return translateOrDefault("Results.DSQ", "DSQ", locale);
-			}
-			if (totalRanking && eligibilityStatus == EligibleForIndividualRankingStatus.OOC_QUALIFICATION) {
-				return translateOrDefault("Results.DNQ", "DNQ", locale);
-			}
+		if (eligibilityStatus == null) {
+			return Translator.translate("Results.Extra/Invited", locale);
 		}
-		return Translator.translate("Results.Extra/Invited", locale);
+		if (eligibilityStatus.isDisqualification()) {
+			return translateOrDefault("Results.DSQ", "DSQ", locale);
+		}
+		return switch (eligibilityStatus) {
+			case OOC_QUALIFICATION -> totalRanking
+			        ? translateOrDefault("Results.DNQ", "DNQ", locale)
+			        : Translator.translate("Results.Extra/Invited", locale);
+			case OOC_INVITED -> translateOrDefault("Results.Guest", "Guest", locale);
+			case OOC_ADMINISTRATIVE, OOC_DID_NOT_MAKE_WEIGHT, OOC_OUT_OF_AGE_RANGE, OOC_OTHER ->
+			        translateOrDefault("Results.Extra", "NC", locale);
+			default -> Translator.translate("Results.Extra/Invited", locale);
+		};
 	}
 
 	public static Object formatExcelRank(Athlete athlete, Integer rank, Ranking ranking, Category category,

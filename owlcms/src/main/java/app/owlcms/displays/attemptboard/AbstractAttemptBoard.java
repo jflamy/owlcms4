@@ -832,7 +832,12 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 
 		String firstName = athlete.getFirstName();
 		if (!athlete.isEligibleForIndividualRanking() && firstName != null && !firstName.isBlank()) {
-			firstName = Translator.translate("Attempt.Extra/Invited", firstName);
+			firstName = switch (athlete.getEffectiveIndividualEligibilityStatus()) {
+				case OOC_INVITED -> Translator.translate("Attempt.Guest", firstName);
+				case OOC_ADMINISTRATIVE, OOC_DID_NOT_MAKE_WEIGHT, OOC_OUT_OF_AGE_RANGE, OOC_OTHER ->
+				        Translator.translate("Attempt.Extra", firstName);
+				default -> Translator.translate("Attempt.Extra/Invited", firstName);
+			};
 		}
 		builder.firstName(firstName)
 				.teamName(computeTeamName(athlete));

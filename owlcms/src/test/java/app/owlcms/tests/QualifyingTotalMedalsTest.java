@@ -129,9 +129,15 @@ public class QualifyingTotalMedalsTest {
 		        Integer.valueOf(3), belowQtPAthlete.getSnatchRankDisplay());
 		assertEquals("in-progress athlete with rank 0 renders empty string in Excel",
 		        "", ScoreboardRankData.formatExcelRank(null, 0, Ranking.TOTAL, category, Locale.ENGLISH));
-		assertEquals("other OOC statuses still use Results.Extra/Invited",
-		        "ext.", ScoreboardRankData.ineligibleRankLabel(
+		assertEquals("invited athletes are guests",
+		        "Guest", ScoreboardRankData.ineligibleRankLabel(
 		                EligibleForIndividualRankingStatus.OOC_INVITED, true, Locale.ENGLISH));
+		for (EligibleForIndividualRankingStatus extra : List.of(EligibleForIndividualRankingStatus.OOC_ADMINISTRATIVE,
+		        EligibleForIndividualRankingStatus.OOC_DID_NOT_MAKE_WEIGHT,
+		        EligibleForIndividualRankingStatus.OOC_OUT_OF_AGE_RANGE, EligibleForIndividualRankingStatus.OOC_OTHER)) {
+			assertEquals(extra + " is an extra", "NC",
+			        ScoreboardRankData.ineligibleRankLabel(extra, true, Locale.ENGLISH));
+		}
 		assertEquals("explicit DSQ statuses use DSQ on all rankings",
 		        "DSQ", ScoreboardRankData.ineligibleRankLabel(
 		                EligibleForIndividualRankingStatus.DSQ_DOPING, false, Locale.ENGLISH));

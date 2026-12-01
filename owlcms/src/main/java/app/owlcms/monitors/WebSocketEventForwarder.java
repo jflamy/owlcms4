@@ -15,6 +15,7 @@ import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
@@ -30,6 +31,7 @@ import tools.jackson.databind.node.ObjectNode;
 import app.owlcms.data.agegroup.AgeGroup;
 import app.owlcms.data.agegroup.Championship;
 import app.owlcms.data.athlete.Athlete;
+import app.owlcms.data.athlete.EligibleForIndividualRankingStatus;
 import app.owlcms.data.athlete.LiftDefinition.Changes;
 import app.owlcms.data.athlete.LiftInfo;
 import app.owlcms.data.athlete.XAthlete;
@@ -1689,9 +1691,15 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 		ja.put("total", formatInt(a.getTotal()));
 		Participation mainRankings = a.getMainRankings();
 		if (mainRankings != null) {
-			ja.put("snatchRank", formatInt(mainRankings.getSnatchRank()));
-			ja.put("cleanJerkRank", formatInt(mainRankings.getCleanJerkRank()));
-			ja.put("totalRank", formatInt(mainRankings.getTotalRank()));
+			Locale locale = Config.getCurrent().getDefaultLocale();
+			EligibleForIndividualRankingStatus status = AthleteSorter.getEffectiveIndividualEligibilityStatus(a,
+			        mainRankings.getCategory());
+			ja.put("snatchRank",
+			        ScoreboardRankData.formatRank(mainRankings.getSnatchRank(), status, false, locale));
+			ja.put("cleanJerkRank",
+			        ScoreboardRankData.formatRank(mainRankings.getCleanJerkRank(), status, false, locale));
+			ja.put("totalRank",
+			        ScoreboardRankData.formatRank(mainRankings.getTotalRank(), status, true, locale));
 		} else {
 			logger.error("main rankings null for {}", a);
 		}
