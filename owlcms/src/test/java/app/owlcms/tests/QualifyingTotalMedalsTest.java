@@ -29,6 +29,7 @@ import org.junit.Test;
 import org.slf4j.LoggerFactory;
 
 import app.owlcms.data.agegroup.Championship;
+import app.owlcms.data.agegroup.ChampionshipType;
 import app.owlcms.data.agegroup.MedalPolicy;
 import app.owlcms.data.agegroup.TeamPointsPolicy;
 import app.owlcms.data.athlete.Athlete;
@@ -40,6 +41,7 @@ import app.owlcms.data.athleteSort.Ranking;
 import app.owlcms.data.athleteSort.ScoreboardRankData;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.config.Config;
+import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.data.jpa.JPAService;
 import app.owlcms.spreadsheet.JXLSResultSheet;
@@ -64,7 +66,7 @@ public class QualifyingTotalMedalsTest {
 	}
 
 	@Test
-	public void qualifyingTotalChangesMedalsButNotImwaRanks() {
+	public void qualifyingTotalMedalAndRankingPoliciesAreIndependent() {
 		Competition competition = Competition.getCurrent();
 		competition.setMigrated(false);
 		competition.setSnatchCJTotalMedals(true);
@@ -83,25 +85,27 @@ public class QualifyingTotalMedalsTest {
 		Championship championship = category.getAgeGroup().getChampionship();
 		championship.setMedalPolicy(MedalPolicy.TOTAL_ONLY);
 		championship.setTeamPointsPolicy(TeamPointsPolicy.TOTAL_ONLY);
+		championship.setQualifyingTotalRequiredForMedals(true);
+		championship.setQualifyingTotalRequiredForRanking(true);
 		category.setQualifyingTotal(160);
-		competition.setImwa(false);
 		competition.computeMedalsByCategory(athletes);
-		printMedalTable("All above QT (non-IMWA)", athletes, category);
+		printMedalTable("All above QT", athletes, category);
 		assertRanks(athletes, 1, 2, 3, 4);
 		assertTotalMedals(athletes, true, true, true, false);
 		assertTeamPoints(athletes, 28, 25, 23, 22);
 
 		category.setQualifyingTotal(185);
-		competition.setImwa(true);
+		championship.setQualifyingTotalRequiredForRanking(false);
 		competition.computeMedalsByCategory(athletes);
-		printMedalTable("Two below QT (IMWA)", athletes, category);
+		printMedalTable("QT required for medals only", athletes, category);
 		assertRanks(athletes, 1, 2, 3, 4);
 		assertTotalMedals(athletes, true, true, false, false);
 		assertTeamPoints(athletes, 28, 25, 23, 22);
 
-		competition.setImwa(false);
+		championship.setQualifyingTotalRequiredForMedals(false);
+		championship.setQualifyingTotalRequiredForRanking(true);
 		competition.computeMedalsByCategory(athletes);
-		printMedalTable("Two below QT (non-IMWA)", athletes, category);
+		printMedalTable("QT required for ranking only", athletes, category);
 		assertRanks(athletes, 1, 2, -1, -1);
 		assertTotalMedals(athletes, true, true, false, false);
 		assertTeamPoints(athletes, 28, 25, 0, 0);
@@ -162,6 +166,35 @@ public class QualifyingTotalMedalsTest {
 		assertEquals("Japanese uses 未達 for DNQ",
 		        "未達", ScoreboardRankData.ineligibleRankLabel(
 		                EligibleForIndividualRankingStatus.OOC_QUALIFICATION, true, Locale.JAPANESE));
+
+		championship.setQualifyingTotalRequiredForMedals(false);
+		championship.setQualifyingTotalRequiredForRanking(false);
+		setResult(athletes.get(2), 80, 100);
+		setResult(athletes.get(3), 75, 95);
+		competition.computeMedalsByCategory(athletes);
+		assertRanks(athletes, 1, 2, 3, 4);
+		assertTotalMedals(athletes, true, true, true, false);
+		assertTeamPoints(athletes, 28, 25, 23, 22);
+	}
+
+	@Test
+	public void usawSessionBlocksDisableBothQualificationPolicies() {
+		Championship championship = Championship.of(null);
+		Championship copy = new Championship("Copy", ChampionshipType.U);
+		Config config = Config.getCurrent();
+		boolean previous = config.getFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS);
+		championship.setQualifyingTotalRequiredForMedals(true);
+		championship.setQualifyingTotalRequiredForRanking(true);
+		config.setFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS, true);
+		try {
+			assertFalse(championship.isQualifyingTotalRequiredForMedals());
+			assertFalse(championship.isQualifyingTotalRequiredForRanking());
+			copy.copyCompetitionSettingsFrom(championship);
+		} finally {
+			config.setFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS, previous);
+		}
+		assertTrue(copy.isQualifyingTotalRequiredForMedals());
+		assertTrue(copy.isQualifyingTotalRequiredForRanking());
 	}
 
 	@Test
@@ -178,6 +211,9 @@ public class QualifyingTotalMedalsTest {
 		setBombOut(athletes.get(3), 75);
 
 		Category category = athletes.get(0).getCategory();
+		Championship championship = category.getAgeGroup().getChampionship();
+		championship.setQualifyingTotalRequiredForMedals(true);
+		championship.setQualifyingTotalRequiredForRanking(true);
 		category.setQualifyingTotal(185);
 		competition.computeMedalsByCategory(athletes);
 
@@ -292,7 +328,7 @@ public class QualifyingTotalMedalsTest {
 		if (athlete.getTotalRank() > 3) {
 			return belowQualifyingTotal ? "Outside top 3; below QT" : "Outside top 3";
 		}
-		return belowQualifyingTotal ? "Below QT (IMWA)" : "Not awarded";
+		return belowQualifyingTotal ? "Below QT (no medal)" : "Not awarded";
 	}
 
 	private static String medal(Athlete athlete, Ranking ranking) {

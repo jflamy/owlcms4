@@ -561,11 +561,18 @@ public class ChampionshipRepository {
 		Championship template = findCompetitionTemplate(em);
 		boolean changed = template == null;
 		template = ensureCompetitionTemplate(em);
+		Competition competition = em.createQuery("select c from Competition c", Competition.class)
+		        .getResultList().stream().findFirst().orElse(null);
+		changed |= template.initializeQualificationTotalPolicies(true,
+		        competition == null || !competition.isEffectiveImwa());
 		changed |= template.initializeTeamPointsPolicy(legacyTeamPointsPolicy(em));
 		changed |= template.normalizeInheritedScoringFields(null);
 		TypedQuery<Championship> query = em.createQuery(
 		        "select c from Championship c where c.competitionTemplate = false order by c.id", Championship.class);
 		for (Championship championship : query.getResultList()) {
+			changed |= championship.initializeQualificationTotalPolicies(
+			        template.getConfiguredQualifyingTotalRequiredForMedals(),
+			        template.getConfiguredQualifyingTotalRequiredForRanking());
 			changed |= championship.initializeTeamPointsPolicy(template.getTeamPointsPolicy());
 			changed |= championship.normalizeInheritedScoringFields(template);
 			championship.computeCompetitionDefaultDifferences(template, true);

@@ -468,6 +468,10 @@ public class Championship implements Comparable<Championship>, Serializable {
 	@Enumerated(EnumType.STRING)
 	private MedalPolicy medalPolicy;
 
+	private Boolean qualifyingTotalRequiredForMedals;
+
+	private Boolean qualifyingTotalRequiredForRanking;
+
 	@Enumerated(EnumType.STRING)
 	private TeamPointsPolicy teamPointsPolicy;
 
@@ -522,11 +526,13 @@ public class Championship implements Comparable<Championship>, Serializable {
 		ChampionshipType normalized = ChampionshipType.normalizeOrDefault(type);
 		this.name = normalized.name();
 		this.setType(normalized);
+		initializeQualificationTotalPolicies(true, true);
 	}
 
 	public Championship(String name, ChampionshipType type) {
 		this.name = name;
 		this.setType(type);
+		initializeQualificationTotalPolicies(true, true);
 	}
 
 	@Override
@@ -616,6 +622,67 @@ public class Championship implements Comparable<Championship>, Serializable {
 
 	public void setMedalPolicy(MedalPolicy medalPolicy) {
 		this.medalPolicy = medalPolicy;
+	}
+
+	public boolean isQualifyingTotalRequiredForMedals() {
+		if (FeatureSwitch.USAW_SESSION_BLOCKS.isEffective()) {
+			return false;
+		}
+		if (computeUsesCompetitionDefaults()) {
+			return getCompetitionDefaults().isQualifyingTotalRequiredForMedals();
+		}
+		return resolveQualifyingTotalRequiredForMedals();
+	}
+
+	public void setQualifyingTotalRequiredForMedals(boolean qualifyingTotalRequiredForMedals) {
+		this.qualifyingTotalRequiredForMedals = qualifyingTotalRequiredForMedals;
+	}
+
+	public boolean isQualifyingTotalRequiredForRanking() {
+		if (FeatureSwitch.USAW_SESSION_BLOCKS.isEffective()) {
+			return false;
+		}
+		if (computeUsesCompetitionDefaults()) {
+			return getCompetitionDefaults().isQualifyingTotalRequiredForRanking();
+		}
+		return resolveQualifyingTotalRequiredForRanking();
+	}
+
+	public void setQualifyingTotalRequiredForRanking(boolean qualifyingTotalRequiredForRanking) {
+		this.qualifyingTotalRequiredForRanking = qualifyingTotalRequiredForRanking;
+	}
+
+	private boolean resolveQualifyingTotalRequiredForMedals() {
+		return this.qualifyingTotalRequiredForMedals == null
+		        || this.qualifyingTotalRequiredForMedals.booleanValue();
+	}
+
+	private boolean resolveQualifyingTotalRequiredForRanking() {
+		return this.qualifyingTotalRequiredForRanking == null
+		        || this.qualifyingTotalRequiredForRanking.booleanValue();
+	}
+
+	@JsonIgnore
+	boolean getConfiguredQualifyingTotalRequiredForMedals() {
+		return resolveQualifyingTotalRequiredForMedals();
+	}
+
+	@JsonIgnore
+	boolean getConfiguredQualifyingTotalRequiredForRanking() {
+		return resolveQualifyingTotalRequiredForRanking();
+	}
+
+	public boolean initializeQualificationTotalPolicies(boolean defaultMedals, boolean defaultRanking) {
+		boolean changed = false;
+		if (this.qualifyingTotalRequiredForMedals == null) {
+			this.qualifyingTotalRequiredForMedals = defaultMedals;
+			changed = true;
+		}
+		if (this.qualifyingTotalRequiredForRanking == null) {
+			this.qualifyingTotalRequiredForRanking = defaultRanking;
+			changed = true;
+		}
+		return changed;
 	}
 
 	public TeamPointsPolicy getTeamPointsPolicy() {
@@ -1023,6 +1090,12 @@ public class Championship implements Comparable<Championship>, Serializable {
 		        competitionDefaults.getBestCJScoringSystem());
 		addDifference(differences, "medalPolicy", MedalPolicy.effective(this.medalPolicy, this.snatchCJTotalMedals),
 		        competitionDefaults.getMedalPolicy());
+		addDifference(differences, "qualifyingTotalRequiredForMedals",
+		        getConfiguredQualifyingTotalRequiredForMedals(),
+		        competitionDefaults.getConfiguredQualifyingTotalRequiredForMedals());
+		addDifference(differences, "qualifyingTotalRequiredForRanking",
+		        getConfiguredQualifyingTotalRequiredForRanking(),
+		        competitionDefaults.getConfiguredQualifyingTotalRequiredForRanking());
 		addDifference(differences, "teamPointsPolicy", this.teamPointsPolicy,
 		        competitionDefaults.getTeamPointsPolicy());
 		addDifference(differences, "teamPoints1st", this.teamPoints1st, competitionDefaults.getTeamPoints1st());
@@ -1090,6 +1163,8 @@ public class Championship implements Comparable<Championship>, Serializable {
 		this.bestCJScoringSystem = template.getBestCJScoringSystem();
 		this.snatchCJTotalMedals = template.isSnatchCJTotalMedals();
 		this.medalPolicy = template.getMedalPolicy();
+		this.qualifyingTotalRequiredForMedals = template.getConfiguredQualifyingTotalRequiredForMedals();
+		this.qualifyingTotalRequiredForRanking = template.getConfiguredQualifyingTotalRequiredForRanking();
 		this.teamPointsPolicy = template.getTeamPointsPolicy();
 		this.teamPoints1st = template.getTeamPoints1st();
 		this.teamPoints2nd = template.getTeamPoints2nd();
@@ -1253,6 +1328,8 @@ public class Championship implements Comparable<Championship>, Serializable {
 		this.scoringSystem = comp != null && comp.isScoreMedalChampionship() && !comp.isSnatchCJTotalMedals()
 		        ? legacyScoring
 		        : Ranking.TOTAL;
+		this.qualifyingTotalRequiredForMedals = true;
+		this.qualifyingTotalRequiredForRanking = comp == null || !comp.isEffectiveImwa();
 		this.bestAthleteScoringSystem = legacyBestAthlete;
 		this.bestSnatchScoringSystem = null;
 		this.bestCJScoringSystem = null;
