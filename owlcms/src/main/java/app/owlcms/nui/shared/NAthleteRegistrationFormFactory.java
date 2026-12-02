@@ -37,6 +37,7 @@ import com.vaadin.flow.component.HasValue.ValueChangeEvent;
 import com.vaadin.flow.component.HasValue.ValueChangeListener;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.checkbox.CheckboxGroup;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -140,6 +141,7 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 	private FormSaveTask saveTask;
 	private ComponentEventListener<ClickEvent<Button>> cancelListener;
 	private CheckboxGroup<Category> eligibleField;
+	private Button clearEligibleCategoriesButton;
 	private CheckboxGroup<String> ageGroupTeamField;
 	private CheckboxGroup<String> mixedAgeGroupTeamField;
 	private Div mixedTeamSpacer;
@@ -1019,9 +1021,18 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 
 		        Athlete::setEligibleCategories);
 		this.eligibleField.setRenderer(new TextRenderer<>(this::eligibleCategoryLabel));
-		FormItem fi1 = layoutAddFormItem(layout, this.eligibleField,
+		this.clearEligibleCategoriesButton = new Button(Translator.translate("Clear"), event -> clearEligibleCategories());
+		this.clearEligibleCategoriesButton.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_PRIMARY);
+		VerticalLayout eligibleCategoriesLayout = new VerticalLayout(this.eligibleField,
+		        this.clearEligibleCategoriesButton);
+		eligibleCategoriesLayout.setWidthFull();
+		eligibleCategoriesLayout.setPadding(false);
+		eligibleCategoriesLayout.setSpacing(false);
+		eligibleCategoriesLayout.setAlignItems(Alignment.START);
+		FormItem fi1 = layoutAddFormItem(layout, eligibleCategoriesLayout,
 		        Translator.translate("Weighin.EligibleCategories"));
 		layout.setColspan(fi1, NB_COLUMNS - 1);
+		updateClearEligibleCategoriesButton();
 
 		this.subCategoryField = new TextField();
 		this.subCategoryField.setWidth("2.2em");
@@ -1832,6 +1843,7 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 		});
 
 		this.eligibleField.addValueChangeListener((vc) -> {
+			updateClearEligibleCategoriesButton();
 			if (!isChangeListenersEnabled()) {
 				return;
 			}
@@ -2512,8 +2524,28 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 	public void setEligibleField(Set<Category> newEligibles) {
 		//logger.debug("setEligibleField {} {}", newEligibles.size(), newEligibles.stream().map(v -> v.longDump()).collect(Collectors.toList()));
 		eligibleField.setValue(newEligibles);
+		updateClearEligibleCategoriesButton();
 		logger.debug("{}setEligibleField {} {}", FieldOfPlay.getLoggingName(null), codes(newEligibles), LoggerUtils.whereFrom());
 		revalidateEntryTotal();
+	}
+
+	private void clearEligibleCategories() {
+		Category registrationCategory = this.categoryField.getValue();
+		Set<Category> retainedCategories = new LinkedHashSet<>();
+		if (registrationCategory != null) {
+			this.eligibleField.getValue().stream()
+			        .filter(category -> Objects.equals(category.getCode(), registrationCategory.getCode()))
+			        .findFirst()
+			        .ifPresent(retainedCategories::add);
+		}
+		setEligibleField(retainedCategories);
+	}
+
+	private void updateClearEligibleCategoriesButton() {
+		if (this.clearEligibleCategoriesButton != null) {
+			this.clearEligibleCategoriesButton
+			        .setVisible(this.eligibleField != null && this.eligibleField.getValue().size() >= 5);
+		}
 	}
 
 	// the entry total validator also checks the qualified categories against their qualifying totals

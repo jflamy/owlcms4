@@ -11,6 +11,10 @@
 
 **New in Release 69.1**
 
+- 69.1.0-beta08: Added a Clear function for category selection on the registration form for meets with large numbers of age groups.
+
+- 69.1.0-beta08: MQTT client ids longer than 23 character could be generated with long platform names
+
 - 69.1.0-beta07: Added a mobile `/pictures` page for taking or selecting athlete photos and queuing them for upload.
   - The page loads the complete athlete roster, stores queued pictures in browser storage, and supports individual, batch, retry, and clear-all actions.
   - Athlete pictures without a membership use a stable generated identity that is saved with the athlete.
