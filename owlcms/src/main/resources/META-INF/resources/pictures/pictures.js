@@ -8,8 +8,14 @@
   let selectedAthlete = null;
   let pendingImage = null;
   let pendingThumbnail = null;
+  let accessRequired = false;
+  let accessLabels = {};
 
   const accessToken = document.querySelector("#accessToken");
+  const accessCard = document.querySelector("#accessCard");
+  const accessHint = document.querySelector("#accessHint");
+  const accessStatus = document.querySelector("#accessStatus");
+  const pictureWorkflow = document.querySelector("#pictureWorkflow");
   const rosterStatus = document.querySelector("#rosterStatus");
   const athleteSearch = document.querySelector("#athleteSearch");
   const athleteResults = document.querySelector("#athleteResults");
@@ -20,7 +26,34 @@
   const queueStatus = document.querySelector("#queueStatus");
   const queueList = document.querySelector("#queueList");
 
-  accessToken.value = sessionStorage.getItem("owlcms-picture-token") || "";
+  accessToken.value = readRememberedToken();
+
+  function readRememberedToken() {
+    try {
+      return localStorage.getItem("owlcms-picture-token") ||
+        sessionStorage.getItem("owlcms-picture-token") || "";
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function rememberToken(token) {
+    try {
+      localStorage.setItem("owlcms-picture-token", token);
+      sessionStorage.removeItem("owlcms-picture-token");
+    } catch (error) {
+      sessionStorage.setItem("owlcms-picture-token", token);
+    }
+  }
+
+  function forgetToken() {
+    try {
+      localStorage.removeItem("owlcms-picture-token");
+      sessionStorage.removeItem("owlcms-picture-token");
+    } catch (error) {
+      // Browser storage is unavailable; the in-memory value remains usable.
+    }
+  }
 
   function openDatabase() {
     return new Promise((resolve, reject) => {
@@ -81,11 +114,6 @@
 
   function authorizedFetch(url, options) {
     const token = accessToken.value.trim();
-    if (token) {
-      sessionStorage.setItem("owlcms-picture-token", token);
-    } else {
-      sessionStorage.removeItem("owlcms-picture-token");
-    }
     const headers = new Headers(options && options.headers);
     if (token) {
       headers.set("Authorization", "Bearer " + token);
@@ -98,6 +126,10 @@
     try {
       const response = await authorizedFetch("/pictures/athletes");
       if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          forgetToken();
+          throw new Error(accessLabels.loginDenied || "");
+        }
         throw new Error(await response.text());
       }
       const data = await response.json();
@@ -105,9 +137,85 @@
       await put("meta", { key: "roster", athletes, loadedAt: data.loadedAt });
       rosterStatus.textContent = athletes.length + " athletes loaded";
       renderAthletes();
+      if (accessRequired) {
+        rememberToken(accessToken.value.trim());
+      }
+      showPictureWorkflow();
+      return true;
     } catch (error) {
       rosterStatus.textContent = "Load failed: " + error.message;
+      showAccess(error.message);
+      return false;
     }
+  }
+
+  function showPictureWorkflow() {
+    accessCard.hidden = true;
+    pictureWorkflow.hidden = false;
+    accessStatus.textContent = "";
+  }
+
+  function showAccess(message) {
+    accessCard.hidden = false;
+    pictureWorkflow.hidden = true;
+    accessStatus.textContent = message || "";
+  }
+
+  async function loadAccessRequirements() {
+    try {
+      const response = await fetch("/pictures/access");
+      if (response.ok && (response.headers.get("content-type") || "").includes("application/json")) {
+        const access = await response.json();
+        accessRequired = Boolean(access.requiresCredential);
+        accessLabels = access;
+        if (!accessRequired) {
+          forgetToken();
+          accessToken.value = "";
+          showPictureWorkflow();
+          return;
+        }
+
+        accessHint.textContent = access.credentialLabel;
+        document.querySelector("#accessContinue").textContent = access.loginLabel;
+        if (accessToken.value.trim()) {
+          if (await loadAthletes()) {
+            return;
+          }
+        }
+        showAccess();
+        return;
+      }
+    } catch (error) {
+      // The existing roster endpoint can also determine whether access is required.
+    }
+
+    accessRequired = true;
+    accessHint.textContent = "PIN or account token";
+    const response = await authorizedFetch("/pictures/athletes");
+    if (response.ok) {
+      accessRequired = false;
+      const data = await response.json();
+      athletes = data.athletes || [];
+      await put("meta", { key: "roster", athletes, loadedAt: data.loadedAt });
+      rosterStatus.textContent = athletes.length + " athletes loaded";
+      renderAthletes();
+      showPictureWorkflow();
+    } else if (response.status === 401 || response.status === 403) {
+      showAccess(accessLabels.loginDenied || "");
+    } else {
+      throw new Error(await response.text());
+    }
+  }
+
+  function restoreRoster() {
+    return transaction("meta", "readonly", store => store.get("roster")).then(roster => {
+      if (roster) {
+        athletes = roster.athletes || [];
+        rosterStatus.textContent =
+          athletes.length + " athletes loaded " +
+          new Date(roster.loadedAt).toLocaleString();
+      }
+    });
   }
 
   function normalize(text) {
@@ -355,6 +463,10 @@
           body: form
         });
         if (!response.ok) {
+          if (response.status === 401 || response.status === 403) {
+            forgetToken();
+            showAccess(accessLabels.loginDenied || "");
+          }
           throw new Error(await response.text());
         }
         await remove("queue", current.uploadId);
@@ -389,6 +501,20 @@
   }
 
   document.querySelector("#loadAthletes").addEventListener("click", loadAthletes);
+  document.querySelector("#accessContinue").addEventListener("click", async () => {
+    if (!accessToken.value.trim()) {
+      accessStatus.textContent = accessLabels.loginDenied || "";
+      accessToken.focus();
+      return;
+    }
+    await loadAthletes();
+  });
+  accessToken.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      document.querySelector("#accessContinue").click();
+    }
+  });
   athleteSearch.addEventListener("input", renderAthletes);
   photoFile.addEventListener("change", onPhotoSelected);
   queuePhoto.addEventListener("click", queueSelectedPhoto);
@@ -398,13 +524,7 @@
 
   openDatabase().then(async database => {
     db = database;
-    const roster = await transaction("meta", "readonly", store => store.get("roster"));
-    if (roster) {
-      athletes = roster.athletes || [];
-      rosterStatus.textContent =
-        athletes.length + " athletes loaded " +
-        new Date(roster.loadedAt).toLocaleString();
-    }
+    await restoreRoster();
     const interrupted = await getAll("queue");
     for (const item of interrupted) {
       if (item.status === "uploading") {
@@ -414,6 +534,11 @@
       }
     }
     await renderQueue();
+    try {
+      await loadAccessRequirements();
+    } catch (error) {
+      showAccess(error.message);
+    }
   }).catch(error => {
     alert("Browser storage unavailable: " + error.message);
   });

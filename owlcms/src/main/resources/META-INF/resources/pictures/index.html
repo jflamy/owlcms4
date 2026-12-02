@@ -10,43 +10,47 @@
   <main>
     <h1>Athlete Pictures</h1>
 
-    <section class="card">
+    <section class="card" id="accessCard" hidden>
       <h2>Access</h2>
       <label>PIN or account token
         <input id="accessToken" type="password" autocomplete="off">
       </label>
       <p class="hint" id="accessHint">Leave empty when the competition does not require an account or PIN.</p>
+      <button id="accessContinue" type="button">Log in</button>
+      <div id="accessStatus" aria-live="polite"></div>
     </section>
 
-    <section class="card">
-      <h2>Roster</h2>
-      <button id="loadAthletes" type="button">Load Athletes</button>
-      <div id="rosterStatus">Roster not loaded</div>
-    </section>
+    <div id="pictureWorkflow" hidden>
+      <section class="card">
+        <h2>Roster</h2>
+        <button id="loadAthletes" type="button">Load Athletes</button>
+        <div id="rosterStatus">Roster not loaded</div>
+      </section>
 
-    <section class="card">
-      <h2>Athlete</h2>
-      <input id="athleteSearch" type="search" placeholder="Name, membership, team, or start number"
-             autocomplete="off">
-      <div id="athleteResults" class="results"></div>
-      <div id="selectedAthlete" class="selected">No athlete selected</div>
-    </section>
+      <section class="card">
+        <h2>Athlete</h2>
+        <input id="athleteSearch" type="search" placeholder="Name, membership, team, or start number"
+               autocomplete="off">
+        <div id="athleteResults" class="results"></div>
+        <div id="selectedAthlete" class="selected">No athlete selected</div>
+      </section>
 
-    <section class="card">
-      <h2>Photo</h2>
-      <input id="photoFile" type="file" accept="image/jpeg,image/*" capture="environment">
-      <canvas id="preview" hidden></canvas>
-      <button id="queuePhoto" type="button" disabled>Queue Photo</button>
-    </section>
+      <section class="card">
+        <h2>Photo</h2>
+        <input id="photoFile" type="file" accept="image/jpeg,image/*" capture="environment">
+        <canvas id="preview" hidden></canvas>
+        <button id="queuePhoto" type="button" disabled>Queue Photo</button>
+      </section>
 
-    <section class="card">
-      <h2>Queue</h2>
-      <div id="queueStatus">0 pending</div>
-      <button id="uploadAll" type="button">Upload All</button>
-      <button id="retryFailed" type="button">Retry Failed</button>
-      <button id="clearQueue" type="button" class="danger">Clear All</button>
-      <div id="queueList" class="queue"></div>
-    </section>
+      <section class="card">
+        <h2>Queue</h2>
+        <div id="queueStatus">0 pending</div>
+        <button id="uploadAll" type="button">Upload All</button>
+        <button id="retryFailed" type="button">Retry Failed</button>
+        <button id="clearQueue" type="button" class="danger">Clear All</button>
+        <div id="queueList" class="queue"></div>
+      </section>
+    </div>
   </main>
   <script src="/pictures/pictures.js" defer></script>
 </body>

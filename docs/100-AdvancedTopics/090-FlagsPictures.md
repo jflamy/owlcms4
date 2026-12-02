@@ -73,5 +73,6 @@ laptops taking pictures during registration or weigh-in.
 - A failed upload remains queued and can be retried.
 
 The page requires an athlete to be selected and uses the same OWLCMS access PIN or account token
-authorization as the endpoint. A phone should open the page over HTTPS or while it can reach the
-owlcms server.
+authorization as the endpoint. When a PIN or token is required, the Access screen is shown first and
+the credential is remembered in that browser. A phone should open the page over HTTPS or while it
+can reach the owlcms server.

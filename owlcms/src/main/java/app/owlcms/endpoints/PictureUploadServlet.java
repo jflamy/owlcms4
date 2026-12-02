@@ -20,11 +20,14 @@ import javax.imageio.ImageIO;
 import org.slf4j.LoggerFactory;
 
 import app.owlcms.access.Permission;
+import app.owlcms.access.PinModeAuthenticator;
 import app.owlcms.access.ServletTokenGuard;
 import app.owlcms.audit.AuditActor;
 import app.owlcms.data.athlete.Athlete;
 import app.owlcms.data.athlete.AthleteRepository;
+import app.owlcms.data.config.Config;
 import app.owlcms.data.records.PersonalRecords;
+import app.owlcms.i18n.Translator;
 import app.owlcms.utils.ProxyUtils;
 import app.owlcms.utils.ResourceWalker;
 import app.owlcms.utils.URLUtils;
@@ -40,6 +43,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @WebServlet(urlPatterns = {
         PictureUploadServlet.PATH,
+        PictureUploadServlet.ACCESS_PATH,
         PictureUploadServlet.ATHLETES_PATH,
         PictureUploadServlet.UPLOAD_PATH
 })
@@ -49,6 +53,7 @@ import tools.jackson.databind.ObjectMapper;
 public class PictureUploadServlet extends HttpServlet {
 
     public static final String PATH = "/pictures";
+    public static final String ACCESS_PATH = "/pictures/access";
     public static final String ATHLETES_PATH = "/pictures/athletes";
     public static final String UPLOAD_PATH = "/pictures/upload";
 
@@ -59,6 +64,10 @@ public class PictureUploadServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         String path = request.getServletPath();
+        if (ACCESS_PATH.equals(path)) {
+            serveAccessRequirements(request, response);
+            return;
+        }
         if (ATHLETES_PATH.equals(path)) {
             serveAthletes(request, response);
             return;
@@ -224,6 +233,18 @@ public class PictureUploadServlet extends HttpServlet {
     private AuditActor authorize(HttpServletRequest request, HttpServletResponse response, String what) {
         String host = ProxyUtils.getClientIp(request);
         return ServletTokenGuard.authorize(request, response, host, Permission.METADATA_EDITING, what);
+    }
+
+    private void serveAccessRequirements(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        Map<String, Object> body = new HashMap<>();
+        boolean accountsMode = Config.getCurrent().isAccountsMode();
+        body.put("requiresCredential", accountsMode || PinModeAuthenticator.officialsPinExpected());
+        body.put("credentialType", accountsMode ? "token" : "pin");
+        body.put("loginLabel", Translator.translate("Log_In", request.getLocale()));
+        body.put("credentialLabel", Translator.translate(accountsMode ? "Access.Token.Title" : "EnterPin",
+                request.getLocale()));
+        body.put("loginDenied", Translator.translate("LoginDenied", request.getLocale()));
+        writeJson(response, body);
     }
 
     private Path getPicturesDirectory() {
