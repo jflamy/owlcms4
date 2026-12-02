@@ -8,7 +8,10 @@ package app.owlcms.monitors;
 
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -572,13 +575,14 @@ public class MQTTMonitor extends Thread implements IUnregister, SafeEventBusRegi
 
 	private static Map<String, MQTTMonitor> mqttMonitorByName = new HashMap<>();
 	private static Logger logger = (Logger) LoggerFactory.getLogger(MQTTMonitor.class);
+	private static final DateTimeFormatter MQTT_CLIENT_TIME = DateTimeFormatter.ofPattern("HHmmssSSS");
 
 	static {
 		logger.setLevel(Level.DEBUG);
 	}
 
 	public static MqttAsyncClient createMQTTClient(FieldOfPlay fop) throws MqttException {
-		return createMQTTClient(fop, fop.getName() + "_owlcms_" + startupId());
+		return createMQTTClient(fop, buildMqttClientId(fop.getName(), false, startupTime()));
 	}
 
 	private static MqttAsyncClient createMQTTClient(FieldOfPlay fop, String clientId) throws MqttException {
@@ -596,9 +600,23 @@ public class MQTTMonitor extends Thread implements IUnregister, SafeEventBusRegi
 		return client;
 	}
 
-	private static String startupId() {
-		return (Main.mqttStartup != null && !Main.mqttStartup.isBlank()) ? Main.mqttStartup
-				: Long.toString(System.currentTimeMillis());
+	static String buildMqttClientId(String platformName, boolean simulator, LocalDateTime startupTime) {
+		String platform = platformName == null ? "" : platformName
+		        .replaceAll("[^A-Za-z0-9]+", "_")
+		        .replaceAll("^_+|_+$", "");
+		if (platform.isEmpty()) {
+			platform = "fop";
+		} else if (platform.length() > 5) {
+			platform = platform.substring(0, 5);
+		}
+		return platform + "_owlcms_" + (simulator ? "s" : "") + startupTime.format(MQTT_CLIENT_TIME);
+	}
+
+	private static LocalDateTime startupTime() {
+		long epochMillis = Main.mqttStartup != null && !Main.mqttStartup.isBlank()
+		        ? Long.parseLong(Main.mqttStartup)
+		        : System.currentTimeMillis();
+		return LocalDateTime.ofInstant(Instant.ofEpochMilli(epochMillis), ZoneId.systemDefault());
 	}
 
 	public static MQTTMonitor getMqttMonitorByName(String name) {
@@ -1103,7 +1121,7 @@ public class MQTTMonitor extends Thread implements IUnregister, SafeEventBusRegi
 
 	private synchronized MqttAsyncClient getSimulatorClient() throws MqttException {
 		if (this.simulatorClient == null || !this.simulatorClient.isConnected()) {
-			String clientId = this.getFop().getName() + "_owlcms_simulator_" + startupId();
+			String clientId = buildMqttClientId(this.getFop().getName(), true, startupTime());
 			this.simulatorClient = createMQTTClient(this.getFop(), clientId);
 			MqttConnectOptions connOpts = setUpConnectionOptions(this.userName, this.password);
 			this.simulatorClient.connect(connOpts).waitForCompletion();
