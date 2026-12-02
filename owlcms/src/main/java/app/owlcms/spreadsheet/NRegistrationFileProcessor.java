@@ -802,6 +802,7 @@ public class NRegistrationFileProcessor {
 		base.put("Coach", new AthleteHeaderInfo((a, s, c) -> a.setCoach(s), null));
 		base.put("Custom1.Title", new AthleteHeaderInfo((a, s, c) -> a.setCustom1(s), null));
 		base.put("Custom2.Title", new AthleteHeaderInfo((a, s, c) -> a.setCustom2(s), null));
+		base.put("Athlete.Extra.Title", new AthleteHeaderInfo((a, s, c) -> a.setExtraJson(s), null));
 		base.put("Registration.FederationCodesShort", new AthleteHeaderInfo((a, s, c) -> a.setFederationCodes(s), null));
 		base.put("PersonalBestSnatch", new AthleteHeaderInfo((a, s, c) -> a.setPersonalBestSnatch(s), null));
 		base.put("PersonalBestCleanJerk", new AthleteHeaderInfo((a, s, c) -> a.setPersonalBestCleanJerk(s), null));
@@ -873,6 +874,7 @@ public class NRegistrationFileProcessor {
 				logger./**/warn("Failed to translate athlete header '{}' to English: {}", key, ex.getMessage());
 			}
 		}
+		result.put("extra", base.get("Athlete.Extra.Title"));
 		return result;
 	}
 

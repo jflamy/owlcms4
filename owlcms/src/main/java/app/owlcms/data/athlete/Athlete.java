@@ -19,6 +19,7 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
@@ -52,6 +53,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.ObjectIdGenerators;
+
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import app.owlcms.apputils.JpaJsonConverter;
 import app.owlcms.data.agegroup.AgeGroup;
@@ -139,6 +143,8 @@ import ch.qos.logback.classic.Logger;
 public class Athlete {
 	@JsonIgnore
 	private static QPoints qPointsCoefficients = new QPoints(2023);
+	@JsonIgnore
+	private static final ObjectMapper EXTRA_MAPPER = new ObjectMapper();
 	@JsonIgnore
 	public static SinclairCoefficients sinclairProperties2020;
 	@JsonIgnore
@@ -295,6 +301,7 @@ public class Athlete {
 			dest.setCoach(src.getCoach());
 			dest.setCustom1(src.getCustom1());
 			dest.setCustom2(src.getCustom2());
+			dest.setExtraJson(src.getExtraJson());
 			if (copyMetadata) {
 				dest.setFederationCodes(src.getFederationCodes());
 			}
@@ -475,6 +482,9 @@ public class Athlete {
 	private String custom1;
 	private String custom2;
 	private Double customScore;
+	@Column(name = "extra", columnDefinition = "TEXT")
+	@JsonIgnore
+	private String extra;
 	@Column(columnDefinition = "boolean default true")
 	private boolean eligibleForIndividualRanking = true;
 
@@ -2236,6 +2246,37 @@ public class Athlete {
 	 */
 	public String getCustom2() {
 		return this.custom2;
+	}
+
+	@JsonProperty("extra")
+	public Map<String, Object> getExtra() {
+		if (this.extra == null || this.extra.isBlank()) {
+			return Collections.emptyMap();
+		}
+		try {
+			return EXTRA_MAPPER.readValue(this.extra, new TypeReference<Map<String, Object>>() {
+			});
+		} catch (Exception e) {
+			getLogger().error("Unable to read extra JSON for athlete {}: {}", this.id, e.getMessage());
+			return Collections.emptyMap();
+		}
+	}
+
+	@JsonIgnore
+	public String getExtraJson() {
+		return this.extra;
+	}
+
+	public static boolean isValidExtraJson(String value) {
+		if (value == null || value.isBlank()) {
+			return true;
+		}
+		try {
+			return EXTRA_MAPPER.readValue(value, new TypeReference<Map<String, Object>>() {
+			}) != null;
+		} catch (Exception e) {
+			return false;
+		}
 	}
 
 	/**
@@ -4689,6 +4730,24 @@ public class Athlete {
 
 	public void setCustom2(String v) {
 		this.custom2 = v;
+	}
+
+	@JsonProperty("extra")
+	public void setExtra(Map<String, Object> extra) {
+		if (extra == null || extra.isEmpty()) {
+			this.extra = null;
+			return;
+		}
+		try {
+			this.extra = EXTRA_MAPPER.writeValueAsString(extra);
+		} catch (Exception e) {
+			throw new IllegalArgumentException("Unable to write athlete extra JSON", e);
+		}
+	}
+
+	@JsonIgnore
+	public void setExtraJson(String extraJson) {
+		this.extra = extraJson;
 	}
 
 	/**

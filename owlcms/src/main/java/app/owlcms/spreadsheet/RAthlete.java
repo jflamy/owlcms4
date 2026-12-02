@@ -187,6 +187,13 @@ public class RAthlete {
 		this.a.setCustom2(HtmlSanitizer.cleanFormattedText(s));
 	}
 
+	public void setExtraJson(String s) {
+		if (!Athlete.isValidExtraJson(s)) {
+			throw new IllegalArgumentException("Additional JSON Data must be a valid JSON object");
+		}
+		this.a.setExtraJson(s);
+	}
+
 	public void setFederationCodes(String s) {
 		if (s != null) {
 			s = CharMatcher.javaIsoControl().removeFrom(s);

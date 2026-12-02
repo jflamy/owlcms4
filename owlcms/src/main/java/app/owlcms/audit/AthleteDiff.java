@@ -28,6 +28,7 @@ public final class AthleteDiff {
 		values.put("birthDate", athlete.getFullBirthDate());
 		values.put("birthYear", athlete.getYearOfBirth());
 		values.put("membership", athlete.getMembership());
+		values.put("extra", athlete.getExtraJson());
 		values.put("session", athlete.getGroup() != null ? athlete.getGroup().getName() : null);
 		values.put("category", athlete.getCategory() != null ? athlete.getCategory().getCode() : null);
 		values.put("eligibleCategories", athlete.getEligibleCategories() == null ? null

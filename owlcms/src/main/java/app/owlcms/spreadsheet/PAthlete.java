@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -556,6 +557,11 @@ public class PAthlete extends Athlete implements IRankHolder {
 	@Override
 	public String getCustom2() {
 		return this.a.getCustom2();
+	}
+
+	@Override
+	public Map<String, Object> getExtra() {
+		return this.a.getExtra();
 	}
 
 	@Override

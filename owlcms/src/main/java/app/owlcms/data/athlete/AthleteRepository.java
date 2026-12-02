@@ -552,6 +552,7 @@ public class AthleteRepository {
 	/** Also used by bulk no-metadata merges inside their existing transaction. */
 	public static void copyMetadata(Athlete storedAthlete, Athlete athleteToSave) {
 		AthleteMetadata.from(storedAthlete).copyTo(athleteToSave);
+		athleteToSave.setExtraJson(storedAthlete.getExtraJson());
 		athleteToSave.setMetadataUpdatedAt(storedAthlete.getMetadataUpdatedAt());
 	}
 

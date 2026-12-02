@@ -41,6 +41,7 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.checkbox.CheckboxGroup;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.formlayout.FormLayout.FormItem;
 import com.vaadin.flow.component.formlayout.FormLayout.ResponsiveStep;
@@ -60,6 +61,7 @@ import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.component.textfield.Autocomplete;
+import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.Binder.Binding;
@@ -136,6 +138,7 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 	private Group currentGroup;
 	private TextField custom1Field;
 	private TextField custom2Field;
+	private TextArea extraJsonField;
 	private Athlete editedAthlete = null;
 	private RegistrationEditCheck registrationEditCheck;
 	private FormSaveTask saveTask;
@@ -1205,6 +1208,18 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 		bindField(this.binder.forField(this.custom2Field), this.custom2Field, Athlete::getCustom2, Athlete::setCustom2);
 		this.custom2Field.setSizeFull();
 		layoutAddFormItem(layout, this.custom2Field, Translator.translate("Custom2.Title"));
+
+		this.extraJsonField = new TextArea();
+		this.extraJsonField.setWidthFull();
+		this.extraJsonField.setMinHeight("8em");
+		bindField(this.binder.forField(this.extraJsonField)
+		        .withValidator(Athlete::isValidExtraJson, Translator.translate("Athlete.Extra.InvalidJson")),
+		        this.extraJsonField, Athlete::getExtraJson, Athlete::setExtraJson);
+		Details extraDetails = new Details(Translator.translate("Athlete.Extra.Title"), this.extraJsonField);
+		extraDetails.setWidthFull();
+		extraDetails.setOpened(false);
+		layout.add(extraDetails);
+		layout.setColspan(extraDetails, NB_COLUMNS);
 
 		return layout;
 	}

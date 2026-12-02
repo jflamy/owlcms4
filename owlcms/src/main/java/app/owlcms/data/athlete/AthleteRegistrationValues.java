@@ -27,6 +27,7 @@ public final class AthleteRegistrationValues {
 			target.setCoach(source.getCoach());
 			target.setCustom1(source.getCustom1());
 			target.setCustom2(source.getCustom2());
+			target.setExtraJson(source.getExtraJson());
 			target.setPersonalBestSnatch(source.getPersonalBestSnatch());
 			target.setPersonalBestCleanJerk(source.getPersonalBestCleanJerk());
 			target.setPersonalBestTotal(source.getPersonalBestTotal());

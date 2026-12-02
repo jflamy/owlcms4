@@ -11,6 +11,12 @@
 
 **New in Release 69.1**
 
+- 69.1.0-beta10: Athletes can store additional custom JSON data.
+  - Editable in a collapsed "Additional JSON Data" section on the registration form's Additional Information tab, with JSON object validation.
+  - Preserved across JSON database exports/imports, SBDE and registration spreadsheets, and available to report templates (e.g., `${a.extra.state}`).
+
+- 69.1.0-beta09: Improved mobile device page navigation
+
 - 69.1.0-beta08: Added a Clear function for category selection on the registration form for meets with large numbers of age groups.
 
 - 69.1.0-beta08: MQTT client ids longer than 23 character could be generated with long platform names
