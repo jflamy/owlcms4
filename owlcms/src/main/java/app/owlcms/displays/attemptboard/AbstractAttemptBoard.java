@@ -47,6 +47,7 @@ import app.owlcms.data.category.Category;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.group.Group;
+import app.owlcms.data.records.PersonalRecords;
 import app.owlcms.data.records.RecordEvent;
 import app.owlcms.data.team.Team;
 import app.owlcms.displays.DecisionDisplayRules;
@@ -812,10 +813,11 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 		if (this.teamFlags && team != null && !team.isBlank()) {
 			builder.teamFlagImg(Team.getImgTag(team, ""));
 		}
-		String membership = athlete.getMembership();
-		if (isAthletePictures() && membership != null) {
-			String athleteImg = URLUtils.getImgTag("pictures/", membership, ".jpg", "");
-			builder.athleteImg(athleteImg != null ? athleteImg : URLUtils.getImgTag("pictures/", membership, ".jpeg", ""));
+		String pictureKey = PersonalRecords.identityFor(athlete);
+		if (isAthletePictures() && pictureKey != null) {
+			String safePictureKey = URLUtils.sanitizeFilename(pictureKey);
+			String athleteImg = URLUtils.getImgTag("pictures/", safePictureKey, ".jpg", "");
+			builder.athleteImg(athleteImg != null ? athleteImg : URLUtils.getImgTag("pictures/", safePictureKey, ".jpeg", ""));
 		}
 		addRecordState(builder, fop);
 		setDone(false);

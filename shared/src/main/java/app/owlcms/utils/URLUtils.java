@@ -254,14 +254,15 @@ public class URLUtils {
 
     public static boolean setImgProp(String propertyName, String prefix, String name, String suffix, Component component) {
         boolean found;
+        Path imagePath = null;
         try {
-            ResourceWalker.getFileOrResourcePath(prefix + name + suffix);
+            imagePath = ResourceWalker.getFileOrResourcePath(prefix + name + suffix);
             found = true;
         } catch (FileNotFoundException e) {
             found = false;
         }
         if (found) {
-            String imageUrl = appendAutoVersion("local/" + prefix + name + suffix);
+            String imageUrl = appendAutoVersion("local/" + prefix + name + suffix, imagePath);
             component.getElement().setProperty(propertyName, "<img src='" + imageUrl + "'></img>");
         } else {
             component.getElement().setProperty(propertyName, "");
@@ -271,14 +272,15 @@ public class URLUtils {
 
     public static String getImgTag(String prefix, String name, String suffix, String style) {
         boolean found;
+        Path imagePath = null;
         try {
-            ResourceWalker.getFileOrResourcePath(prefix + name + suffix);
+            imagePath = ResourceWalker.getFileOrResourcePath(prefix + name + suffix);
             found = true;
         } catch (FileNotFoundException e) {
             found = false;
         }
         if (found) {
-            String imageUrl = appendAutoVersion("local/" + prefix + name + suffix);
+            String imageUrl = appendAutoVersion("local/" + prefix + name + suffix, imagePath);
             return "<img " + style + " src='" + imageUrl + "'></img>";
         } else {
             return null;
@@ -297,6 +299,20 @@ public class URLUtils {
     private static String appendAutoVersion(String url) {
         String av = StartupUtils.getAutoVersion();
         return (av == null || av.isEmpty()) ? url : url + "?v=" + av;
+    }
+
+    private static String appendAutoVersion(String url, Path imagePath) {
+        if (imagePath != null && Files.exists(imagePath)) {
+            try {
+                long modifiedAt = Files.getLastModifiedTime(imagePath).toMillis();
+                if (modifiedAt > 0) {
+                    return url + "?v=" + modifiedAt;
+                }
+            } catch (IOException e) {
+                // fall through to the startup version
+            }
+        }
+        return appendAutoVersion(url);
     }
 
 	/**

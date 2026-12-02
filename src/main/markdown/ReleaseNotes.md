@@ -11,6 +11,10 @@
 
 **New in Release 69.1**
 
+- 69.1.0-beta06: Added a mobile `/pictures` page for taking or selecting athlete photos and queuing them for upload.
+  - The page loads the complete athlete roster, stores queued pictures in browser storage, and supports individual, batch, retry, and clear-all actions.
+  - Athlete pictures without a membership use a stable generated identity that is saved with the athlete.
+
 - 69.1.0-beta06: Personal Best records can be created and updated from registered athlete data and the best lifts achieved in the current competition.
 
 - 69.1.0-beta06: Public and transparent display headers can use a custom `BigTitle` font installed locally.

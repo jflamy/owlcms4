@@ -59,3 +59,19 @@ The current implementation is very simple.
   - In the above example, the athlete's registration number is 4123.  The picture must be stored in the `local/pictures/4123.jpg` file.
 
 - There is no need to have a flag in order to have a picture.  The two features are independent.
+
+### Uploading Pictures from a Phone
+
+The `Pictures` page is available at `/pictures` on the OWLCMS server. It is intended for phones and
+laptops taking pictures during registration or weigh-in.
+
+- Load the complete athlete roster before going to an area with no network.
+- Search for an athlete by name, membership, team, or start number.
+- Take or select a portrait photo.
+- The browser resizes the photo and keeps it in an IndexedDB queue.
+- Return to the OWLCMS network and use `Upload` for one photo or `Upload All` for the queue.
+- A failed upload remains queued and can be retried.
+
+The page requires an athlete to be selected and uses the same OWLCMS access PIN or account token
+authorization as the endpoint. A phone should open the page over HTTPS or while it can reach the
+owlcms server.
