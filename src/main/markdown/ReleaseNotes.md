@@ -11,7 +11,7 @@
 
 **New in Release 69.1**
 
-- 69.1.0-beta10: Athletes can store additional custom JSON data.
+- 69.1.0-beta09: Athletes can store additional custom JSON data.
   - Editable in a collapsed "Additional JSON Data" section on the registration form's Additional Information tab, with JSON object validation.
   - Preserved across JSON database exports/imports, SBDE and registration spreadsheets, and available to report templates (e.g., `${a.extra.state}`).
 
