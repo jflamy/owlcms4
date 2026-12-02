@@ -1,4 +1,4 @@
 /* Default placeholder when no BigTitle font is installed in local/fonts/.
  * Styles using 'BigTitle' fall back to Arial / sans-serif.
- * Run meets/scripts/download-big-title-font.sh to generate local/fonts/bigtitle.css.
+ * Run scripts/download-big-title-font.sh to generate local/fonts/bigtitle.css.
  */

@@ -12,7 +12,7 @@
 **New in Release 69.1**
 
 - 69.1.0-beta06: Public and transparent display headers can use a custom `BigTitle` font installed locally.
-  - The download script selects the requested Google Font and generates the matching local font stylesheet, including multi-subset fonts.
+  - The `scripts/download-big-title-font.sh` script you can get from the source  repository selects the requested Google Font and generates the matching local font stylesheet, including multi-subset fonts.
 
 - 69.1.0-beta06: Removed the obsolete `usawCollars` feature switch, which assumed a 10 kg bar.
   - To meet the updated USAW practices, use the standard bar-loading settings instead: enable the `lightBarU13` feature switch, enable the 5 kg bar on the platform, and set the collar threshold to 45 kg.
