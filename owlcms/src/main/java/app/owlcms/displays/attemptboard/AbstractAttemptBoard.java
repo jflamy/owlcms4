@@ -815,9 +815,8 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 		}
 		String pictureKey = PersonalRecords.identityFor(athlete);
 		if (isAthletePictures() && pictureKey != null) {
-			String safePictureKey = URLUtils.sanitizeFilename(pictureKey);
-			String athleteImg = URLUtils.getImgTag("pictures/", safePictureKey, ".jpg", "");
-			builder.athleteImg(athleteImg != null ? athleteImg : URLUtils.getImgTag("pictures/", safePictureKey, ".jpeg", ""));
+			String athleteImg = URLUtils.getImgTag("pictures/", pictureKey, ".jpg", "");
+			builder.athleteImg(athleteImg != null ? athleteImg : URLUtils.getImgTag("pictures/", pictureKey, ".jpeg", ""));
 		}
 		addRecordState(builder, fop);
 		setDone(false);

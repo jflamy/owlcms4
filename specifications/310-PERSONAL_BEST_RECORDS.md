@@ -90,7 +90,7 @@ Compute with one pure function, `PersonalRecords.identityFor(Athlete)`:
 
 1. If `membership` is nonblank: `trim(membership)`. Preserve case and leading zeros.
    Never parse as a number.
-2. Otherwise: `GEN:` + first 12 hex characters of the SHA-256 of `canonicalName|canonicalTeam|discriminator`
+2. Otherwise: `GEN_` + first 12 hex characters of the SHA-256 of `canonicalName|canonicalTeam|discriminator`
    where
    - `canonicalName` = `getFullName()` after NFKD normalization, removal of combining
      marks, `toUpperCase(Locale.ROOT)`, trim, whitespace collapsed to one space;

@@ -125,6 +125,10 @@ public class PictureUploadServlet extends HttpServlet {
             targetMembership = pictureKey;
             athlete.setMembership(targetMembership);
             AthleteRepository.save(athlete);
+        } else if (targetMembership.startsWith("GEN:")) {
+            targetMembership = pictureKey;
+            athlete.setMembership(targetMembership);
+            AthleteRepository.save(athlete);
         }
 
         Part image;

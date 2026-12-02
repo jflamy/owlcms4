@@ -42,7 +42,11 @@ public final class PersonalRecords {
 			return null;
 		}
 		if (athlete.getMembership() != null && !athlete.getMembership().trim().isEmpty()) {
-			return athlete.getMembership().trim();
+			String membership = athlete.getMembership().trim();
+			if (membership.startsWith("GEN:")) {
+				return "GEN_" + membership.substring("GEN:".length());
+			}
+			return membership;
 		}
 
 		String discriminator = athlete.getFullBirthDate() != null
@@ -62,7 +66,7 @@ public final class PersonalRecords {
 		        + "|" + canonicalize(athlete.getTeam())
 		        + "|" + discriminator;
 		String hash = sha256(canonical);
-		return "GEN:" + hash.substring(0, 12);
+		return "GEN_" + hash.substring(0, 12);
 	}
 
 	public static String canonicalize(String value) {

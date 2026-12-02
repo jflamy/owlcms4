@@ -105,10 +105,13 @@ public class RecordRepository {
 		return JPAService.runInTransaction(em -> {
 			Query query = em.createQuery(
 			        "SELECT rec FROM RecordEvent rec "
-			        + "WHERE rec.recordName = :identity "
+			        + "WHERE rec.recordName IN (:identity, :legacyIdentity) "
 			        + "AND (rec.recordFederation = :personal OR rec.recordFederation LIKE 'Personal:%') "
 			        + "AND (rec.active IS NULL OR rec.active = true)");
 			query.setParameter("identity", identity);
+			query.setParameter("legacyIdentity", identity.startsWith("GEN_")
+			        ? "GEN:" + identity.substring("GEN_".length())
+			        : identity);
 			query.setParameter("personal", PersonalRecords.FEDERATION);
 			@SuppressWarnings("unchecked")
 			List<RecordEvent> records = query.getResultList();

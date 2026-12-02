@@ -92,9 +92,13 @@ public class RecordsTest {
         fallback.setTeam("Team A");
         fallback.setYearOfBirth(2000);
         String identity = PersonalRecords.identityFor(fallback);
-        assertTrue(identity.startsWith("GEN:"));
+        assertTrue(identity.startsWith("GEN_"));
         assertEquals(16, identity.length());
         assertEquals(identity, PersonalRecords.identityFor(fallback));
+
+        Athlete legacyFallback = new Athlete();
+        legacyFallback.setMembership("GEN:" + identity.substring("GEN_".length()));
+        assertEquals(identity, PersonalRecords.identityFor(legacyFallback));
     }
 
     @Test
