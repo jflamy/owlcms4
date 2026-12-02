@@ -17,10 +17,6 @@ public final class PlatformEquipmentCalculator {
 	}
 
 	public static Selection select(Request request) {
-		if (request.useUsawCollars()) {
-			return selection(Math.min(request.standardBarWeight(), request.maximumAllowedBarWeight()), true, request);
-		}
-
 		if (!request.useNonStandardBar()) {
 			Selection bumperSelection = findBumperSelection(request);
 			if (bumperSelection != null) {
@@ -123,7 +119,7 @@ public final class PlatformEquipmentCalculator {
 	}
 
 	public record Request(int targetWeight, int standardBarWeight, int maximumAllowedBarWeight,
-			boolean useUsawCollars, boolean noCollars5kgBar, boolean useNonStandardBar, int nonStandardBarWeight,
+			boolean noCollars5kgBar, boolean useNonStandardBar, int nonStandardBarWeight,
 			int collarThreshold, Inventory inventory) {
 	}
 

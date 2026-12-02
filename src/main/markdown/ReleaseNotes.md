@@ -11,6 +11,9 @@
 
 **New in Release 69.1**
 
+- 69.1.0-beta06: Removed the obsolete `usawCollars` feature switch, which assumed a 10 kg bar.
+  - To meet the updated USAW practices, use the standard bar-loading settings instead: enable the `lightBarU13` feature switch, enable the 5 kg bar on the platform, and set the collar threshold to 45 kg.
+
 - 69.1.0-beta06: Personal Best records can be created and updated from registered athlete data and the best lifts achieved in the current competition.
 
 - 69.1.0-beta05: local/robi/RobiCategories.xlsx is now in the OWLCMS records format, extracted from the IWF site.
