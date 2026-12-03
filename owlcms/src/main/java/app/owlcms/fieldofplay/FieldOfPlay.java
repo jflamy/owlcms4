@@ -6164,7 +6164,9 @@ public class FieldOfPlay implements IUnregister {
 							"RuleViolation.StartingWeightCurrent",
 							0,
 							this,
-							Integer.toString(missingKg)));
+							cur.getStartingTotalRuleKey(),
+							Integer.toString(missingKg),
+							Integer.toString(cur.getRequiredCleanJerkForStartingTotal())));
 		} else {
 			this.missingKgWarnedAthleteId = null;
 		}

@@ -53,6 +53,11 @@ html {
     margin: 0;
 }
 
+.startingTotalInfoMessage {
+    font-size: 1.2rem;
+    margin: 0;
+}
+
 .blink {
     animation: blink 1.5s step-start 0s infinite;
     -webkit-animation: blink 1.5s step-start 0s infinite;

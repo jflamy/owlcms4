@@ -120,11 +120,11 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 	private TextField cj3Change1;
 	private TextField cj3Change2;
 	private TextField cj3Declaration;
+	private Paragraph startingTotalInfoLabel;
 	private Paragraph startingTotalDebtLabel;
 	private Athlete editedAthlete;
 	private GridLayout gridLayout;
 	private Checkbox ignoreErrorsCheckbox;
-	private BinderValidationStatus<Athlete> initialValidationStatus;
 	private Boolean liftResultChanged;
 	private Button operationButton;
 	private Component operationButtonIcon;
@@ -134,7 +134,6 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 	private boolean operationShortcutEnabled;
 	private boolean acceptingStartingWeightViolation;
 	private boolean startingWeightConfirmationRequired;
-	private boolean startingWeightRecheckPending;
 	private Button acceptChangeButton;
 	private Button cancelButton;
 	private IAthleteEditing origin;
@@ -449,7 +448,6 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 		this.editable = !readOnly && AthleteEditAccess.card(this.editor, storedAthlete);
 		this.setLiftResultChanged(false);
 		this.startingWeightConfirmationRequired = false;
-		this.startingWeightRecheckPending = false;
 
 		FormLayout formLayout = new FormLayout();
 		formLayout.setSizeFull();
@@ -467,12 +465,24 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 		this.errorLabel.getStyle().set("margin", "0");
 		this.errorLabel.getStyle().set("max-width", "600px");
 		this.errorLabel.setWidthFull();
+		this.startingTotalInfoLabel = new Paragraph();
+		this.startingTotalInfoLabel.setVisible(false);
+		this.startingTotalInfoLabel.getClassNames().add("startingTotalInfoMessage");
+		this.startingTotalInfoLabel.getStyle().set("font-size", "1.2rem");
+		this.startingTotalInfoLabel.getStyle().set("white-space", "normal");
+		this.startingTotalInfoLabel.getStyle().set("word-wrap", "break-word");
+		this.startingTotalInfoLabel.getStyle().set("overflow-wrap", "break-word");
+		this.startingTotalInfoLabel.getStyle().set("margin", "0");
+		this.startingTotalInfoLabel.getStyle().set("max-width", "600px");
+		this.startingTotalInfoLabel.setWidthFull();
 		this.startingTotalDebtLabel = new Paragraph();
 		this.startingTotalDebtLabel.setVisible(false);
 		this.startingTotalDebtLabel.getClassNames().add("startingTotalDebtMessage");
 		this.startingTotalDebtLabel.setWidthFull();
-		HorizontalLayout labelWrapper = new HorizontalLayout(this.errorLabel, this.startingTotalDebtLabel);
-		// labelWrapper.addClassName("errorMessage");
+		VerticalLayout labelWrapper = new VerticalLayout(this.startingTotalInfoLabel, this.errorLabel,
+		        this.startingTotalDebtLabel);
+		labelWrapper.setPadding(false);
+		labelWrapper.setSpacing(false);
 		labelWrapper.setWidthFull();
 		labelWrapper.getStyle().set("max-width", "600px");
 		labelWrapper.getStyle().set("overflow-x", "hidden");
@@ -528,23 +538,69 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 		getEditedAthlete().setStartingTotalViolation(false);
 		getEditedAthlete().setCheckTiming(false);
 
-		this.initialValidationStatus = this.binder.validate();
-		setErrorLabel(this.initialValidationStatus, false);
-		StringBuilder sb = getInitialErrors(this.initialValidationStatus);
+		BinderValidationStatus<Athlete> initialValidationStatus = this.binder.validate();
+		setErrorLabel(initialValidationStatus, false);
+		updateStartingTotalRuleInfo();
+		StringBuilder sb = getInitialErrors(initialValidationStatus);
 		if (logger.isDebugEnabled()) {
 			logger.debug("initial validation done field errors={} bean errors={}\n{}",
-			        this.initialValidationStatus.getFieldValidationErrors().size(),
-			        this.initialValidationStatus.getBeanValidationErrors().size(),
+			        initialValidationStatus.getFieldValidationErrors().size(),
+			        initialValidationStatus.getBeanValidationErrors().size(),
 			        sb);
 		}
 
 		if (this.editable) {
-			setFocus(getEditedAthlete(), this.initialValidationStatus.hasErrors());
+			setFocus(getEditedAthlete(), initialValidationStatus.hasErrors());
 		} else {
 			this.binder.setReadOnly(true);
 		}
 
 		return mainLayout;
+	}
+
+	private void updateStartingTotalRuleInfo() {
+		Athlete athlete = getEditedAthlete();
+		int entryTotal = athlete.getEntryTotal();
+		boolean hasError = this.errorLabel.getClassNames().contains("errorMessage")
+		        || this.startingTotalDebtLabel.isVisible();
+		if (hasError
+		        || !Competition.getCurrent().isEffectiveEnforce20kgRule()
+		        || entryTotal <= 0
+		        || !athlete.getCleanJerk1ActualLift().isBlank()) {
+			this.startingTotalInfoLabel.setVisible(false);
+			this.errorLabel.setVisible(!this.startingTotalDebtLabel.isVisible());
+			return;
+		}
+		if (!athlete.getSnatch1ActualLift().isBlank()) {
+			int required = Integer.parseInt(athlete.getRequiredInitialAttempts());
+			int minimumCleanJerk = required - athlete.getRequestedWeightForAttempt(1);
+			if (minimumCleanJerk <= 0) {
+				this.startingTotalInfoLabel.setVisible(false);
+				this.errorLabel.setVisible(!this.startingTotalDebtLabel.isVisible());
+				return;
+			}
+			String rule = Translator.translate(athlete.getStartingTotalRuleKey());
+			this.startingTotalInfoLabel.getElement().setProperty("innerHTML",
+			        HtmlSanitizer.sanitizeFormattedHtml(
+			                Translator.translate("Card.MinimumCleanJerkForStartingTotal",
+			                        rule, required, minimumCleanJerk)));
+			this.startingTotalInfoLabel.setVisible(true);
+			this.errorLabel.setVisible(false);
+			return;
+		}
+		int canGoDown = -athlete.startingTotalDelta();
+		if (canGoDown <= 0) {
+			this.startingTotalInfoLabel.setVisible(false);
+			this.errorLabel.setVisible(!this.startingTotalDebtLabel.isVisible());
+			return;
+		}
+		int required = Integer.parseInt(athlete.getRequiredInitialAttempts());
+		String rule = Translator.translate(athlete.getStartingTotalRuleKey());
+		this.startingTotalInfoLabel.getElement().setProperty("innerHTML",
+		        HtmlSanitizer.sanitizeFormattedHtml(
+		                Translator.translate("Card.StartingWeightRuleInfo", rule, required, canGoDown)));
+		this.startingTotalInfoLabel.setVisible(true);
+		this.errorLabel.setVisible(false);
 	}
 
 	/**
@@ -584,12 +640,7 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 		button.getStyle().set("background-color", "#FFC107");
 		button.getStyle().set("color", "#000000");
 		button.addClickListener((f) -> {
-			if (this.startingWeightRecheckPending) {
-				domainObject.setCheckTiming(false);
-				performOperationAndCallback(operation, domainObject, callBack, false);
-			} else {
-				performOperationAndCallback(operation, domainObject, callBack, true);
-			}
+			performOperationAndCallback(operation, domainObject, callBack, true);
 		});
 		// Do NOT add keyboard shortcut for this button
 		return button;
@@ -619,9 +670,6 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 	@Override
 	public boolean setErrorLabel(BinderValidationStatus<?> validationStatus, boolean updateFieldStatus) {
 		this.errorLabel.setVisible(true);
-		if (this.initialValidationStatus != null) {
-			validationStatus = this.initialValidationStatus;
-		}
 
 		String simpleName = this.getClass().getSimpleName();
 
@@ -701,7 +749,7 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 				gridCallback.onComponentEvent(this.operationTriggerEvent);
 			} else if (operation == CrudOperation.UPDATE) {
 				logger.debug("updating 	{}", domainObject);
-				saveCard(a -> {}, true, isLiftResultChanged(), null, () -> {
+				saveCard(a -> {}, !ignoreErrors, isLiftResultChanged(), null, () -> {
 					// the form confirms updates: the card is also opened outside a grid
 					NotificationUtils.saved();
 					gridCallback.onComponentEvent(this.operationTriggerEvent);
@@ -795,7 +843,8 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 		this.binder.forField(this.snatch1ActualLift)
 		        .withValidator(
 		                ValidationUtils.checkUsingException(
-		                        v -> isIgnoreErrors() || getEditedAthlete().validateSnatch1ActualLift(v),
+		                        v -> isIgnoreErrors() || (getEditedAthlete().validateSnatch1ActualLift(v)
+		                                && getEditedAthlete().validateClearedLift(0, v)),
 		                        (s) -> doSetErrorLabel(s, this.snatch1ActualLift)))
 		        .withValidator(ValidationUtils.checkUsingException(v -> setAutomaticProgressions(getEditedAthlete())))
 		        .withValidationStatusHandler(status -> setActualLiftClass(status))
@@ -847,7 +896,8 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 		this.binder.forField(this.snatch2ActualLift)
 		        .withValidator(
 		                ValidationUtils.checkUsingException(
-		                        v -> isIgnoreErrors() || getEditedAthlete().validateSnatch2ActualLift(v),
+		                        v -> isIgnoreErrors() || (getEditedAthlete().validateSnatch2ActualLift(v)
+		                                && getEditedAthlete().validateClearedLift(1, v)),
 		                        (s) -> doSetErrorLabel(s, this.snatch2ActualLift)))
 		        .withValidator(ValidationUtils.checkUsingException(v -> setAutomaticProgressions(getEditedAthlete())))
 		        .withValidationStatusHandler(status -> setActualLiftClass(status))
@@ -897,7 +947,8 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 		this.binder.forField(this.snatch3ActualLift)
 		        .withValidator(
 		                ValidationUtils.checkUsingException(
-		                        v -> isIgnoreErrors() || getEditedAthlete().validateSnatch3ActualLift(v),
+		                        v -> isIgnoreErrors() || (getEditedAthlete().validateSnatch3ActualLift(v)
+		                                && getEditedAthlete().validateClearedLift(2, v)),
 		                        (s) -> doSetErrorLabel(s, this.snatch3ActualLift)))
 		        .withValidationStatusHandler(status -> setActualLiftClass(status))
 		        .bind(Athlete::getSnatch3ActualLift, Athlete::setSnatch3ActualLift);
@@ -941,7 +992,8 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 		this.binder.forField(this.cj1ActualLift)
 		        .withValidator(
 		                ValidationUtils.checkUsingException(
-		                        v -> isIgnoreErrors() || getEditedAthlete().validateCleanJerk1ActualLift(v),
+		                        v -> isIgnoreErrors() || (getEditedAthlete().validateCleanJerk1ActualLift(v)
+		                                && getEditedAthlete().validateClearedLift(3, v)),
 		                        (s) -> doSetErrorLabel(s, this.cj1ActualLift)))
 		        .withValidator(ValidationUtils.checkUsingException(v -> setAutomaticProgressions(getEditedAthlete())))
 		        .withValidationStatusHandler(status -> setActualLiftClass(status))
@@ -992,7 +1044,8 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 		this.binder.forField(this.cj2ActualLift)
 		        .withValidator(
 		                ValidationUtils.checkUsingException(
-		                        v -> isIgnoreErrors() || getEditedAthlete().validateCleanJerk2ActualLift(v),
+		                        v -> isIgnoreErrors() || (getEditedAthlete().validateCleanJerk2ActualLift(v)
+		                                && getEditedAthlete().validateClearedLift(4, v)),
 		                        (s) -> doSetErrorLabel(s, this.cj2ActualLift)))
 		        .withValidator(ValidationUtils.checkUsingException(v -> setAutomaticProgressions(getEditedAthlete())))
 		        .withValidationStatusHandler(status -> setActualLiftClass(status))
@@ -1046,7 +1099,8 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 		this.binder.forField(this.cj3ActualLift)
 		        .withValidator(
 		                ValidationUtils.checkUsingException(
-		                        v -> isIgnoreErrors() || getEditedAthlete().validateCleanJerk3ActualLift(v),
+		                        v -> isIgnoreErrors() || (getEditedAthlete().validateCleanJerk3ActualLift(v)
+		                                && getEditedAthlete().validateClearedLift(5, v)),
 		                        (s) -> doSetErrorLabel(s, this.cj3ActualLift)))
 		        .withValidationStatusHandler(status -> setActualLiftClass(status))
 		        .bind(Athlete::getCleanJerk3ActualLift, Athlete::setCleanJerk3ActualLift);
@@ -1066,7 +1120,9 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 			if (getEditedAthlete().hasStartingTotalDebt()) {
 				doSetErrorLabel("binder-level", (StringBuilder) null);
 				showStartingTotalDebt(missingKg);
-				setStartingWeightConfirmationControls();
+				if (!this.errorLabel.getClassNames().contains("errorMessage")) {
+					setStartingWeightConfirmationControls();
+				}
 				return ValidationResult.ok();
 			}
 			clearStartingTotalDebt();
@@ -1077,14 +1133,12 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 			if (vr.isError()) {
 				if (this.acceptingStartingWeightViolation) {
 					this.startingWeightConfirmationRequired = false;
-					this.startingWeightRecheckPending = false;
 					return ValidationResult.ok();
 				}
 				showStartingWeightDeclarationViolation();
 				doSetStartingWeightError(vr.getErrorMessage());
 			} else {
 				this.startingWeightConfirmationRequired = false;
-				this.startingWeightRecheckPending = false;
 				doSetErrorLabel("binder-level", (StringBuilder) null);
 			}
 			return vr;
@@ -1121,32 +1175,42 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 	}
 
 	private void showStartingWeightDeclarationViolation() {
-		this.snatch1Declaration.getClassNames().set("startingTotalDebtField", true);
+		if (getEditedAthlete().getSnatch1ActualLift().isBlank()) {
+			this.snatch1Declaration.getClassNames().set("startingTotalDebtField", true);
+		}
 		this.cj1Declaration.getClassNames().set("startingTotalDebtField", true);
 	}
 
 	private void showStartingTotalDebt(int missingKg) {
 		clearStartingTotalDebt();
-		if (!getEditedAthlete().getCleanJerk1ActualLift().isBlank()) {
+		Athlete athlete = getEditedAthlete();
+		if (!athlete.getCleanJerk1ActualLift().isBlank()) {
 			return;
 		}
-		this.errorLabel.setVisible(false);
-		boolean snatchDone = getEditedAthlete().getSnatchAttemptsDone() >= 3;
-		if (snatchDone) {
-			int requiredCleanJerk = getEditedAthlete().getRequiredCleanJerkForStartingTotal();
-			this.startingTotalDebtLabel.setText(Translator.translate(
-			        "RuleViolation.StartingWeightDebtCleanJerk", missingKg, requiredCleanJerk));
+		boolean errorPending = this.errorLabel.getClassNames().contains("errorMessage");
+		this.errorLabel.setVisible(errorPending);
+		this.startingTotalInfoLabel.setVisible(false);
+		boolean snatch1Done = !athlete.getSnatch1ActualLift().isBlank();
+		boolean snatchDone = athlete.getSnatchAttemptsDone() >= 3;
+		String rule = Translator.translate(athlete.getStartingTotalRuleKey());
+		String message;
+		if (snatch1Done) {
+			int requiredCleanJerk = athlete.getRequiredCleanJerkForStartingTotal();
+			message = Translator.translate(
+			        "RuleViolation.StartingWeightDebtCleanJerk", rule, missingKg, requiredCleanJerk);
 		} else {
-			this.startingTotalDebtLabel.setText(Translator.translate("RuleViolation.StartingWeightDebt", missingKg));
+			message = Translator.translate("RuleViolation.StartingWeightDebt", rule, missingKg);
 		}
-		this.startingTotalDebtLabel.setVisible(true);
-		if (!snatchDone) {
-			firstAvailableChange(getEditedAthlete().getSnatch1Change1(), this.snatch1Change1,
-			        getEditedAthlete().getSnatch1Change2(), this.snatch1Change2)
+		this.startingTotalDebtLabel.getElement().setProperty("innerHTML",
+		        HtmlSanitizer.sanitizeFormattedHtml(message));
+		this.startingTotalDebtLabel.setVisible(!errorPending);
+		if (!snatch1Done) {
+			firstAvailableChange(athlete.getSnatch1Change1(), this.snatch1Change1,
+			        athlete.getSnatch1Change2(), this.snatch1Change2)
 			        .getClassNames().set("startingTotalDebtField", true);
 		}
-		TextField cleanJerkChange = firstAvailableChange(getEditedAthlete().getCleanJerk1Change1(), this.cj1Change1,
-		        getEditedAthlete().getCleanJerk1Change2(), this.cj1Change2);
+		TextField cleanJerkChange = firstAvailableChange(athlete.getCleanJerk1Change1(), this.cj1Change1,
+		        athlete.getCleanJerk1Change2(), this.cj1Change2);
 		cleanJerkChange.getClassNames().set("startingTotalDebtField", true);
 		cleanJerkChange.getClassNames().set("startingTotalDebtUrgent", snatchDone);
 	}
@@ -1206,6 +1270,8 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 	        TextField lift) {
 		getFieldErrors(field, status);
 		if (!status.isError()) {
+			field.getElement().getClassList().set("error", false);
+			field.setInvalid(false);
 			if (field.getValue() != null) {
 				// logger.debug("field {} = {}", field.getId().get(), field.getValue());
 				if (field.getValue().contentEquals("0")) {
@@ -1266,6 +1332,7 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 			this.errorLabel.getElement().setProperty("innerHTML",
 			        "\u26A0 " + HtmlSanitizer.sanitizeFormattedHtml(message));
 			this.errorLabel.getClassNames().set("errorMessage", true);
+			this.startingTotalDebtLabel.setVisible(false);
 			// Show Accept Change button, hide normal Update button
 			if (this.operationButton != null && this.acceptChangeButton != null) {
 				this.operationButton.setVisible(false);
@@ -1281,6 +1348,10 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 			}
 		} else {
 			logger.debug("{} setting EMPTY", simpleName);
+			if (hasAnyInvalidField()) {
+				// a field-level error is still pending; keep its message and the Accept/Reject buttons
+				return;
+			}
 			this.errorLabel.setVisible(!this.startingTotalDebtLabel.isVisible());
 			this.errorLabel.getElement().setProperty("innerHTML", "&nbsp;");
 			this.errorLabel.getClassNames().clear();
@@ -1298,6 +1369,7 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 				this.cancelButton.getElement().removeAttribute("theme");
 			}
 		}
+		updateStartingTotalRuleInfo();
 		// Ensure focus markers reflect the presence of errors (no yellow when error)
 		setFocus(getEditedAthlete(), sb != null && sb.length() > 0);
 	}
@@ -1309,6 +1381,7 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 			this.errorLabel.setVisible(true);
 			this.errorLabel.getElement().setProperty("innerHTML", HtmlSanitizer.sanitizeFormattedHtml(message));
 			this.errorLabel.getClassNames().set("errorMessage", true);
+			this.startingTotalDebtLabel.setVisible(false);
 			field.getElement().getClassList().set("error", true);
 			field.setInvalid(true);
 			// Show Accept Change button, hide normal Update button
@@ -1326,11 +1399,14 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 			}
 		} else {
 			logger.debug("{} setting EMPTY");
+			field.getElement().getClassList().set("error", false);
+			field.setInvalid(false);
+			if (hasAnyInvalidField()) {
+				return;
+			}
 			this.errorLabel.setVisible(!this.startingTotalDebtLabel.isVisible());
 			this.errorLabel.getElement().setProperty("innerHTML", "&nbsp;");
 			this.errorLabel.getClassNames().clear();
-			field.getElement().getClassList().set("error", false);
-			field.setInvalid(false);
 			// Show normal Update button, hide Accept Change button
 			if (this.operationButton != null && this.acceptChangeButton != null) {
 				this.operationButton.setVisible(true);
@@ -1345,9 +1421,22 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 				this.cancelButton.getElement().removeAttribute("theme");
 			}
 		}
+		updateStartingTotalRuleInfo();
 		resetReadOnlyFields();
 		// Ensure focus markers reflect the presence of errors (no yellow when error)
 		setFocus(getEditedAthlete(), message != null && !message.isBlank());
+	}
+
+	private boolean hasAnyInvalidField() {
+		for (int i = 0; i < this.textfields.length; i++) {
+			for (int j = 0; j < this.textfields[i].length; j++) {
+				TextField tf = this.textfields[i][j];
+				if (tf != null && (tf.isInvalid() || tf.getElement().getClassList().contains("error"))) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private void doSetStartingWeightError(String message) {
@@ -1355,13 +1444,14 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 		this.errorLabel.getElement().setProperty("innerHTML",
 		        "\u26A0 " + HtmlSanitizer.sanitizeFormattedHtml(message));
 		this.errorLabel.getClassNames().set("errorMessage", true);
+		this.startingTotalDebtLabel.setVisible(false);
+		this.startingTotalInfoLabel.setVisible(false);
 		setStartingWeightConfirmationControls();
 		setFocus(getEditedAthlete(), true);
 	}
 
 	private void setStartingWeightConfirmationControls() {
 		this.startingWeightConfirmationRequired = true;
-		this.startingWeightRecheckPending = true;
 		if (this.operationButton != null && this.acceptChangeButton != null) {
 			this.operationButton.setVisible(true);
 			setOperationButtonWarningStyle(true);
@@ -1599,6 +1689,7 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 			field.focus();
 			field.setAutofocus(true);
 		} else {
+			field.setInvalid(false);
 			setLiftResultClass(field);
 		}
 	}
@@ -1663,9 +1754,8 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 			}
 		}
 
-		boolean startingWeightDeclarationViolation = this.snatch1Declaration.getClassNames()
-		        .contains("startingTotalDebtField")
-		        && this.cj1Declaration.getClassNames().contains("startingTotalDebtField");
+		boolean startingWeightDeclarationViolation = this.cj1Declaration.getClassNames()
+		        .contains("startingTotalDebtField");
 
 		if ((hasErrors && !startingWeightDeclarationViolation) || anyFieldHasError) {
 			if (firstErrorField != null) {

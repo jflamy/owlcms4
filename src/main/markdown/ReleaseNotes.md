@@ -11,6 +11,9 @@
 
 **New in Release 69.1**
 
+- 69.0.0-beta10: Added indication on athlete card of how much the athlete can go down and still meet the 20kg rule.
+  - cleaned up error messages for consistency.
+
 - 69.1.0-beta09: Athletes can store additional custom JSON data.
   - Editable in a collapsed "Additional JSON Data" section on the registration form's Additional Information tab, with JSON object validation.
   - Preserved across JSON database exports/imports, SBDE and registration spreadsheets, and available to report templates (e.g., `${a.extra.state}`).

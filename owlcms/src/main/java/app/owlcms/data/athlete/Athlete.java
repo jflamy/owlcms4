@@ -6125,6 +6125,83 @@ public class Athlete {
 	 * @param curLift
 	 * @param newVal
 	 */
+	/**
+	 * Clearing a lift result puts the requested weight for that attempt back in the lifting order. Check it against
+	 * the reconstructed lifting order: another athlete may already have lifted more.
+	 *
+	 * @param curLift  0-based attempt number (0..5)
+	 * @param newValue the new value of the actual lift field
+	 * @return true if the change is allowed
+	 * @throws RuleViolationException if the requested weight is now out of order
+	 */
+	public boolean validateClearedLift(int curLift, String newValue) throws RuleViolationException {
+		String previous = getActualLiftField(curLift);
+		if (newValue != null && !newValue.isBlank()) {
+			return true;
+		}
+		if (previous == null || previous.isBlank() || getFop() == null) {
+			return true;
+		}
+		if (curLift != getAttemptsDone() - 1) {
+			// only the latest lift result goes back to the lifting order
+			return true;
+		}
+		int requested = getRequestedWeightForAttempt(curLift + 1);
+		if (requested <= 0) {
+			return true;
+		}
+		setActualLiftField(curLift, "");
+		try {
+			boolean genderOrder = Competition.getCurrent().isEffectiveGenderOrder();
+			LiftOrderReconstruction pastOrder = new LiftOrderReconstruction(getFop(),
+					genderOrder ? this.getGender() : null);
+			boolean snatch = curLift < 3;
+			LiftOrderInfo reference = pastOrder.getPastOrder().descendingSet().stream()
+					.filter(i -> !isSameAthleteAs(i.getAthlete()))
+					.filter(i -> (i.getAttemptNo() <= 3) == snatch)
+					.findFirst().orElse(null);
+			if (reference == null) {
+				return true;
+			}
+			int referenceWeight = reference.getWeight();
+			if (requested < referenceWeight) {
+				throw new RuleViolationException.WeightBelowAlreadyLifted(this, requested,
+						reference.getAthlete(), referenceWeight, reference.getAttemptNo());
+			} else if (requested == referenceWeight) {
+				checkSameWeightAsReference(reference, requested, referenceWeight, reference.getAttemptNo(),
+						curLift + 1);
+			}
+		} finally {
+			setActualLiftField(curLift, previous);
+		}
+		return true;
+	}
+
+	private String getActualLiftField(int curLift) {
+		return switch (curLift) {
+			case 0 -> this.snatch1ActualLift;
+			case 1 -> this.snatch2ActualLift;
+			case 2 -> this.snatch3ActualLift;
+			case 3 -> this.cleanJerk1ActualLift;
+			case 4 -> this.cleanJerk2ActualLift;
+			case 5 -> this.cleanJerk3ActualLift;
+			default -> null;
+		};
+	}
+
+	private void setActualLiftField(int curLift, String value) {
+		switch (curLift) {
+			case 0 -> this.snatch1ActualLift = value;
+			case 1 -> this.snatch2ActualLift = value;
+			case 2 -> this.snatch3ActualLift = value;
+			case 3 -> this.cleanJerk1ActualLift = value;
+			case 4 -> this.cleanJerk2ActualLift = value;
+			case 5 -> this.cleanJerk3ActualLift = value;
+			default -> {
+			}
+		}
+	}
+
 	private void checkChangeVsLiftOrder(int curLift, int newVal) {
 		long start = System.currentTimeMillis();
 		Level prevLoggerLevel = getLogger().getLevel();
@@ -6692,6 +6769,11 @@ public class Athlete {
 	@JsonIgnore
 	public boolean isStartingTotal80PercentRule() {
 		return isStartingTotal80PercentRule(this.getCategory());
+	}
+
+	@JsonIgnore
+	public String getStartingTotalRuleKey() {
+		return isStartingTotal80PercentRule() ? "Card.80percent" : "Card.20kg_20percent";
 	}
 
 	private static boolean isStartingTotal80PercentRule(Category cat) {

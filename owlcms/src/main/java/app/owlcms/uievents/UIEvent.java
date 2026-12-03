@@ -7,6 +7,7 @@
 package app.owlcms.uievents;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -1433,7 +1434,14 @@ public class UIEvent {
 			if (getFopEventString() != null && !getFopEventString().isEmpty()) {
 				div.setText(FOPError.translateMessage(getNotificationString(), getFopEventString()) + close);
 			} else {
-				div.getElement().setProperty("innerHTML", Translator.translate(getNotificationString(), (Object[]) getInfos()) + close);
+				Object[] args = getInfos();
+				if ("RuleViolation.StartingWeightCurrent".equals(getNotificationString())
+				        && args != null && args.length >= 1) {
+					args = Arrays.copyOf(args, args.length);
+					args[0] = Translator.translate(String.valueOf(args[0]));
+				}
+				div.getElement().setProperty("innerHTML",
+				        Translator.translate(getNotificationString(), args) + close);
 			}
 			div.getStyle().set("font-size", "large");
 			n.add(div);
