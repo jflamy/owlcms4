@@ -1272,9 +1272,10 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 		Tab informationTab = new Tab(Translator.translate("Athlete.InformationTab"));
 		Tabs tabs = new Tabs(informationTab);
 		Div panels = new Div();
-		// Both panels contribute their natural size; switching tabs must not resize or stretch the Card.
-		panels.getStyle().set("display", "grid").set("grid-template-columns", "max-content")
-		        .set("margin-top", "var(--lumo-space-m)").set("overflow", "auto");
+		// Overlay both panels without allowing either one's intrinsic width to resize the dialog.
+		panels.getStyle().set("display", "grid").set("grid-template-columns", "minmax(0, 1fr)")
+		        .set("margin-top", "var(--lumo-space-m)");
+		panels.setWidthFull();
 		FlexLayout mainLayout = new FlexLayout(tabs, panels);
 		this.saveTask = new FormSaveTask(mainLayout);
 		Component information;
@@ -1289,7 +1290,7 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 		}
 		linkRestrictedPanel(informationTab, information);
 		if (layout.cardTab()) {
-			// Zero intrinsic width, then stretched: the Card alone sets the column width, so the panel never widens the dialog.
+			// Keep the inactive information panel from contributing an intrinsic width.
 			information.getStyle().set("width", "0").set("min-width", "100%");
 		} else {
 			information.getStyle().set("width", "auto").set("min-width", "40em");
@@ -1299,7 +1300,9 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 		if (layout.cardTab()) {
 			Tab cardTab = new Tab(Translator.translate("Card"));
 			Div cardContent = new Div();
-			cardContent.setWidth("max-content");
+			cardContent.setWidthFull();
+			cardContent.setMaxWidth("100%");
+			cardContent.getStyle().set("overflow-x", "auto");
 			linkRestrictedPanel(cardTab, cardContent);
 			panels.add(cardContent);
 			tabs.add(cardTab);
@@ -1322,7 +1325,7 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 			card.get().setCardTabSelected(this.cardSelected);
 		}
 		mainLayout.setFlexDirection(FlexDirection.COLUMN);
-		mainLayout.setWidth("max-content");
+		mainLayout.setWidth("60rem");
 		mainLayout.setMaxWidth("95vw");
 		return mainLayout;
 	}
