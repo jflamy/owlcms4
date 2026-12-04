@@ -96,7 +96,7 @@
   --TotalTextColor: white;
   --TotalBackgroundColor: blue;
 
-  --SpacerBackgroundColor: var(--blockBackgroundColor);
+  --SpacerBackgroundColor: transparent;
   --EmptyTextColor: #4d4d4d;
   --EmptyBackgroundColor: #4d4d4d;
 
@@ -117,7 +117,7 @@
   --RecordValueText: var(--pageTextColor);
   --RecordValueBackground: var(--RecordBoxBackground);
 
-  --RecordNameBackground: var(--blockBackgroundColor);
+  --RecordNameBackground: transparent;
   --RecordNameText: var(--RecordBoxBackground);
 
   --RecordLiftTypeBackground: var(--EmptyBackgroundColor);
@@ -182,7 +182,7 @@
   --TotalTextColor: white;
   --TotalBackgroundColor: blue;
 
-  --SpacerBackgroundColor: var(--blockBackgroundColor);
+  --SpacerBackgroundColor: transparent;
   --EmptyTextColor: #cccccc;
   --EmptyBackgroundColor: #cccccc;
 
@@ -201,7 +201,7 @@
   --RecordValueText: var(--pageTextColor);
   --RecordValueBackground: var(--RecordBoxBackground);
 
-  --RecordNameBackground: var(--blockBackgroundColor);
+  --RecordNameBackground: transparent;
   --RecordNameText: var(--TextColor);
 
   --RecordLiftTypeBackground: var(--RecordBoxBackground);

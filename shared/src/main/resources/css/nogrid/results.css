@@ -889,7 +889,7 @@ div.ellipsis {
 
 /* records structure */
 .recordRow {
-    grid-template-columns: repeat(var(--nbRecords), max-content) 1fr;
+    grid-template-columns: max-content repeat(var(--nbRecords), max-content) 1fr;
     grid-column-gap: 1em;
     display: grid;
     grid-auto-flow: column;
@@ -953,7 +953,7 @@ div.ellipsis {
 /* records light theme */
 :host .light .recordBox,
 :host .light .recordBoxPersonal {
-    outline: var(--RecordBoxBorderWidth);
+    outline-width: var(--RecordBoxBorderWidth);
     outline-color: var(--RecordBoxBorder);
     outline-style: solid;
     color: var(--RecordBoxText);
@@ -1002,12 +1002,15 @@ div.ellipsis {
     outline-width: var(--RecordCellBorderWidth);
     outline-color: var(--RecordBoxBorder);
     outline-style: solid;
+    background-color: var(--RecordLiftTypeBackground);
+    color: var(--RecordLiftTypeText);
 }
 :host .dark div.recordLiftType {
     outline-width: var(--RecordCellBorderWidth);
     outline-color: var(--RecordBoxBorder);
     outline-style: solid;
     background-color: var(--RecordLiftTypeBackground);
+    color: var(--RecordLiftTypeText);
 }
 
 :host .light span.recordLiftType {
@@ -1142,6 +1145,7 @@ div.ellipsis {
 
 .recordNotification.none {
     z-index: -10;
+    outline: none;
 }
 
 
