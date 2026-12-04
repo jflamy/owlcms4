@@ -340,7 +340,7 @@ class CurrentAttempt extends LitElement {
 
   brandingStyles() {
   const style =  ((this.board.mode === "CURRENT_ATHLETE" && this.board.decisionVisible) ? "display: none"
-       : "position: absolute; bottom: 0.5em; right: 2em; align-items: center; font-weight: thin; font-size: 1.5em; line-height: 1.5em");
+       : "position: absolute; bottom: 0.5em; right: 2em; display: flex; align-items: center; font-weight: 100; font-size: max(10px, 1.8vh); line-height: 1.25em");
     return style;
   }
 
