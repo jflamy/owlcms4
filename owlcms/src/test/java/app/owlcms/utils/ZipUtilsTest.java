@@ -53,6 +53,15 @@ public class ZipUtilsTest {
 	}
 
 	@Test
+	public void missingDirectoryCanBeDeletedBeforeUploadExtraction() throws IOException {
+		Path missing = this.temporary.getRoot().toPath().resolve("missing");
+		ZipUtils.deleteDirectoryRecursively(missing);
+		assertFalse(Files.exists(missing));
+		ZipUtils.extractZip(new ByteArrayInputStream(zipOf("agegroups/custom.xlsx")), missing);
+		assertTrue(Files.exists(missing.resolve("agegroups/custom.xlsx")));
+	}
+
+	@Test
 	public void entryClimbingOutOfTheTargetIsRefused() throws IOException {
 		Path target = this.temporary.newFolder("parent", "target").toPath();
 		byte[] zip = zipOf("local/../../escaped.txt");

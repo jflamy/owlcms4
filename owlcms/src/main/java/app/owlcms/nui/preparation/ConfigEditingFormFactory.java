@@ -460,6 +460,7 @@ public class ConfigEditingFormFactory
 			try {
 				ZipUtils.deleteDirectoryRecursively(curDir);
 				ZipUtils.extractZip(new ByteArrayInputStream(bytes), curDir);
+				ResourceWalker.checkForLocalOverrideDirectory();
 			} catch (IOException e1) {
 				LoggerUtils.logError(this.logger, e1);
 			}

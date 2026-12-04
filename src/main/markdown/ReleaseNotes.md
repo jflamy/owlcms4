@@ -11,6 +11,10 @@
 
 **New in Release 69.1**
 
+
+- 69.1.0-beta11: Fix: In System Settings, uploading a local customization ZIP now works even when the `local` directory does not exist yet (for example, on a fresh installation).
+  - The ZIP replaces the entire `local` directory: files that are not in the ZIP are removed. The new files are used without restarting.
+
 - 69.0.0-beta10: Added indication on athlete card of how much the athlete can go down and still meet the 20kg rule.
   - cleaned up error messages for consistency.
 
