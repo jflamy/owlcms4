@@ -11,6 +11,10 @@
 
 **New in Release 69.1**
 
+- 69.1.0-beta12: Significant optimization of the calculation of the competition results when large numbers of age groups are present.
+
+- 69.1.0-beta12: Fixed styling and cancellation behaviour of the athlete card when
+athlete edited from registration screens.
 
 - 69.1.0-beta11: Fix: In System Settings, uploading a local customization ZIP now works even when the `local` directory does not exist yet (for example, on a fresh installation).
   - The ZIP replaces the entire `local` directory: files that are not in the ZIP are removed. The new files are used without restarting.
