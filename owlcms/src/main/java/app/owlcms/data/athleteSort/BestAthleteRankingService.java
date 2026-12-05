@@ -3,7 +3,9 @@ package app.owlcms.data.athleteSort;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -85,10 +87,19 @@ public final class BestAthleteRankingService {
 	}
 
 	public static void recomputeAll(EntityManager em) {
+		List<Object[]> rows = em.createQuery(
+		        "select distinct ag.championshipName, a.gender from Participation p"
+		                + " join p.athlete a join p.category c join c.ageGroup ag"
+		                + " where a.gender is not null",
+		        Object[].class).getResultList();
 		Set<Scope> scopes = new HashSet<>();
-		for (Athlete athlete : em.createQuery("select distinct a from Athlete a join fetch a.participations",
-		        Athlete.class).getResultList()) {
-			scopes.addAll(scopes(athlete));
+		for (Object[] row : rows) {
+			String championshipName = (String) row[0];
+			Gender gender = (Gender) row[1];
+			Championship championship = Championship.of(championshipName);
+			if (!championship.isCompetitionTemplate()) {
+				scopes.add(new Scope(championship.getName(), gender));
+			}
 		}
 		recompute(em, scopes);
 	}
@@ -105,22 +116,29 @@ public final class BestAthleteRankingService {
 				        .setParameter("name", scope.championship()).setLockMode(LockModeType.PESSIMISTIC_WRITE)
 				        .getSingleResult();
 				List<Participation> participations = em.createQuery(
-				        "select p from Participation p join fetch p.athlete a join fetch p.category c"
+				        "select p from Participation p join fetch p.athlete a left join fetch a.group g join fetch p.category c"
 				                + " join fetch c.ageGroup ag where ag.championshipName = :name and a.gender = :gender",
 				        Participation.class)
 				        .setParameter("name", scope.championship()).setParameter("gender", scope.gender())
 				        .getResultList();
 				List<PAthlete> candidates = new ArrayList<>();
+				Map<Participation, Integer> targetRanks = new IdentityHashMap<>(participations.size() * 2);
 				for (Participation participation : participations) {
+					targetRanks.put(participation, 0);
 					Athlete athlete = participation.getAthlete();
-					participation.setBestAthleteRank(0);
 					if (athlete.getGroup() != null && athlete.getBodyWeight() != null && athlete.getBodyWeight() > 0.1) {
 						candidates.add(new PAthlete(participation));
 					}
 				}
 				AthleteSorter.assignBestAthleteRanks(candidates, championship.getEffectiveBestAthleteScoringSystem());
 				for (PAthlete candidate : candidates) {
-					candidate._getOriginalParticipation().setBestAthleteRank(candidate.getBestAthleteRank());
+					targetRanks.put(candidate._getOriginalParticipation(), candidate.getBestAthleteRank());
+				}
+				for (Participation participation : participations) {
+					int newRank = targetRanks.getOrDefault(participation, 0);
+					if (participation.getBestAthleteRank() != newRank) {
+						participation.setBestAthleteRank(newRank);
+					}
 				}
 			}
 		} finally {

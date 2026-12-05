@@ -154,6 +154,11 @@ public class AgeGroupRepository {
 
 	public static List<Participation> allParticipationsForAgeGroupAgeDivision(String ageGroupPrefix,
 	        Championship championship) {
+		return allParticipationsForAgeGroupAgeDivision(ageGroupPrefix, championship, false);
+	}
+
+	public static List<Participation> allParticipationsForAgeGroupAgeDivision(String ageGroupPrefix,
+	        Championship championship, boolean weighedInOnly) {
 		List<Participation> participations = JPAService.runInTransaction(em -> {
 
 			List<String> whereList = new ArrayList<>();
@@ -162,6 +167,9 @@ public class AgeGroupRepository {
 			}
 			if (championship != null) {
 				whereList.add("lower(ag.championshipName) = lower(:championshipName)");
+			}
+			if (weighedInOnly) {
+				whereList.add("a.bodyWeight is not null and a.bodyWeight > 0.1");
 			}
 			String whereClause = "";
 			if (whereList.size() > 0) {
@@ -263,7 +271,7 @@ public class AgeGroupRepository {
 
 	public static List<Athlete> allWeighedInPAthletesForAgeGroupAgeDivision(String ageGroupPrefix,
 	        Championship ageDivision) {
-		List<Participation> participations = allParticipationsForAgeGroupAgeDivision(ageGroupPrefix, ageDivision);
+		List<Participation> participations = allParticipationsForAgeGroupAgeDivision(ageGroupPrefix, ageDivision, true);
 		List<Athlete> collect = participations.stream().map(p -> new PAthlete(p))
 		        .filter(a -> a.getBodyWeight() != null && a.getBodyWeight() > 0.1).collect(Collectors.toList());
 		return collect;

@@ -48,11 +48,13 @@ import com.vaadin.flow.router.Route;
 import app.owlcms.apputils.queryparameters.ResultsParametersReader;
 import app.owlcms.components.JXLSDownloader;
 import app.owlcms.data.agegroup.AgeGroup;
+import app.owlcms.data.agegroup.AgeGroupRepository;
 import app.owlcms.data.agegroup.Championship;
 import app.owlcms.data.athlete.Athlete;
 import app.owlcms.data.athlete.AthleteRepository;
 import app.owlcms.data.athlete.Gender;
 import app.owlcms.data.athlete.RegistrationTabPolicy.CardEntry;
+import app.owlcms.data.athleteSort.AthleteSorter;
 import app.owlcms.data.athleteSort.Ranking;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.category.Participation;
@@ -252,23 +254,24 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 	@Override
 	public Collection<Athlete> findAll() {
 		long t0 = System.currentTimeMillis();
-		Competition competition = Competition.getCurrent();
-		HashMap<String, Object> beans = competition.computeReportingInfo(this.ageGroupPrefix, this.championship);
+		List<Athlete> weighedIn = AgeGroupRepository
+		        .allWeighedInPAthletesForAgeGroupAgeDivision(this.ageGroupPrefix, this.championship)
+		        .stream()
+		        .filter(a -> a.getGroup() != null)
+		        .collect(Collectors.toList());
 		long t1 = System.currentTimeMillis();
-
-		String key = "mwTot";
-		@SuppressWarnings("unchecked")
-		List<Athlete> ranked = (List<Athlete>) beans.get(key);
+		List<Athlete> ranked = AthleteSorter.resultsOrderCopy(weighedIn, Ranking.TOTAL);
+		long t2 = System.currentTimeMillis();
 
 		boolean allCategories = Boolean.TRUE.equals(this.includeUnfinishedCategories.getValue());
 		// unfinished categories need to be computed using all relevant athletes, including not weighed-in yet
 		UnfinishedCategories unfinishedCategories = allCategories ? null : AthleteRepository.allUnfinishedCategories();
-		long t2 = System.currentTimeMillis();
+		long t3 = System.currentTimeMillis();
 		logger.debug("unfinished categories {} {}", unfinishedCategories, LoggerUtils.whereFrom());
 
 		if (ranked == null || ranked.isEmpty()) {
-			logger.info("PackageContent.findAll empty computeReportingInfo={}ms unfinished={}ms total={}ms",
-			        t1 - t0, t2 - t1, t2 - t0);
+			logger.info("PackageContent.findAll empty fetch={}ms sort={}ms unfinished={}ms total={}ms",
+			        t1 - t0, t2 - t1, t3 - t2, t3 - t0);
 			return new ArrayList<>();
 		}
 
@@ -290,9 +293,9 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 		;
 		List<Athlete> found = stream.collect(Collectors.toList());
 		updateURLLocations();
-		long t3 = System.currentTimeMillis();
-		logger.info("PackageContent.findAll count={} computeReportingInfo={}ms unfinished={}ms filter={}ms total={}ms",
-		        found.size(), t1 - t0, t2 - t1, t3 - t2, t3 - t0);
+		long t4 = System.currentTimeMillis();
+		logger.info("PackageContent.findAll count={} fetch={}ms sort={}ms unfinished={}ms filter={}ms total={}ms",
+		        found.size(), t1 - t0, t2 - t1, t3 - t2, t4 - t3, t4 - t0);
 		return found;
 	}
 
