@@ -1300,10 +1300,11 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 		if (layout.cardTab()) {
 			Tab cardTab = new Tab(Translator.translate("Card"));
 			Div cardContent = new Div();
-			cardContent.setWidthFull();
+			cardContent.setWidth("max-content");
 			cardContent.setMaxWidth("100%");
 			cardContent.getStyle().set("overflow-x", "auto");
 			linkRestrictedPanel(cardTab, cardContent);
+			cardContent.getStyle().set("justify-self", "center");
 			panels.add(cardContent);
 			tabs.add(cardTab);
 			this.cardSelected = layout.initialTab() == RegistrationTabPolicy.Tab.CARD;
@@ -1388,13 +1389,14 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 	/**
 	 * The lifting card as a tab. It is an independent editor with its own buttons, saved through its own conflict
 	 * check: while it is shown, the buttons of the registration form are disabled, and "Update" never saves it. It is
-	 * retained across tab switches. Cancel reloads only this editor, not the registration draft.
+	 * retained across tab switches. Cancel closes the dialog, prompting if the other tab has unsaved changes.
 	 */
 	private void addCardTab(TabSheet ts, Component footer, RegistrationTabPolicy.Layout layout, Long athleteId,
 	        boolean readOnly) {
 		Div cardContent = new Div();
 		cardContent.setWidth("max-content");
 		cardContent.setMaxWidth("100%");
+		cardContent.getStyle().set("margin", "0 auto");
 		cardContent.getStyle().set("overflow-y", "auto");
 		AtomicReference<AthleteCardFormFactory> card = new AtomicReference<>();
 		Runnable load = () -> {
@@ -1491,7 +1493,7 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 			AthleteCardFormFactory cardFactory = new AthleteCardFormFactory(this.editor, page, Athlete.class, origin)
 			        .setSharedEditor(this.saveTask, saved, discard, closedByLifting, allowInProgress);
 			container.add(cardFactory.buildNewForm(CrudOperation.UPDATE, stored, readOnly,
-			        e -> discard.run(), e -> {}, null));
+			        e -> closeImplicitly(page), e -> {}, null));
 			return cardFactory;
 		} catch (RuntimeException e) {
 			NotificationUtils.unexpectedError(logger, e, null, athleteId);
