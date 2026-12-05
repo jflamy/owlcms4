@@ -1,8 +1,6 @@
 // Raspberry Pi/Linux ARM64 workspace. Copy this file to owlcms.code-workspace (ignored by git).
-// Download jbrsdk-25.0.5.1-linux-aarch64-b635.102.tar.gz from:
-// https://github.com/JetBrains/JetBrainsRuntime/releases/tag/jbr-release-25.0.5.1b635.102
-// Extract under /opt/java. JAVA_HOME is:
-//   /opt/java/jbrsdk-25.0.5.1-linux-aarch64-b635.102
+// This workspace uses the installed ARM64 JBR at /usr/lib/jvm/jbr-25.0.1.
+// Update both paths below if JBR is installed elsewhere.
 // Download hotswap-agent-2.0.5.jar from https://github.com/HotswapProjects/HotswapAgent/releases/tag/RELEASE-2.0.5
 // and copy it as <JAVA_HOME>/lib/hotswap/hotswap-agent.jar.
 // Copy .vscode/.env.example to .vscode/.env, edit it as needed, and open owlcms.code-workspace.
@@ -25,14 +23,15 @@
     "java.configuration.runtimes": [
       {
         "name": "JavaSE-25",
-        "path": "/opt/java/jbrsdk-25.0.5.1-linux-aarch64-b635.102",
+        "path": "/usr/lib/jvm/jbr-25.0.1",
         "default": true
       }
     ],
     "java.debug.settings.vmArgs": "${config:owlcms.vmArgs}",
     "terminal.integrated.env.linux": {
-      "JAVA_HOME": "/opt/java/jbrsdk-25.0.5.1-linux-aarch64-b635.102"
-    }
+      "JAVA_HOME": "/usr/lib/jvm/jbr-25.0.1"
+    },
+    "java.configuration.updateBuildConfiguration": "interactive"
   },
   "extensions": {
     "recommendations": [
