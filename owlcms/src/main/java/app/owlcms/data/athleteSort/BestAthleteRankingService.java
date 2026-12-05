@@ -2,15 +2,21 @@ package app.owlcms.data.athleteSort;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import javax.persistence.EntityManager;
 import javax.persistence.LockModeType;
+import javax.persistence.NoResultException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import app.owlcms.data.agegroup.Championship;
 import app.owlcms.data.athlete.Athlete;
@@ -25,6 +31,8 @@ import app.owlcms.spreadsheet.PAthlete;
  * Writes official championship ranks. Report builders only rank private PAthletes.
  */
 public final class BestAthleteRankingService {
+	private static final Logger logger = LoggerFactory.getLogger(BestAthleteRankingService.class);
+
 	public record Scope(String championship, Gender gender) {}
 
 	public record Inputs(Set<Scope> scopes, List<Long> categories, List<String> lifts, Double bodyWeight,
@@ -105,22 +113,63 @@ public final class BestAthleteRankingService {
 	}
 
 	public static void recompute(EntityManager em, Set<Scope> scopes) {
+		if (scopes == null || scopes.isEmpty()) {
+			return;
+		}
+		long t0 = System.currentTimeMillis();
+		List<Scope> sortedScopes = scopes.stream()
+		        .sorted(Comparator.comparing(Scope::championship).thenComparing(Scope::gender))
+		        .toList();
+		List<String> championshipNames = sortedScopes.stream()
+		        .map(Scope::championship)
+		        .distinct()
+		        .toList();
+		Set<Gender> genders = sortedScopes.stream()
+		        .map(Scope::gender)
+		        .collect(Collectors.toSet());
+
+		// Lock and load all needed championships in deterministic name order in a single query.
+		List<Championship> lockedChampionships = em.createQuery(
+		        "select c from Championship c where c.name in :names order by c.name", Championship.class)
+		        .setParameter("names", championshipNames)
+		        .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+		        .getResultList();
+		Map<String, Championship> championshipsByName = new HashMap<>(lockedChampionships.size() * 2);
+		for (Championship championship : lockedChampionships) {
+			championshipsByName.put(championship.getName(), championship);
+		}
+		for (String name : championshipNames) {
+			if (!championshipsByName.containsKey(name)) {
+				throw new NoResultException("No Championship found for name: " + name);
+			}
+		}
+
+		// Load all participations for the requested championships and genders in a single query.
+		List<Participation> allParticipations = em.createQuery(
+		        "select p from Participation p join fetch p.athlete a left join fetch a.group g join fetch p.category c"
+		                + " join fetch c.ageGroup ag where ag.championshipName in :names and a.gender in :genders",
+		        Participation.class)
+		        .setParameter("names", championshipNames)
+		        .setParameter("genders", genders)
+		        .getResultList();
+		Map<Scope, List<Participation>> participationsByScope = new HashMap<>(sortedScopes.size() * 2);
+		for (Participation participation : allParticipations) {
+			Scope key = new Scope(participation.getCategory().getAgeGroup().getChampionshipName(),
+			        participation.getAthlete().getGender());
+			if (scopes.contains(key)) {
+				participationsByScope.computeIfAbsent(key, k -> new ArrayList<>()).add(participation);
+			}
+		}
+		long t1 = System.currentTimeMillis();
+
 		// Presentation flags belong to reporting, not the stored live ranking.
 		boolean hideInterim = JXLSWorkbookStreamSource.isNoInterimScoresInResults();
 		JXLSWorkbookStreamSource.setNoInterimScoresInResults(false);
+		int updatedCount = 0;
 		try {
-			for (Scope scope : scopes.stream().sorted(Comparator.comparing(Scope::championship)
-			        .thenComparing(Scope::gender)).toList()) {
-				Championship championship = em.createQuery(
-				        "select c from Championship c where c.name = :name", Championship.class)
-				        .setParameter("name", scope.championship()).setLockMode(LockModeType.PESSIMISTIC_WRITE)
-				        .getSingleResult();
-				List<Participation> participations = em.createQuery(
-				        "select p from Participation p join fetch p.athlete a left join fetch a.group g join fetch p.category c"
-				                + " join fetch c.ageGroup ag where ag.championshipName = :name and a.gender = :gender",
-				        Participation.class)
-				        .setParameter("name", scope.championship()).setParameter("gender", scope.gender())
-				        .getResultList();
+			for (Scope scope : sortedScopes) {
+				Championship championship = championshipsByName.get(scope.championship());
+				List<Participation> participations = participationsByScope.getOrDefault(scope, List.of());
 				List<PAthlete> candidates = new ArrayList<>();
 				Map<Participation, Integer> targetRanks = new IdentityHashMap<>(participations.size() * 2);
 				for (Participation participation : participations) {
@@ -138,11 +187,17 @@ public final class BestAthleteRankingService {
 					int newRank = targetRanks.getOrDefault(participation, 0);
 					if (participation.getBestAthleteRank() != newRank) {
 						participation.setBestAthleteRank(newRank);
+						updatedCount++;
 					}
 				}
 			}
 		} finally {
 			JXLSWorkbookStreamSource.setNoInterimScoresInResults(hideInterim);
+		}
+		long t2 = System.currentTimeMillis();
+		if (sortedScopes.size() > 2) {
+			logger.info("BestAthleteRankingService.recompute scopes={} participations={} updated={} query={}ms sort={}ms total={}ms",
+			        sortedScopes.size(), allParticipations.size(), updatedCount, t1 - t0, t2 - t1, t2 - t0);
 		}
 	}
 }
