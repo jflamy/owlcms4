@@ -57,7 +57,9 @@ public class AthleteRepository {
 
 	public static UnfinishedCategories allUnfinishedCategories() {
 		UnfinishedCategories result = new UnfinishedCategories();
-		List<Athlete> ranked = findAll();
+		List<Athlete> ranked = JPAService.runInTransaction(em -> em.createQuery(
+		        "select distinct a from Athlete a join fetch a.group g left join fetch a.participations p left join fetch p.category c left join fetch c.ageGroup",
+		        Athlete.class).getResultList());
 		if (ranked == null || ranked.isEmpty()) {
 			setAllUnfinishedCategories(result);
 			return result;
@@ -283,6 +285,12 @@ public class AthleteRepository {
 
 	public static List<Athlete> findAll() {
 		return JPAService.runInTransaction(em -> doFindAll(em));
+	}
+
+	public static List<Athlete> findWeighedInWithParticipations() {
+		return JPAService.runInTransaction(em -> em.createQuery(
+		        "select distinct a from Athlete a left join fetch a.group g left join fetch a.participations p left join fetch p.category c left join fetch c.ageGroup where a.bodyWeight > 0.1",
+		        Athlete.class).getResultList());
 	}
 
 	/**

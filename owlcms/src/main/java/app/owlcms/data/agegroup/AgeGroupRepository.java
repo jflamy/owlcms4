@@ -169,7 +169,7 @@ public class AgeGroupRepository {
 			}
 
 			TypedQuery<Participation> q = em.createQuery(
-			        "select distinct p from Participation p join p.category c join c.ageGroup ag "
+			        "select distinct p from Participation p join fetch p.athlete a left join fetch a.group g join fetch p.category c join fetch c.ageGroup ag "
 			                + whereClause,
 			        Participation.class);
 			if (ageGroupPrefix != null && !ageGroupPrefix.isBlank()) {
@@ -200,7 +200,7 @@ public class AgeGroupRepository {
 			List<Participation> parts = JPAService.runInTransaction((em) -> {
 				String categoriesFromAgegroup = "(select distinct c2 from Athlete b join b.group g join b.participations p join p.category c2 join c2.ageGroup ag where ag.code = :ageGroupCode and c2.id = c.id)";
 				TypedQuery<Participation> q = em.createQuery(
-				        "select distinct p from Participation p join p.athlete a join p.category c where exists "
+				        "select distinct p from Participation p join fetch p.athlete a left join fetch a.group g join fetch p.category c join fetch c.ageGroup ag where exists "
 				                + categoriesFromAgegroup,
 				        Participation.class);
 				q.setParameter("ageGroupCode", agPrefix);
@@ -222,7 +222,7 @@ public class AgeGroupRepository {
 		List<Participation> parts = JPAService.runInTransaction((em) -> {
 			String categoriesFromAgegroup = "(select distinct c2 from Athlete b join b.group g join b.participations p join p.category c2 join c2.ageGroup ag where ag.code = :ageGroupCode and c2.id = c.id)";
 			TypedQuery<Participation> q = em.createQuery(
-			        "select distinct p from Participation p join p.athlete a join p.category c where a.gender = :gender and exists "
+			        "select distinct p from Participation p join fetch p.athlete a left join fetch a.group g join fetch p.category c join fetch c.ageGroup ag where a.gender = :gender and exists "
 			                + categoriesFromAgegroup,
 			        Participation.class);
 			q.setParameter("ageGroupCode", agPrefix);

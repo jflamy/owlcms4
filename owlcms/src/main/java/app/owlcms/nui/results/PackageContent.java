@@ -251,8 +251,10 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 	 */
 	@Override
 	public Collection<Athlete> findAll() {
+		long t0 = System.currentTimeMillis();
 		Competition competition = Competition.getCurrent();
 		HashMap<String, Object> beans = competition.computeReportingInfo(this.ageGroupPrefix, this.championship);
+		long t1 = System.currentTimeMillis();
 
 		String key = "mwTot";
 		@SuppressWarnings("unchecked")
@@ -260,10 +262,13 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 
 		boolean allCategories = Boolean.TRUE.equals(this.includeUnfinishedCategories.getValue());
 		// unfinished categories need to be computed using all relevant athletes, including not weighed-in yet
-		UnfinishedCategories unfinishedCategories = AthleteRepository.allUnfinishedCategories();
-		logger.info("unfinished categories {} {}", unfinishedCategories, LoggerUtils.whereFrom());
+		UnfinishedCategories unfinishedCategories = allCategories ? null : AthleteRepository.allUnfinishedCategories();
+		long t2 = System.currentTimeMillis();
+		logger.debug("unfinished categories {} {}", unfinishedCategories, LoggerUtils.whereFrom());
 
 		if (ranked == null || ranked.isEmpty()) {
+			logger.info("PackageContent.findAll empty computeReportingInfo={}ms unfinished={}ms total={}ms",
+			        t1 - t0, t2 - t1, t2 - t0);
 			return new ArrayList<>();
 		}
 
@@ -284,8 +289,10 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 		// r.getParticipations().get(0)))
 		;
 		List<Athlete> found = stream.collect(Collectors.toList());
-		logger.debug("{} PackageContent findAll", found.size());
 		updateURLLocations();
+		long t3 = System.currentTimeMillis();
+		logger.info("PackageContent.findAll count={} computeReportingInfo={}ms unfinished={}ms filter={}ms total={}ms",
+		        found.size(), t1 - t0, t2 - t1, t3 - t2, t3 - t0);
 		return found;
 	}
 
@@ -558,8 +565,13 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 		this.reset = new Button(Translator.translate("RecomputeRanks"), new Icon(VaadinIcon.REFRESH),
 		        (e) -> {
 			        // resetRanks();
+			        long t0 = System.currentTimeMillis();
 			        Competition.recomputeAllAthleteRanks();
+			        long t1 = System.currentTimeMillis();
 			        refresh();
+			        long t2 = System.currentTimeMillis();
+			        logger.info("RecomputeRanks button recompute={}ms refresh={}ms total={}ms",
+			                t1 - t0, t2 - t1, t2 - t0);
 		        });
 
 		this.reset.getElement().setAttribute("title", Translator.translate("RecomputeRanks"));

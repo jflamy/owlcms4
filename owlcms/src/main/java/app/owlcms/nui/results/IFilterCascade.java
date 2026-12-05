@@ -299,29 +299,31 @@ public interface IFilterCascade {
 	}
 
 	public default void updateCategoryFilter(Championship ageDivision2, String ageGroupPrefix2) {
+		long t0 = System.currentTimeMillis();
+		String prefix = this.getAgeGroupPrefix();
+		if (prefix == null || prefix.isBlank()) {
+			this.getCategoryFilter().setItems(new ArrayList<>());
+			logger.info("updateCategoryFilter skipped (no ageGroupPrefix) time={}ms", System.currentTimeMillis() - t0);
+			return;
+		}
 		List<Category> categories = CategoryRepository.findByGenderDivisionAgeBW(this.getGenderFilter().getValue(),
 		        getChampionship(), null, null);
-		if (getAgeGroupPrefix() != null && !getAgeGroupPrefix().isBlank()) {
-			categories = categories.stream().filter((c) -> c.getAgeGroup().getCode().equals(getAgeGroupPrefix()))
-			        .collect(Collectors.toList());
-		}
+		categories = categories.stream().filter((c) -> c.getAgeGroup().getCode().equals(prefix))
+		        .collect(Collectors.toList());
 
-		if (this.getAgeGroupPrefix() == null || this.getAgeGroupPrefix().isBlank()) {
-			this.getCategoryFilter().setItems(new ArrayList<>());
+		Category prevValue = this.getCategoryValue();
+		this.getCategoryFilter().setItems(categories);
+		fitOverlay(this.getCategoryFilter(), categories, 8);
+		// contains is not reliable for Categories, check codes
+		if (categories != null && prevValue != null) {
+			Optional<Category> cat = categories.stream()
+			        .filter(c -> c.getComputedCode().contentEquals(prevValue.getComputedCode())).findFirst();
+			Category value = cat.isPresent() ? cat.get() : null;
+			this.getCategoryFilter().setValue(value);
 		} else {
-			Category prevValue = this.getCategoryValue();
-			this.getCategoryFilter().setItems(categories);
-			fitOverlay(this.getCategoryFilter(), categories, 8);
-			// contains is not reliable for Categories, check codes
-			if (categories != null && prevValue != null) {
-				Optional<Category> cat = categories.stream()
-				        .filter(c -> c.getComputedCode().contentEquals(prevValue.getComputedCode())).findFirst();
-				Category value = cat.isPresent() ? cat.get() : null;
-				this.getCategoryFilter().setValue(value);
-			} else {
-				this.getCategoryFilter().setValue(null);
-			}
-
+			this.getCategoryFilter().setValue(null);
 		}
+		logger.info("updateCategoryFilter prefix={} count={} time={}ms", prefix, categories.size(),
+		        System.currentTimeMillis() - t0);
 	}
 }

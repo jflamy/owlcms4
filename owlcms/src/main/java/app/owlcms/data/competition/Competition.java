@@ -17,8 +17,10 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -2475,7 +2477,7 @@ public class Competition {
 					// logger.trace("championship={} ageGroupPrefix={}", ad, ageGroupPrefix);
 					if (ad != null && (ageGroupPrefix == null || ageGroupPrefix.isBlank())) {
 						// iterate over all age groups present in championship ad
-						teamRankingsForAgeDivision(ad);
+						teamRankingsForAgeDivision(ad, athletes);
 					} else {
 						teamRankings(athletes, ageGroupPrefix, ad);
 					}
@@ -2545,6 +2547,14 @@ public class Competition {
 	 * @param ageGroupPrefix
 	 */
 	private void doTeamRankings(List<Athlete> athletes, String suffix, boolean singleAgeGroup, Championship championship) {
+		Set<Long> championshipCategoryIds = (championship != null && championship.isMixed())
+		        ? getChampionshipCategoryIds(championship)
+		        : Collections.emptySet();
+		doTeamRankings(athletes, suffix, singleAgeGroup, championship, championshipCategoryIds);
+	}
+
+	private void doTeamRankings(List<Athlete> athletes, String suffix, boolean singleAgeGroup, Championship championship,
+	        Set<Long> championshipCategoryIds) {
 		// team-oriented rankings. These rankings put all the athletes from the same
 		// team together, sorted according to their points, so the top n can be kept if
 		// needed.
@@ -2562,7 +2572,6 @@ public class Competition {
 
 		boolean explicitMixed = championship != null && championship.isMixed();
 		List<Athlete> mixedAthletes;
-		Set<Long> championshipCategoryIds = getChampionshipCategoryIds(championship);
 		if (explicitMixed) {
 			mixedAthletes = athletes.stream()
 			        .filter(a -> isExplicitMixedTeamMember(a, championshipCategoryIds))
@@ -2850,18 +2859,25 @@ public class Competition {
 	 * @param athletes
 	 * @param ageGroupPrefix
 	 */
-	private void teamRankingsForAgeDivision(Championship ad) {
+	private void teamRankingsForAgeDivision(Championship ad, List<Athlete> divisionAthletes) {
 		if (ad == null) {
 			return;
 		}
-		List<String> agePrefixes = AgeGroupRepository.findActiveAndUsedAgeGroupNames(ad);
-
 		String adName = ad.getName();
 		adName = adName != null ? adName : "";
 		boolean explicitMixed = ad.isMixed();
-		for (String curAGPrefix : agePrefixes) {
-			List<Athlete> athletes = AgeGroupRepository.allPAthletesForAgeGroup(curAGPrefix);
-			doTeamRankings(athletes, adName, false, ad);
+		Set<Long> championshipCategoryIds = explicitMixed ? getChampionshipCategoryIds(ad) : Collections.emptySet();
+
+		Map<String, List<Athlete>> byAgeGroup = new LinkedHashMap<>();
+		for (Athlete a : divisionAthletes) {
+			Category c = a.getCategory();
+			AgeGroup ag = c != null ? c.getAgeGroup() : null;
+			if (ag != null && ag.isActive() && ag.getCode() != null) {
+				byAgeGroup.computeIfAbsent(ag.getCode(), k -> new ArrayList<>()).add(a);
+			}
+		}
+		for (List<Athlete> athletes : byAgeGroup.values()) {
+			doTeamRankings(athletes, adName, false, ad, championshipCategoryIds);
 		}
 
 		List<Athlete> sortedAthletes;
@@ -3003,9 +3019,15 @@ public class Competition {
 	}
 
 	public static void recomputeAllAthleteRanks() {
-		List<Athlete> athletes = AthleteRepository.findAllByGroupAndWeighIn(null, true);
+		long t0 = System.currentTimeMillis();
+		List<Athlete> athletes = AthleteRepository.findWeighedInWithParticipations();
+		long t1 = System.currentTimeMillis();
 		getCurrent().computeMedalsByCategory(athletes);
+		long t2 = System.currentTimeMillis();
 		BestAthleteRankingService.recomputeAll();
+		long t3 = System.currentTimeMillis();
+		logger.info("{}recomputeAllAthleteRanks nbAthletes={} fetch={}ms medals={}ms bestAthlete={}ms total={}ms",
+		        FieldOfPlay.getLoggingName(null), athletes.size(), t1 - t0, t2 - t1, t3 - t2, t3 - t0);
 	}
 
 
