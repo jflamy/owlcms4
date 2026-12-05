@@ -10,10 +10,11 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.TreeMap;
 import java.util.function.Predicate;
 
 import org.apache.commons.lang3.ObjectUtils;
@@ -29,8 +30,8 @@ import app.owlcms.utils.NaturalOrderComparator;
  * Sections are ordered as:
  * <ol>
  * <li>Unstarted and unfinished sessions on the current platform, in starting order.</li>
- * <li>Unstarted and unfinished sessions on other platforms, grouped by platform (natural platform order, unassigned
- * last), each in starting order.</li>
+ * <li>Unstarted and unfinished sessions on other platforms, grouped by platform (defined platform order, falling back
+ * to natural platform order, unassigned last), each in starting order.</li>
  * <li>Finished sessions, all together in starting order.</li>
  * </ol>
  */
@@ -38,30 +39,39 @@ public final class SessionSelectionOrder {
 
 	private static final NaturalOrderComparator<String> NATURAL_ORDER = new NaturalOrderComparator<>();
 
-	public static final Comparator<Group> STARTING_ORDER_COMPARATOR = (g1, g2) -> {
-		if (g1 == g2) {
-			return 0;
-		}
-		if (g1 == null) {
-			return 1;
-		}
-		if (g2 == null) {
-			return -1;
-		}
-		int compare = ObjectUtils.compare(startingTime(g1), startingTime(g2), true);
-		if (compare != 0) {
-			return compare;
-		}
-		compare = ObjectUtils.compare(g1.getWeighInTime(), g2.getWeighInTime(), true);
-		if (compare != 0) {
-			return compare;
-		}
-		compare = comparePlatformNames(platformName(g1), platformName(g2));
-		if (compare != 0) {
-			return compare;
-		}
-		return g1.compareTo(g2);
-	};
+	public static final Comparator<Group> STARTING_ORDER_COMPARATOR = startingOrderComparator(null);
+
+	public static Comparator<Group> startingOrderComparator(String currentPlatformName) {
+		return (g1, g2) -> {
+			if (g1 == g2) {
+				return 0;
+			}
+			if (g1 == null) {
+				return 1;
+			}
+			if (g2 == null) {
+				return -1;
+			}
+			int compare = ObjectUtils.compare(startingTime(g1), startingTime(g2), true);
+			if (compare != 0) {
+				return compare;
+			}
+			compare = ObjectUtils.compare(g1.getWeighInTime(), g2.getWeighInTime(), true);
+			if (compare != 0) {
+				return compare;
+			}
+			int rank1 = unfinishedPlatformRank(g1, currentPlatformName);
+			int rank2 = unfinishedPlatformRank(g2, currentPlatformName);
+			if (rank1 != rank2) {
+				return Integer.compare(rank1, rank2);
+			}
+			compare = comparePlatforms(g1.getPlatform(), g2.getPlatform());
+			if (compare != 0) {
+				return compare;
+			}
+			return g1.compareTo(g2);
+		};
+	}
 
 	private SessionSelectionOrder() {
 	}
@@ -76,7 +86,8 @@ public final class SessionSelectionOrder {
 		}
 		Predicate<Group> finishedCheck = isFinished != null ? isFinished : g -> false;
 		List<Group> currentPlatform = new ArrayList<>();
-		Map<String, List<Group>> otherPlatforms = new TreeMap<>(NATURAL_ORDER);
+		Map<String, List<Group>> otherPlatforms = new LinkedHashMap<>();
+		Map<String, Platform> platformsByName = new HashMap<>();
 		List<Group> unassigned = new ArrayList<>();
 		List<Group> finished = new ArrayList<>();
 
@@ -94,17 +105,22 @@ public final class SessionSelectionOrder {
 					unassigned.add(group);
 				} else {
 					otherPlatforms.computeIfAbsent(pName, k -> new ArrayList<>()).add(group);
+					platformsByName.merge(pName, group.getPlatform(),
+					        (existing, candidate) -> existing.getDisplayOrder() != null ? existing : candidate);
 				}
 			}
 		}
 
+		List<String> orderedOtherPlatforms = new ArrayList<>(otherPlatforms.keySet());
+		orderedOtherPlatforms.sort((p1, p2) -> comparePlatforms(platformsByName.get(p1), platformsByName.get(p2)));
+
 		List<List<Group>> sections = new ArrayList<>();
-		addSortedSection(sections, currentPlatform);
-		for (List<Group> platformGroups : otherPlatforms.values()) {
-			addSortedSection(sections, platformGroups);
+		addSortedSection(sections, currentPlatform, STARTING_ORDER_COMPARATOR);
+		for (String platformKey : orderedOtherPlatforms) {
+			addSortedSection(sections, otherPlatforms.get(platformKey), STARTING_ORDER_COMPARATOR);
 		}
-		addSortedSection(sections, unassigned);
-		addSortedSection(sections, finished);
+		addSortedSection(sections, unassigned, STARTING_ORDER_COMPARATOR);
+		addSortedSection(sections, finished, startingOrderComparator(currentPlatformName));
 		return List.copyOf(sections);
 	}
 
@@ -123,7 +139,7 @@ public final class SessionSelectionOrder {
 				return Integer.compare(rank1, rank2);
 			}
 			if (rank1 == 1) {
-				int platCompare = comparePlatformNames(platformName(g1), platformName(g2));
+				int platCompare = comparePlatforms(g1.getPlatform(), g2.getPlatform());
 				if (platCompare != 0) {
 					return platCompare;
 				}
@@ -190,18 +206,21 @@ public final class SessionSelectionOrder {
 		if (group == null) {
 			return null;
 		}
-		Platform platform = group.getPlatform();
+		return platformName(group.getPlatform());
+	}
+
+	private static String platformName(Platform platform) {
 		if (platform == null || platform.getName() == null || platform.getName().isBlank()) {
 			return null;
 		}
 		return platform.getName().trim();
 	}
 
-	private static void addSortedSection(List<List<Group>> sections, List<Group> items) {
+	private static void addSortedSection(List<List<Group>> sections, List<Group> items, Comparator<Group> comparator) {
 		if (items.isEmpty()) {
 			return;
 		}
-		items.sort(STARTING_ORDER_COMPARATOR);
+		items.sort(comparator);
 		sections.add(List.copyOf(items));
 	}
 
@@ -217,16 +236,22 @@ public final class SessionSelectionOrder {
 		return competitionTime != null ? competitionTime : group.getWeighInTime();
 	}
 
-	private static int comparePlatformNames(String p1, String p2) {
-		if (Objects.equals(p1, p2)) {
+	private static int comparePlatforms(Platform p1, Platform p2) {
+		String name1 = platformName(p1);
+		String name2 = platformName(p2);
+		if (Objects.equals(name1, name2)) {
 			return 0;
 		}
-		if (p1 == null) {
+		if (name1 == null) {
 			return 1;
 		}
-		if (p2 == null) {
+		if (name2 == null) {
 			return -1;
 		}
-		return NATURAL_ORDER.compare(p1, p2);
+		int orderCompare = ObjectUtils.compare(p1.getDisplayOrder(), p2.getDisplayOrder(), true);
+		if (orderCompare != 0) {
+			return orderCompare;
+		}
+		return NATURAL_ORDER.compare(name1, name2);
 	}
 }
