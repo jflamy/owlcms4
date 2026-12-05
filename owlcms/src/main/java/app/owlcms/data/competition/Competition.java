@@ -663,6 +663,11 @@ public class Competition {
 	}
 
 	public TreeMap<String, List<Athlete>> computeMedalsByCategory(FieldOfPlay fop, List<Athlete> rankedAthletes) {
+		return computeMedalsByCategory(fop, rankedAthletes, true);
+	}
+
+	private TreeMap<String, List<Athlete>> computeMedalsByCategory(FieldOfPlay fop, List<Athlete> rankedAthletes,
+	        boolean save) {
 		// logger.debug("computeMedalsByCategory athletes {}\n{}", rankedAthletes.size(), LoggerUtils.stackTrace());
 		var before = System.currentTimeMillis();
 
@@ -797,7 +802,9 @@ public class Competition {
 		}
 		logger.info("{}computeMedalsByCategory nbAthletes={} categories={} time={}ms", FieldOfPlay.getLoggingName(fop),
 		        rankedAthletes.size(), pAthletesByCategory.size(), System.currentTimeMillis() - before);
-		saveAthletes(fop, rankedAthletes);
+		if (save) {
+			saveAthletes(fop, rankedAthletes);
+		}
 		return medalsByCategory;
 	}
 
@@ -3094,14 +3101,26 @@ public class Competition {
 
 	public static void recomputeAllAthleteRanks() {
 		long t0 = System.currentTimeMillis();
-		List<Athlete> athletes = AthleteRepository.findWeighedInWithParticipations();
-		long t1 = System.currentTimeMillis();
-		getCurrent().computeMedalsByCategory(athletes);
+		long[] timings = new long[3]; // [0]=nbAthletes, [1]=fetchMs, [2]=flushMs
+		JPAService.runInTransaction(em -> {
+			long f0 = System.currentTimeMillis();
+			List<Athlete> athletes = AthleteRepository.findWeighedInWithParticipations(em);
+			long f1 = System.currentTimeMillis();
+			getCurrent().computeMedalsByCategory(null, athletes, false);
+			long f2 = System.currentTimeMillis();
+			em.flush();
+			long f3 = System.currentTimeMillis();
+			timings[0] = athletes.size();
+			timings[1] = f1 - f0;
+			timings[2] = f3 - f2;
+			return null;
+		});
 		long t2 = System.currentTimeMillis();
 		BestAthleteRankingService.recomputeAll();
 		long t3 = System.currentTimeMillis();
-		logger.info("{}recomputeAllAthleteRanks nbAthletes={} fetch={}ms medals={}ms bestAthlete={}ms total={}ms",
-		        FieldOfPlay.getLoggingName(null), athletes.size(), t1 - t0, t2 - t1, t3 - t2, t3 - t0);
+		logger.info("{}recomputeAllAthleteRanks nbAthletes={} fetch={}ms medals={}ms (flush={}ms) bestAthlete={}ms total={}ms",
+		        FieldOfPlay.getLoggingName(null), timings[0], timings[1], (t2 - t0) - timings[1], timings[2],
+		        t3 - t2, t3 - t0);
 	}
 
 

@@ -177,36 +177,38 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 	 * Called after readParams() has populated the field values.
 	 */
 	private void applyUrlFiltersToUI() {
-		Championship urlAD = getChampionship();
-		String urlAG = getAgeGroupPrefix();
-		Category urlCat = getCategory();
-		Gender urlGender = getGender();
+		runWithSuppressedRefresh(() -> {
+			Championship urlAD = getChampionship();
+			String urlAG = getAgeGroupPrefix();
+			Category urlCat = getCategory();
+			Gender urlGender = getGender();
 
-		// Apply championship filter
-		if (urlAD != null && getChampionshipFilter() != null) {
-			List<Championship> items = getChampionshipItems();
-			if (items != null && items.contains(urlAD)) {
-				getChampionshipFilter().setValue(urlAD);
+			// Apply championship filter
+			if (urlAD != null && getChampionshipFilter() != null) {
+				List<Championship> items = getChampionshipItems();
+				if (items != null && items.contains(urlAD)) {
+					getChampionshipFilter().setValue(urlAD);
+				}
 			}
-		}
-		
-		// Apply age group prefix filter
-		if (urlAG != null && getAgeGroupFilter() != null) {
-			List<String> prefixes = getChampionshipAgeGroupPrefixes();
-			if (prefixes != null && prefixes.contains(urlAG)) {
-				getAgeGroupFilter().setValue(urlAG);
+
+			// Apply age group prefix filter
+			if (urlAG != null && getAgeGroupFilter() != null) {
+				List<String> prefixes = getChampionshipAgeGroupPrefixes();
+				if (prefixes != null && prefixes.contains(urlAG)) {
+					getAgeGroupFilter().setValue(urlAG);
+				}
 			}
-		}
-		
-		// Apply category filter
-		if (urlCat != null && getCategoryFilter() != null) {
-			getCategoryFilter().setValue(urlCat);
-		}
-		
-		// Apply gender filter
-		if (urlGender != null && getGenderFilter() != null) {
-			getGenderFilter().setValue(urlGender);
-		}
+
+			// Apply category filter
+			if (urlCat != null && getCategoryFilter() != null) {
+				getCategoryFilter().setValue(urlCat);
+			}
+
+			// Apply gender filter
+			if (urlGender != null && getGenderFilter() != null) {
+				getGenderFilter().setValue(urlGender);
+			}
+		});
 	}
 
 	/**
@@ -592,7 +594,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 		getCrudLayout(crud).addFilterComponent(this.includeRecords);
 		defineSelectionListeners();
 
-		this.includeUnfinishedCategories.addValueChangeListener(e -> crud.refreshGrid());
+		this.includeUnfinishedCategories.addValueChangeListener(e -> refreshGridIfNotSuppressed());
 
 		Checkbox winnersOnlyCheckbox = new Checkbox(Translator.translate("Results.WinnersOnly"));
 
@@ -629,12 +631,12 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 		}
 		
 		Button clearFilters = new Button((String) null, VaadinIcon.CLOSE.create());
-		clearFilters.addClickListener(event -> {
+		clearFilters.addClickListener(event -> runWithSuppressedRefresh(() -> {
 			clearFilters();
 			this.includeUnfinishedCategories.setValue(false);
 			this.includeRecords.setValue(false);
 			winnersOnlyCheckbox.setValue(false);
-		});
+		}));
 		
 		getCrudLayout(crud).addFilterComponent(clearFilters);
 
@@ -805,8 +807,8 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 		// Replace just the grid component, preserving all filters and layout
 		this.getCrudGrid().replaceGrid(newGrid);
 		
-		// Refresh data
-		this.getCrudGrid().refreshGrid();
+		// Refresh data (coalesced when called inside a filter cascade update)
+		refreshGridIfNotSuppressed();
 	}
 
 	@SuppressWarnings("unused")

@@ -57,26 +57,60 @@ public class AthleteRepository {
 
 	public static UnfinishedCategories allUnfinishedCategories() {
 		UnfinishedCategories result = new UnfinishedCategories();
-		List<Athlete> ranked = JPAService.runInTransaction(em -> em.createQuery(
-		        "select distinct a from Athlete a join fetch a.group g left join fetch a.participations p left join fetch p.category c left join fetch c.ageGroup",
-		        Athlete.class).getResultList());
-		if (ranked == null || ranked.isEmpty()) {
-			setAllUnfinishedCategories(result);
-			return result;
-		}
-		for (Athlete a : ranked) {
-			boolean ineligible = !a.isEligibleForIndividualRanking();
-			boolean done = a.isDone();
-			if (!done && !ineligible) {
-				for (Participation p : a.getParticipations()) {
-					Category category = p.getCategory();
-					result.add(category);
+		JPAService.runInTransaction(em -> {
+			List<Object[]> rows = em.createQuery(
+			        "select distinct c.id, a.cleanJerk3ActualLift "
+			                + "from Participation p "
+			                + "join p.athlete a "
+			                + "join a.group g "
+			                + "join p.category c "
+			                + "where (a.individualEligibilityStatus = :eligible "
+			                + "or (a.individualEligibilityStatus is null and a.eligibleForIndividualRanking = true)) "
+			                + "and (a.startNumber is null or a.startNumber <> :notLiftingStartNumber "
+			                + "or (a.bodyWeight is not null and a.bodyWeight >= 0.01)) "
+			                + "and (g.done = false or (a.bodyWeight is not null and a.bodyWeight >= 0.1))",
+			        Object[].class)
+			        .setParameter("eligible", EligibleForIndividualRankingStatus.ELIGIBLE)
+			        .setParameter("notLiftingStartNumber", Athlete.NOT_LIFTING_START_NUMBER)
+			        .getResultList();
+			Set<Long> unfinishedCategoryIds = new HashSet<>();
+			for (Object[] row : rows) {
+				if (isUnfinishedLiftValue((String) row[1])) {
+					unfinishedCategoryIds.add((Long) row[0]);
 				}
 			}
-		}
+			if (!unfinishedCategoryIds.isEmpty()) {
+				List<Long> idList = new LinkedList<>(unfinishedCategoryIds);
+				int chunkSize = 500;
+				for (int i = 0; i < idList.size(); i += chunkSize) {
+					List<Long> chunk = idList.subList(i, Math.min(i + chunkSize, idList.size()));
+					List<Category> categories = em.createQuery(
+					        "select c from Category c left join fetch c.ageGroup where c.id in :ids",
+					        Category.class)
+					        .setParameter("ids", chunk)
+					        .getResultList();
+					for (Category category : categories) {
+						result.add(category);
+					}
+				}
+			}
+			return null;
+		});
 		logger.debug("unfinishedCategories2 {}", result);
 		setAllUnfinishedCategories(result);
 		return result;
+	}
+
+	private static boolean isUnfinishedLiftValue(String value) {
+		if (value == null || value.isBlank()) {
+			return true;
+		}
+		try {
+			Integer.parseInt(value);
+			return false;
+		} catch (NumberFormatException e) {
+			return true;
+		}
 	}
 
 	public static void assignCategoryRanks() {
@@ -287,10 +321,14 @@ public class AthleteRepository {
 		return JPAService.runInTransaction(em -> doFindAll(em));
 	}
 
-	public static List<Athlete> findWeighedInWithParticipations() {
-		return JPAService.runInTransaction(em -> em.createQuery(
+	public static List<Athlete> findWeighedInWithParticipations(EntityManager em) {
+		return em.createQuery(
 		        "select distinct a from Athlete a left join fetch a.group g left join fetch a.participations p left join fetch p.category c left join fetch c.ageGroup where a.bodyWeight > 0.1",
-		        Athlete.class).getResultList());
+		        Athlete.class).getResultList();
+	}
+
+	public static List<Athlete> findWeighedInWithParticipations() {
+		return JPAService.runInTransaction(AthleteRepository::findWeighedInWithParticipations);
 	}
 
 	/**
