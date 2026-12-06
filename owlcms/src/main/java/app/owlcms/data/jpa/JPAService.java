@@ -315,8 +315,9 @@ public class JPAService {
 				.add(TechnicalOfficial.class.getName())
 				.add(TechnicalOfficialsTimetable.class.getName())
 				.add(Coach.class.getName())
-				.add(RememberedLogin.class.getName())
+		        .add(RememberedLogin.class.getName())
 		        .add(UserAccount.class.getName())
+		        .add(LocalDateAttributeConverter.class.getName())
 		        .build();
 		return vals;
 	}

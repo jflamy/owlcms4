@@ -366,7 +366,9 @@ public class Competition {
 	private String toCredentialsTemplateFileName;
 	private String coachCredentialsTemplateFileName;
 	private String competitionCity;
+	@Column(name = "isoCompetitionDate", length = 10)
 	private LocalDate competitionDate = null;
+	@Column(name = "isoCompetitionEndDate", length = 10)
 	private LocalDate competitionEndDate = null;
 	private String competitionName;
 	private String competitionOrganizer;

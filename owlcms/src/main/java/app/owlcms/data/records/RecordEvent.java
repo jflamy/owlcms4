@@ -146,6 +146,7 @@ public class RecordEvent implements Comparable<RecordEvent> {
 	public int ageGrpLower;
 	public int ageGrpUpper;
 	public String athleteName;
+	@Column(name = "isoBirthDate", length = 10)
 	public LocalDate birthDate;
 	public Integer birthYear;
 	public int bwCatLower;
@@ -154,6 +155,7 @@ public class RecordEvent implements Comparable<RecordEvent> {
 	public String eventLocation;
 	public Gender gender;
 	public String nation;
+	@Column(name = "isoRecordDate", length = 10)
 	public LocalDate recordDate;
 	public String recordFederation;
 	public Ranking recordLift;

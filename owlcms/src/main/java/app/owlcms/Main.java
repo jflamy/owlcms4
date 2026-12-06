@@ -58,6 +58,7 @@ import app.owlcms.data.jpa.BenchmarkData;
 import app.owlcms.data.jpa.BirthDateTextMigration;
 import app.owlcms.data.jpa.DemoData;
 import app.owlcms.data.jpa.JPAService;
+import app.owlcms.data.jpa.LocalDateTextMigration;
 import app.owlcms.data.jpa.ProdData;
 import app.owlcms.data.jpa.UtcNormalizationMigration;
 import app.owlcms.data.platform.PlatformRepository;
@@ -304,6 +305,11 @@ public class Main {
     private static void completeConfig() {
         // check for database override of resource files
         Config.initConfig();
+        // Migrate legacy SQL DATE columns to ISO-8601 text before loading Competition or RecordEvent entities
+        JPAService.runInTransaction(em -> {
+            LocalDateTextMigration.migrate(em);
+            return null;
+        });
         RememberedLoginRepository.deleteExpired(Instant.now());
         Config.protectForwardingKeysAtStartup();
         ResourceMonitor.start();
