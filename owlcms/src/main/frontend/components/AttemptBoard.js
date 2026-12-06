@@ -1,7 +1,7 @@
 import { html, LitElement, css } from "lit";
 import { styleMap } from 'lit/directives/style-map.js';
 import { classMap } from 'lit/directives/class-map.js';
-import { stylesheetHref } from "./stylesheetHref.js";
+import { localCssHref, stylesheetHref } from "./stylesheetHref.js";
 
 /*******************************************************************************
  * Copyright (c) 2009-2023 Jean-François Lamy
@@ -20,7 +20,7 @@ class CurrentAttempt extends LitElement {
     return html` 
     <link rel="stylesheet" type="text/css" .href="${stylesheetHref(this, "colors")}"/>
     <!-- link rel="stylesheet" type="text/css" .href="${"local/" + (this.stylesDir ?? "") + "/resultsCustomization" + (this.autoversion ?? "") + ".css"}"/ -->
-    <link rel="stylesheet" type="text/css" href="local/css/plates.css"/>
+    <link rel="stylesheet" type="text/css" .href="${localCssHref(this, "plates")}"/>
     <link rel="stylesheet" type="text/css" .href="${stylesheetHref(this, "attemptboard")}"/>
 
     <div class="${this.wrapperClasses()}" style="${this.colorOverride}">

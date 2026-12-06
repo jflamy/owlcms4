@@ -18,7 +18,6 @@ import com.vaadin.flow.component.dependency.JsModule;
 @JsModule("./components/Ticker.js")
 @JsModule("./components/DecisionElement.js")
 @CssImport(value = "./styles/shared-styles.css")
-@CssImport(value = "./styles/plates.css")
 
 public class AttemptBoard extends AbstractAttemptBoard {
 

@@ -18,7 +18,6 @@ import com.google.common.eventbus.Subscribe;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.checkbox.Checkbox;
-import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.NativeLabel;
@@ -65,7 +64,6 @@ import ch.qos.logback.classic.Logger;
 @SuppressWarnings("serial")
 @RequiresAccess(value = Access.TC, platformBound = true)
 @Route(value = "lifting/tc", layout = OwlcmsLayout.class)
-@CssImport(value = "./styles/plates.css")
 public class TCContent extends AthleteGridContent implements HasDynamicTitle {
 
 	final private static Logger logger = (Logger) LoggerFactory.getLogger(TCContent.class);

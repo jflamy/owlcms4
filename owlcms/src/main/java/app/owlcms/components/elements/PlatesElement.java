@@ -8,7 +8,10 @@ package app.owlcms.components.elements;
 
 import org.slf4j.LoggerFactory;
 
+import com.vaadin.flow.component.AttachEvent;
+import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.Tag;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.NativeLabel;
 import com.vaadin.flow.component.orderedlayout.FlexLayout;
 
@@ -16,6 +19,7 @@ import app.owlcms.data.athlete.Athlete;
 import app.owlcms.data.platform.Platform;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.i18n.Translator;
+import app.owlcms.utils.StartupUtils;
 import ch.qos.logback.classic.Logger;
 
 @SuppressWarnings("serial")
@@ -24,10 +28,26 @@ public class PlatesElement extends FlexLayout {
 
 	@SuppressWarnings("unused")
 	private static final Logger logger = (Logger) LoggerFactory.getLogger(PlatesElement.class);
+	private static final String PLATES_STYLESHEET_LOADED_KEY = "platesStylesheetLoaded";
 	private int weight;
 
 	public PlatesElement() {
 		this.getClassNames().add("loadChart");
+	}
+
+	@Override
+	protected void onAttach(AttachEvent attachEvent) {
+		super.onAttach(attachEvent);
+		UI ui = attachEvent.getUI();
+		if (ui == null || Boolean.TRUE.equals(ComponentUtil.getData(ui, PLATES_STYLESHEET_LOADED_KEY))) {
+			return;
+		}
+		ComponentUtil.setData(ui, PLATES_STYLESHEET_LOADED_KEY, Boolean.TRUE);
+		String autoVersion = StartupUtils.getAutoVersion();
+		String platesCss = autoVersion.isEmpty()
+		        ? "local/css/plates.css?v=" + System.currentTimeMillis()
+		        : "local/css/plates" + autoVersion + ".css";
+		ui.getPage().addStyleSheet(platesCss);
 	}
 
 	public void computeImageArea(FieldOfPlay fop, boolean showCaption) {
@@ -128,8 +148,8 @@ public class PlatesElement extends FlexLayout {
 			// compute the bar and collar first.
 		}
 
-		int sleeveMm = totalWeight <= 150 ? 320 : totalWeight <= 210 ? 350 : 420;
-		this.getElement().getStyle().set("--sleeve-mm", Integer.toString(sleeveMm));
+		this.getElement().getStyle().set("--sleeve-mm", sleeveLengthMm(barWeight));
+		this.getElement().getStyle().set("--bar-mm", barDiameterMm(barWeight));
 
 		// logger.debug("barWeight {}",barWeight);
 		int nonBarWeight = totalWeight - barWeight;
@@ -195,6 +215,14 @@ public class PlatesElement extends FlexLayout {
 			}
 			addPlates(1, "barOuter", 0, fop, outline);
 		}
+	}
+
+	static String sleeveLengthMm(int barWeight) {
+		return barWeight >= 20 ? "415" : "320";
+	}
+
+	static String barDiameterMm(int barWeight) {
+		return barWeight >= 20 ? "28" : "25";
 	}
 
 	private int getWeight() {
