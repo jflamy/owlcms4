@@ -113,10 +113,10 @@ dirty_has_build_changes() {
   return 1
 }
 
-printf "%-14s %-10s %-15s %-15s %-8s %-6s %s\n" \
-  "REPO" "BRANCH" "RELEASE.SH" "LATEST TAG" "AHEAD" "DIRTY" "STATUS"
-printf "%-14s %-10s %-15s %-15s %-8s %-6s %s\n" \
-  "--------------" "----------" "---------------" "---------------" "--------" "------" "------------------------------"
+printf "%-14s %-10s %-15s %-15s %-14s %-6s %-6s %s\n" \
+  "REPO" "BRANCH" "RELEASE.SH" "LATEST TAG" "STATUS" "DIRTY" "AHEAD" "DETAILS"
+printf "%-14s %-10s %-15s %-15s %-14s %-6s %-6s %s\n" \
+  "--------------" "----------" "---------------" "---------------" "--------------" "------" "------" "------------------------------"
 
 needs_build=0
 details=()
@@ -124,8 +124,8 @@ details=()
 for repo in "${REPOS[@]}"; do
   repo_dir="${REPOS_ROOT}/${repo}"
   if [[ ! -d "${repo_dir}/.git" && ! -f "${repo_dir}/.git" ]]; then
-    printf "%-14s %-10s %-15s %-15s %-8s %-6s %s\n" \
-      "${repo}" "-" "-" "-" "-" "-" "MISSING (${repo_dir})"
+    printf "%-14s %-10s %-15s %-15s %-14s %-6s %-6s %s\n" \
+      "${repo}" "-" "-" "-" "MISSING" "-" "-" "${repo_dir}"
     needs_build=1
     continue
   fi
@@ -156,49 +156,67 @@ for repo in "${REPOS[@]}"; do
     release_tag_exists=true
   fi
 
+  commit_word="commits"
+  if [[ "${ahead}" == "1" ]]; then
+    commit_word="commit"
+  fi
+  file_word="files"
+  if [[ "${dirty_count}" == "1" ]]; then
+    file_word="file"
+  fi
+
   status=""
+  detail=""
   if [[ -z "${latest_tag}" ]]; then
-    status="BUILD REQUIRED (no release tag)"
+    status="BUILD REQUIRED"
+    detail="no release tag"
     needs_build=1
   elif [[ "${ahead}" -gt 0 ]]; then
     if commits_have_build_changes "${repo_dir}" "${latest_tag}"; then
-      status="BUILD REQUIRED (+${ahead} commits since ${latest_tag})"
+      status="BUILD REQUIRED"
+      detail="+${ahead} ${commit_word} since ${latest_tag}"
       if [[ -n "${release_tag}" && "${release_tag}" != "${latest_tag}" ]]; then
         if [[ "${release_tag_exists}" == "false" ]]; then
-          status="${status}; release.sh=${release_tag} not tagged"
+          detail="${detail}; release.sh=${release_tag} not tagged"
         else
-          status="${status}; release.sh stale"
+          detail="${detail}; release.sh stale"
         fi
       fi
       needs_build=1
       commits="$(git -C "${repo_dir}" --no-pager log --oneline "${latest_tag}..HEAD")"
-      details+=("=== ${repo} (${ahead} commits since ${latest_tag}) ==="$'\n'"${commits}")
+      details+=("=== ${repo} (${ahead} ${commit_word} since ${latest_tag}) ==="$'\n'"${commits}")
     elif [[ "${dirty_count}" -gt 0 ]] && dirty_has_build_changes "${repo_dir}"; then
-      status="DIRTY (${dirty_count} uncommitted files)"
+      status="DIRTY"
+      detail="${dirty_count} uncommitted ${file_word}"
       needs_build=1
     else
-      status="UP TO DATE (+${ahead} release-only commits)"
+      status="UP TO DATE"
+      detail="+${ahead} release-only ${commit_word}"
     fi
   elif [[ "${dirty_count}" -gt 0 ]]; then
     if dirty_has_build_changes "${repo_dir}"; then
-      status="DIRTY (${dirty_count} uncommitted files)"
+      status="DIRTY"
+      detail="${dirty_count} uncommitted ${file_word}"
       needs_build=1
     else
-      status="UP TO DATE (only release files modified)"
+      status="UP TO DATE"
+      detail="only release files modified"
     fi
   elif [[ -n "${release_tag}" && "${release_tag}" != "${latest_tag}" ]]; then
     if [[ "${release_tag_exists}" == "false" ]]; then
-      status="BUILD REQUIRED (release.sh=${release_tag} not tagged)"
+      status="BUILD REQUIRED"
+      detail="release.sh=${release_tag} not tagged"
       needs_build=1
     else
-      status="UP TO DATE (release.sh default stale)"
+      status="UP TO DATE"
+      detail="release.sh default stale"
     fi
   else
     status="UP TO DATE"
   fi
 
-  printf "%-14s %-10s %-15s %-15s %-8s %-6s %s\n" \
-    "${repo}" "${branch}" "${release_tag:--}" "${latest_tag:--}" "${ahead}" "${dirty_count}" "${status}"
+  printf "%-14s %-10s %-15s %-15s %-14s %-6s %-6s %s\n" \
+    "${repo}" "${branch}" "${release_tag:--}" "${latest_tag:--}" "${status}" "${dirty_count}" "${ahead}" "${detail}"
 done
 
 if (( ${#details[@]} > 0 )); then
