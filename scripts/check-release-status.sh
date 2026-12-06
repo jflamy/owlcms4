@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Checks owlcms_69, tracker, tracker-core, firmata, video, and controlpanel
+# to determine whether HEAD matches the latest release tag / release.sh
+# or whether newer commits (or uncommitted changes) mean a build is required.
+#
+# Usage:
+#   ./scripts/check-release-status.sh [--fetch] [--root <dir>]
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPOS_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+DO_FETCH=false
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --fetch)
+      DO_FETCH=true
+      shift
+      ;;
+    --root)
+      REPOS_ROOT="$2"
+      shift 2
+      ;;
+    -h|--help)
+      sed -n '4,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      exit 2
+      ;;
+  esac
+done
+
+REPOS=(
+  owlcms_69
+  tracker
+  tracker-core
+  firmata
+  video
+  controlpanel
+)
+
+extract_release_sh_tag() {
+  local release_file="$1"
+  local line value
+  line="$(grep -m1 -E '^(REVISION|VERSION|TAG)=' "${release_file}" || true)"
+  if [[ -z "${line}" ]]; then
+    echo ""
+    return
+  fi
+  value="${line#*=}"
+  value="${value%\"}"
+  value="${value#\"}"
+  value="${value%\'}"
+  value="${value#\'}"
+  # Unwrap nested ${VAR:-default} expressions such as ${TAG:-${1:-3.1.0}} or ${1:-3.2.1}
+  while [[ "${value}" =~ ^\$\{[^:}]+:-(.*)\}$ ]]; do
+    value="${BASH_REMATCH[1]}"
+  done
+  echo "${value}"
+}
+
+latest_release_tag() {
+  local repo_dir="$1"
+  git -C "${repo_dir}" tag --merged HEAD --sort=-creatordate \
+    | grep -E '^[0-9]+\.[0-9]+\.[0-9]+([-.][A-Za-z0-9.]+)?$' \
+    | head -n 1 || true
+}
+
+printf "%-14s %-10s %-15s %-15s %-8s %-6s %s\n" \
+  "REPO" "BRANCH" "RELEASE.SH" "LATEST TAG" "AHEAD" "DIRTY" "STATUS"
+printf "%-14s %-10s %-15s %-15s %-8s %-6s %s\n" \
+  "--------------" "----------" "---------------" "---------------" "--------" "------" "------------------------------"
+
+needs_build=0
+details=()
+
+for repo in "${REPOS[@]}"; do
+  repo_dir="${REPOS_ROOT}/${repo}"
+  if [[ ! -d "${repo_dir}/.git" && ! -f "${repo_dir}/.git" ]]; then
+    printf "%-14s %-10s %-15s %-15s %-8s %-6s %s\n" \
+      "${repo}" "-" "-" "-" "-" "-" "MISSING (${repo_dir})"
+    needs_build=1
+    continue
+  fi
+
+  if [[ "${DO_FETCH}" == "true" ]]; then
+    git -C "${repo_dir}" fetch --tags --quiet
+  fi
+
+  branch="$(git -C "${repo_dir}" branch --show-current)"
+  branch="${branch:-HEAD}"
+
+  release_file="${repo_dir}/release.sh"
+  release_tag=""
+  if [[ -f "${release_file}" ]]; then
+    release_tag="$(extract_release_sh_tag "${release_file}")"
+  fi
+
+  latest_tag="$(latest_release_tag "${repo_dir}")"
+  dirty_count="$(git -C "${repo_dir}" status --porcelain | wc -l | tr -d ' ')"
+
+  ahead="-"
+  if [[ -n "${latest_tag}" ]]; then
+    ahead="$(git -C "${repo_dir}" rev-list --count "${latest_tag}..HEAD")"
+  fi
+
+  release_tag_exists=false
+  if [[ -n "${release_tag}" ]] && git -C "${repo_dir}" rev-parse -q --verify "refs/tags/${release_tag}" >/dev/null 2>&1; then
+    release_tag_exists=true
+  fi
+
+  status=""
+  if [[ -z "${latest_tag}" ]]; then
+    status="BUILD REQUIRED (no release tag)"
+    needs_build=1
+  elif [[ "${ahead}" -gt 0 ]]; then
+    status="BUILD REQUIRED (+${ahead} commits since ${latest_tag})"
+    if [[ -n "${release_tag}" && "${release_tag}" != "${latest_tag}" ]]; then
+      if [[ "${release_tag_exists}" == "false" ]]; then
+        status="${status}; release.sh=${release_tag} not tagged"
+      else
+        status="${status}; release.sh stale"
+      fi
+    fi
+    needs_build=1
+    commits="$(git -C "${repo_dir}" --no-pager log --oneline "${latest_tag}..HEAD")"
+    details+=("=== ${repo} (${ahead} commits since ${latest_tag}) ==="$'\n'"${commits}")
+  elif [[ "${dirty_count}" -gt 0 ]]; then
+    status="DIRTY (${dirty_count} uncommitted files)"
+    needs_build=1
+  elif [[ -n "${release_tag}" && "${release_tag}" != "${latest_tag}" ]]; then
+    if [[ "${release_tag_exists}" == "false" ]]; then
+      status="BUILD REQUIRED (release.sh=${release_tag} not tagged)"
+      needs_build=1
+    else
+      status="UP TO DATE (release.sh default stale)"
+    fi
+  else
+    status="UP TO DATE"
+  fi
+
+  printf "%-14s %-10s %-15s %-15s %-8s %-6s %s\n" \
+    "${repo}" "${branch}" "${release_tag:--}" "${latest_tag:--}" "${ahead}" "${dirty_count}" "${status}"
+done
+
+if (( ${#details[@]} > 0 )); then
+  echo ""
+  for block in "${details[@]}"; do
+    echo "${block}"
+  done
+fi
+
+exit "${needs_build}"
