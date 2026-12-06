@@ -1100,13 +1100,7 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 		        Translator.translate("DisplayParameters.showDecisionLights"),
 		        e -> {
 			        switchLiveLightsMode(this, !this.isLiveLights(), true);
-			        FieldOfPlay fop2 = getFop();
-			        if (fop2 != null && !isPassiveSpeaker()) {
-				        fop2.setSingleReferee(false);
-			        }
-			        // switchSingleRefereeMode(this, false, true);
 			        e.getSource().setChecked(this.isLiveLights());
-			        subItemSingleRef.setChecked(false);
 		        });
 		showLights.setCheckable(true);
 		showLights.setChecked(this.isLiveLights());
@@ -1149,8 +1143,6 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 			if (fop2 != null) {
 				fop2.setSingleReferee(singleReferee2);
 			}
-			subItemSingleRef.setChecked(singleReferee2);
-			showDeclarations.setChecked(isLiveLights());
 			e.getSource().setChecked(singleReferee2);
 		});
 
