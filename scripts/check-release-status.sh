@@ -69,25 +69,28 @@ latest_release_tag() {
     | head -n 1 || true
 }
 
-is_release_metadata_file() {
-  local path="$1"
+is_non_build_file() {
+  local repo="$1"
+  local path="$2"
   case "${path}" in
     release.sh|ReleaseNotes.md|*/ReleaseNotes.md)
       return 0
       ;;
-    *)
-      return 1
-      ;;
   esac
+  if [[ "${repo}" == owlcms* && "${path}" == scripts/* ]]; then
+    return 0
+  fi
+  return 1
 }
 
 commits_have_build_changes() {
-  local repo_dir="$1"
-  local latest_tag="$2"
+  local repo="$1"
+  local repo_dir="$2"
+  local latest_tag="$3"
   local path
   while IFS= read -r path; do
     [[ -z "${path}" ]] && continue
-    if ! is_release_metadata_file "${path}"; then
+    if ! is_non_build_file "${repo}" "${path}"; then
       return 0
     fi
   done < <(git -C "${repo_dir}" diff --name-only "${latest_tag}..HEAD")
@@ -95,7 +98,8 @@ commits_have_build_changes() {
 }
 
 dirty_has_build_changes() {
-  local repo_dir="$1"
+  local repo="$1"
+  local repo_dir="$2"
   local line path
   while IFS= read -r line; do
     [[ -z "${line}" ]] && continue
@@ -103,10 +107,10 @@ dirty_has_build_changes() {
     if [[ "${path}" == *" -> "* ]]; then
       local old_path="${path%% -> *}"
       local new_path="${path#* -> }"
-      if ! is_release_metadata_file "${old_path}" || ! is_release_metadata_file "${new_path}"; then
+      if ! is_non_build_file "${repo}" "${old_path}" || ! is_non_build_file "${repo}" "${new_path}"; then
         return 0
       fi
-    elif ! is_release_metadata_file "${path}"; then
+    elif ! is_non_build_file "${repo}" "${path}"; then
       return 0
     fi
   done < <(git -C "${repo_dir}" status --porcelain)
@@ -172,7 +176,7 @@ for repo in "${REPOS[@]}"; do
     detail="no release tag"
     needs_build=1
   elif [[ "${ahead}" -gt 0 ]]; then
-    if commits_have_build_changes "${repo_dir}" "${latest_tag}"; then
+    if commits_have_build_changes "${repo}" "${repo_dir}" "${latest_tag}"; then
       status="BUILD REQUIRED"
       detail="+${ahead} ${commit_word} since ${latest_tag}"
       if [[ -n "${release_tag}" && "${release_tag}" != "${latest_tag}" ]]; then
@@ -185,22 +189,22 @@ for repo in "${REPOS[@]}"; do
       needs_build=1
       commits="$(git -C "${repo_dir}" --no-pager log --oneline "${latest_tag}..HEAD")"
       details+=("=== ${repo} (${ahead} ${commit_word} since ${latest_tag}) ==="$'\n'"${commits}")
-    elif [[ "${dirty_count}" -gt 0 ]] && dirty_has_build_changes "${repo_dir}"; then
+    elif [[ "${dirty_count}" -gt 0 ]] && dirty_has_build_changes "${repo}" "${repo_dir}"; then
       status="DIRTY"
       detail="${dirty_count} uncommitted ${file_word}"
       needs_build=1
     else
       status="UP TO DATE"
-      detail="+${ahead} release-only ${commit_word}"
+      detail="+${ahead} metadata/scripting ${commit_word}"
     fi
   elif [[ "${dirty_count}" -gt 0 ]]; then
-    if dirty_has_build_changes "${repo_dir}"; then
+    if dirty_has_build_changes "${repo}" "${repo_dir}"; then
       status="DIRTY"
       detail="${dirty_count} uncommitted ${file_word}"
       needs_build=1
     else
       status="UP TO DATE"
-      detail="only release files modified"
+      detail="only metadata/scripting files modified"
     fi
   elif [[ -n "${release_tag}" && "${release_tag}" != "${latest_tag}" ]]; then
     if [[ "${release_tag_exists}" == "false" ]]; then
