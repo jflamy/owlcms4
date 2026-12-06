@@ -69,6 +69,50 @@ latest_release_tag() {
     | head -n 1 || true
 }
 
+is_release_metadata_file() {
+  local path="$1"
+  case "${path}" in
+    release.sh|ReleaseNotes.md|*/ReleaseNotes.md)
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
+commits_have_build_changes() {
+  local repo_dir="$1"
+  local latest_tag="$2"
+  local path
+  while IFS= read -r path; do
+    [[ -z "${path}" ]] && continue
+    if ! is_release_metadata_file "${path}"; then
+      return 0
+    fi
+  done < <(git -C "${repo_dir}" diff --name-only "${latest_tag}..HEAD")
+  return 1
+}
+
+dirty_has_build_changes() {
+  local repo_dir="$1"
+  local line path
+  while IFS= read -r line; do
+    [[ -z "${line}" ]] && continue
+    path="${line:3}"
+    if [[ "${path}" == *" -> "* ]]; then
+      local old_path="${path%% -> *}"
+      local new_path="${path#* -> }"
+      if ! is_release_metadata_file "${old_path}" || ! is_release_metadata_file "${new_path}"; then
+        return 0
+      fi
+    elif ! is_release_metadata_file "${path}"; then
+      return 0
+    fi
+  done < <(git -C "${repo_dir}" status --porcelain)
+  return 1
+}
+
 printf "%-14s %-10s %-15s %-15s %-8s %-6s %s\n" \
   "REPO" "BRANCH" "RELEASE.SH" "LATEST TAG" "AHEAD" "DIRTY" "STATUS"
 printf "%-14s %-10s %-15s %-15s %-8s %-6s %s\n" \
@@ -117,20 +161,31 @@ for repo in "${REPOS[@]}"; do
     status="BUILD REQUIRED (no release tag)"
     needs_build=1
   elif [[ "${ahead}" -gt 0 ]]; then
-    status="BUILD REQUIRED (+${ahead} commits since ${latest_tag})"
-    if [[ -n "${release_tag}" && "${release_tag}" != "${latest_tag}" ]]; then
-      if [[ "${release_tag_exists}" == "false" ]]; then
-        status="${status}; release.sh=${release_tag} not tagged"
-      else
-        status="${status}; release.sh stale"
+    if commits_have_build_changes "${repo_dir}" "${latest_tag}"; then
+      status="BUILD REQUIRED (+${ahead} commits since ${latest_tag})"
+      if [[ -n "${release_tag}" && "${release_tag}" != "${latest_tag}" ]]; then
+        if [[ "${release_tag_exists}" == "false" ]]; then
+          status="${status}; release.sh=${release_tag} not tagged"
+        else
+          status="${status}; release.sh stale"
+        fi
       fi
+      needs_build=1
+      commits="$(git -C "${repo_dir}" --no-pager log --oneline "${latest_tag}..HEAD")"
+      details+=("=== ${repo} (${ahead} commits since ${latest_tag}) ==="$'\n'"${commits}")
+    elif [[ "${dirty_count}" -gt 0 ]] && dirty_has_build_changes "${repo_dir}"; then
+      status="DIRTY (${dirty_count} uncommitted files)"
+      needs_build=1
+    else
+      status="UP TO DATE (+${ahead} release-only commits)"
     fi
-    needs_build=1
-    commits="$(git -C "${repo_dir}" --no-pager log --oneline "${latest_tag}..HEAD")"
-    details+=("=== ${repo} (${ahead} commits since ${latest_tag}) ==="$'\n'"${commits}")
   elif [[ "${dirty_count}" -gt 0 ]]; then
-    status="DIRTY (${dirty_count} uncommitted files)"
-    needs_build=1
+    if dirty_has_build_changes "${repo_dir}"; then
+      status="DIRTY (${dirty_count} uncommitted files)"
+      needs_build=1
+    else
+      status="UP TO DATE (only release files modified)"
+    fi
   elif [[ -n "${release_tag}" && "${release_tag}" != "${latest_tag}" ]]; then
     if [[ "${release_tag_exists}" == "false" ]]; then
       status="BUILD REQUIRED (release.sh=${release_tag} not tagged)"

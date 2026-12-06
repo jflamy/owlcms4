@@ -11,6 +11,12 @@
 
 **New in Release 69.1**
 
+- 69.1.0-beta13: On the Announcer page, the Show Decision Lights and Single Referee options are now independent; toggling one no longer clears the other.
+
+- 69.1.0-beta13: Fixed 3D barbell rendering to use accurate sleeve lengths and bar diameter.
+
+- 69.1.0-beta13: Fixed session selection ordering to follow platform ordering.
+
 - 69.1.0-beta12: Significant optimization of the calculation of the competition results when large numbers of age groups are present.
 
 - 69.1.0-beta12: Fixed styling and cancellation behaviour of the athlete card when
