@@ -318,6 +318,7 @@ public class JPAService {
 		        .add(RememberedLogin.class.getName())
 		        .add(UserAccount.class.getName())
 		        .add(LocalDateAttributeConverter.class.getName())
+		        .add(LocalDateTimeAttributeConverter.class.getName())
 		        .build();
 		return vals;
 	}

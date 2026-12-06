@@ -298,8 +298,6 @@ public class CompetitionDataV2 {
 				CompetitionDataV2 updated = this.importData(inputStream);
 				Config config = updated.getConfig();
 				
-				config.setLocalDateTimeUtcNormalized(true);
-				
 				byte[] blob = config.getLocalZipBlob();
 				if (blob != null) {
 					logger.info("override zip found {} bytes", blob.length);

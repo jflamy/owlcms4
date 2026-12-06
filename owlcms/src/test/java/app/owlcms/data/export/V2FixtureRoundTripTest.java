@@ -155,7 +155,10 @@ public class V2FixtureRoundTripTest {
 	 */
 	private static JsonNode withoutExportMetadata(JsonNode export) {
 		((ObjectNode) export).remove("exportDate");
-		((ObjectNode) export.get("config")).remove("appVersion");
+		ObjectNode config = (ObjectNode) export.get("config");
+		config.remove("appVersion");
+		// Retired when LocalDateTime moved to ISO-8601 text columns; kept in the fixture to verify old imports ignore it.
+		config.remove("localDateTimeUtcNormalized");
 		((ObjectNode) export.get("competition")).remove("id");
 		return export;
 	}

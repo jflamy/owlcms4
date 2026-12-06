@@ -11,6 +11,9 @@
 
 **New in Release 69.1**
 
+- 69.1.0-beta14: Stored record dates, competition dates, session schedules, lift timestamps, and token creation times as timezone-independent ISO-8601 text so moving databases across timezones or changing the server timezone no longer shifts dates or times.
+  - Existing databases are migrated automatically at startup.
+
 - 69.1.0-beta13: On the Announcer page, the Show Decision Lights and Single Referee options are now independent; toggling one no longer clears the other.
 
 - 69.1.0-beta13: Fixed 3D barbell rendering to use accurate sleeve lengths and bar diameter.

@@ -457,6 +457,7 @@ public class Athlete {
 	@Convert(converter = JpaJsonConverter.class)
 	private ArrayList<Boolean> cleanJerk1Decisions;
 	private Boolean cleanJerk1JuryDeliberation;
+	@Column(name = "isoCleanJerk1LiftTime", length = 23)
 	private LocalDateTime cleanJerk1LiftTime;
 	private String cleanJerk2ActualLift;
 	private Boolean cleanJerk2Challenge;
@@ -466,6 +467,7 @@ public class Athlete {
 	@Convert(converter = JpaJsonConverter.class)
 	private ArrayList<Boolean> cleanJerk2Decisions;
 	private Boolean cleanJerk2JuryDeliberation;
+	@Column(name = "isoCleanJerk2LiftTime", length = 23)
 	private LocalDateTime cleanJerk2LiftTime;
 	private String cleanJerk3ActualLift;
 	private Boolean cleanJerk3Challenge;
@@ -475,6 +477,7 @@ public class Athlete {
 	@Convert(converter = JpaJsonConverter.class)
 	private ArrayList<Boolean> cleanJerk3Decisions;
 	private Boolean cleanJerk3JuryDeliberation;
+	@Column(name = "isoCleanJerk3LiftTime", length = 23)
 	private LocalDateTime cleanJerk3LiftTime;
 	private String coach;
 	@Column(columnDefinition = "integer default 0")
@@ -592,6 +595,7 @@ public class Athlete {
 	@Convert(converter = JpaJsonConverter.class)
 	private ArrayList<Boolean> snatch1Decisions;
 	private Boolean snatch1JuryDeliberation;
+	@Column(name = "isoSnatch1LiftTime", length = 23)
 	private LocalDateTime snatch1LiftTime;
 	private String snatch2ActualLift;
 	private Boolean snatch2Challenge;
@@ -601,6 +605,7 @@ public class Athlete {
 	@Convert(converter = JpaJsonConverter.class)
 	private ArrayList<Boolean> snatch2Decisions;
 	private Boolean snatch2JuryDeliberation;
+	@Column(name = "isoSnatch2LiftTime", length = 23)
 	private LocalDateTime snatch2LiftTime;
 	private String snatch3ActualLift;
 	private Boolean snatch3Challenge;
@@ -610,6 +615,7 @@ public class Athlete {
 	@Convert(converter = JpaJsonConverter.class)
 	private ArrayList<Boolean> snatch3Decisions;
 	private Boolean snatch3JuryDeliberation;
+	@Column(name = "isoSnatch3LiftTime", length = 23)
 	private LocalDateTime snatch3LiftTime;
 	@Transient
 	@JsonIgnore

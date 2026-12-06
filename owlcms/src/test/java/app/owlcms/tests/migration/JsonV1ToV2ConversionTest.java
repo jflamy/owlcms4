@@ -27,7 +27,8 @@ import app.owlcms.data.export.FormatDetector;
 import app.owlcms.data.export.v2.CompetitionDataV2;
 import app.owlcms.data.jpa.BirthDateTextMigration;
 import app.owlcms.data.jpa.JPAService;
-import app.owlcms.data.jpa.UtcNormalizationMigration;
+import app.owlcms.data.jpa.LocalDateTextMigration;
+import app.owlcms.data.jpa.LocalDateTimeTextMigration;
 import app.owlcms.data.platform.PlatformRepository;
 import app.owlcms.tests.TestData;
 import app.owlcms.tests.TestStartup;
@@ -113,8 +114,9 @@ public class JsonV1ToV2ConversionTest {
         JPAService.init(false, false);
         Config.initConfig();
         JPAService.runInTransaction(em -> {
+            LocalDateTextMigration.migrate(em);
+            LocalDateTimeTextMigration.migrate(em);
             BirthDateTextMigration.migrate(em);
-            UtcNormalizationMigration.normalizeAllToUtc(em);
             return null;
         });
         Gender.initPublicGenderCodeMapString(Locale.ENGLISH);

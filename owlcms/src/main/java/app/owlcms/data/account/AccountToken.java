@@ -4,6 +4,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
+import javax.persistence.Column;
 import javax.persistence.Embeddable;
 
 /**
@@ -16,6 +17,7 @@ public class AccountToken implements Serializable {
 
 	private String tokenId;
 	private String tokenHash;
+	@Column(name = "isoCreatedAt", length = 23)
 	private LocalDateTime createdAt;
 
 	public AccountToken() {

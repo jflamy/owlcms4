@@ -59,8 +59,8 @@ import app.owlcms.data.jpa.BirthDateTextMigration;
 import app.owlcms.data.jpa.DemoData;
 import app.owlcms.data.jpa.JPAService;
 import app.owlcms.data.jpa.LocalDateTextMigration;
+import app.owlcms.data.jpa.LocalDateTimeTextMigration;
 import app.owlcms.data.jpa.ProdData;
-import app.owlcms.data.jpa.UtcNormalizationMigration;
 import app.owlcms.data.platform.PlatformRepository;
 import app.owlcms.data.records.RecordDefinitionReader;
 import app.owlcms.i18n.Translator;
@@ -305,9 +305,10 @@ public class Main {
     private static void completeConfig() {
         // check for database override of resource files
         Config.initConfig();
-        // Migrate legacy SQL DATE columns to ISO-8601 text before loading Competition or RecordEvent entities
+        // Migrate legacy SQL DATE and TIMESTAMP columns to ISO-8601 text before loading entities
         JPAService.runInTransaction(em -> {
             LocalDateTextMigration.migrate(em);
+            LocalDateTimeTextMigration.migrate(em);
             return null;
         });
         RememberedLoginRepository.deleteExpired(Instant.now());
@@ -325,10 +326,8 @@ public class Main {
         }
         IwfComplianceCheck.reportAtStartup();
 
-        // Run UTC normalization migration after JPAService and Config are initialized
         JPAService.runInTransaction(em -> {
             BirthDateTextMigration.migrate(em);
-            UtcNormalizationMigration.normalizeAllToUtc(em);
             return null;
         });
     }
@@ -673,7 +672,6 @@ public class Main {
 
             if (allCompetitions.isEmpty()) {
                 logger.info("injecting initial data {}", data);
-                ConfigRepository.apply(c -> c.setLocalDateTimeUtcNormalized(true), AuditOrigin.system("initial data"));
                 switch (data) {
                     case EMPTY_COMPETITION:
                         ProdData.insertInitialData(0);
