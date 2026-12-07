@@ -35,6 +35,7 @@ import com.vaadin.flow.component.grid.ColumnTextAlign;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.Grid.Column;
 import com.vaadin.flow.component.grid.GridSortOrder;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.html.NativeLabel;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -58,6 +59,7 @@ import com.vaadin.flow.router.Route;
 
 import app.owlcms.apputils.NotificationUtils;
 import app.owlcms.apputils.queryparameters.BaseContent;
+import app.owlcms.components.ConfirmationDialog;
 import app.owlcms.components.GroupSelectionMenu;
 import app.owlcms.components.GroupSelectionMode;
 import app.owlcms.data.agegroup.AgeGroupRepository;
@@ -212,7 +214,7 @@ public class WeighinContent extends BaseContent
 	private String team;
 	private Platform platform;
 	private NAthleteRegistrationFormFactory athleteEditingFormFactory;
-	private boolean missingLotNumbersWarningShown;
+	private int lotNumberCheckSequence;
 
 	/**
 	 * Instantiates the athlete crudGrid
@@ -856,7 +858,7 @@ public class WeighinContent extends BaseContent
 
 	@Override
 	protected void onAttach(AttachEvent attachEvent) {
-		showMissingLotNumbersWarning();
+		checkMissingLotNumbers();
 	}
 
 	protected List<Athlete> participationFindAll() {
@@ -962,6 +964,9 @@ public class WeighinContent extends BaseContent
 		}
 		// getRouterLayout().updateHeader(true);
 		getGroupFilter().setValue(newCurrentGroup);
+		if (isAttached()) {
+			checkMissingLotNumbers();
+		}
 	}
 
 	private List<Athlete> filterAthletes(List<Athlete> athletes) {
@@ -1034,19 +1039,68 @@ public class WeighinContent extends BaseContent
 		refresh();
 	}
 
-	private void showMissingLotNumbersWarning() {
-		if (this.missingLotNumbersWarningShown) {
-			return;
-		}
+	private void checkMissingLotNumbers() {
+		Group group = getCurrentGroup();
+		int sequence = ++this.lotNumberCheckSequence;
+		UI ui = getUI().orElseThrow();
+		String failureMessage = Translator.translate("WeighIn.LotNumberAllocationFailed");
+		Thread.ofVirtual().name("WeighinLotNumberCheck").start(() -> {
+			try {
+				boolean lotNumbersDrawn = AthleteRepository.anyLotNumberDrawn();
+				List<Athlete> athletes = group == null
+				        ? List.of()
+				        : AthleteRepository.findAllByGroupAndWeighIn(group, (Boolean) null);
+				ui.accessLater(() -> {
+					if (!isAttached() || sequence != this.lotNumberCheckSequence) {
+						return;
+					}
+					if (!lotNumbersDrawn) {
+						NotificationUtils.errorNotification(
+						        DocumentsPrecheckService.formatMissingLotNumbersMessage());
+						return;
+					}
+					if (group == null) {
+						return;
+					}
+					List<Athlete> missing = athletes.stream()
+					        .filter(a -> a.getLotNumber() <= 0)
+					        .sorted(Comparator.comparing(Athlete::getFullName))
+					        .toList();
+					if (missing.isEmpty()) {
+						return;
+					}
+					ConfirmationDialog dialog = new ConfirmationDialog(
+					        Translator.translate("WeighIn.MissingLotNumbers"),
+					        Translator.translate("WeighIn.ConfirmAllocateLotNumbers"),
+					        Translator.translate("Allocate"), null,
+					        () -> allocateMissingLotNumbers(ui, group, failureMessage));
+					Div names = new Div();
+					names.getStyle().set("max-height", "40vh").set("overflow-y", "auto");
+					for (Athlete athlete : missing) {
+						Div name = new Div();
+						name.setText(athlete.getFullName());
+						names.add(name);
+					}
+					dialog.addBody(names);
+					dialog.open();
+				}, null).run();
+			} catch (RuntimeException e) {
+				LoggerUtils.logError(logger, e);
+				ui.accessLater(() -> NotificationUtils.errorNotification(failureMessage), null).run();
+			}
+		});
+	}
 
-		boolean missingLotNumbers = AthleteRepository.findAll().stream()
-		        .anyMatch(a -> a.getLotNumber() == null || a.getLotNumber() <= 0);
-		if (!missingLotNumbers) {
-			return;
-		}
-
-		this.missingLotNumbersWarningShown = true;
-		NotificationUtils.errorNotification(DocumentsPrecheckService.formatMissingLotNumbersMessage());
+	private void allocateMissingLotNumbers(UI ui, Group group, String failureMessage) {
+		Thread.ofVirtual().name("WeighinLotNumberAllocation").start(() -> {
+			try {
+				AthleteSorter.allocateMissingLotNumbers(group);
+				ui.accessLater(this::refresh, null).run();
+			} catch (RuntimeException e) {
+				LoggerUtils.logError(logger, e);
+				ui.accessLater(() -> NotificationUtils.errorNotification(failureMessage), null).run();
+			}
+		});
 	}
 
 	private Group getCurrentGroup() {

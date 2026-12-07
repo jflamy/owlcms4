@@ -30,6 +30,7 @@ import app.owlcms.data.category.Category;
 import app.owlcms.data.category.Participation;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.data.group.Group;
+import app.owlcms.data.jpa.JPAService;
 import app.owlcms.spreadsheet.PAthlete;
 import ch.qos.logback.classic.Logger;
 
@@ -333,6 +334,43 @@ public class AthleteSorter implements Serializable {
 		Collections.shuffle(shuffled, new Random());
 		assignLotNumbers(shuffled);
 		return shuffled;
+	}
+
+	/** Draws all competition lots, serialized with session allocations through commit. */
+	public static void drawLots() {
+		synchronized (Competition.getCurrent()) {
+			Objects.requireNonNull(JPAService.runInTransaction(em -> {
+				drawLots(AthleteRepository.doFindAll(em));
+				return Boolean.TRUE;
+			}), "Lot draw transaction failed");
+		}
+	}
+
+	/**
+	 * Randomizes the session's missing lots and appends them after the competition-wide maximum.
+	 * Existing lots and all start numbers are preserved; the missing list is re-read under the lock.
+	 */
+	public static int allocateMissingLotNumbers(Group group) {
+		Objects.requireNonNull(group, "Session");
+		Objects.requireNonNull(group.getId(), "Persisted session");
+		synchronized (Competition.getCurrent()) {
+			return JPAService.runInTransaction(em -> {
+				List<Athlete> missing = em.createQuery(
+				        "select a from Athlete a where a.group.id = :groupId "
+				                + "and (a.lotNumber is null or a.lotNumber <= 0)", Athlete.class)
+				        .setParameter("groupId", group.getId())
+				        .getResultList();
+				Integer maximum = em.createQuery("select max(a.lotNumber) from Athlete a", Integer.class)
+				        .getSingleResult();
+				int lotNumber = maximum == null ? 0 : Math.max(0, maximum);
+				Math.addExact(lotNumber, missing.size());
+				Collections.shuffle(missing);
+				for (Athlete athlete : missing) {
+					athlete.setLotNumber(++lotNumber);
+				}
+				return missing.size();
+			});
+		}
 	}
 
 	public static List<Athlete> fetchForCategoryRanks(EntityManager em, Group g) {
