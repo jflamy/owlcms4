@@ -11,9 +11,11 @@
 
 **New in Release 69.1**
 
-- 69.1.0-beta15: Fixed ranking tie breaks when start numbers are missing and for same-session snatch ties.
+- 69.1.0-beta15: Cleaned-up ranking tie break rules for non-TCRR edge cases
+  - Tie breaks for same category concurrenty on multiple platforms (non-TCRR)
+    - IWMA multi-platform competitions are expected to use the `alwaysUseLiftingOrderTieBreaks` as if all athlete lifted on same platform, so actual lifting time does not matter.
+    - For other cases (e.g. USAW), TCRR lifting order is used when tied athletes lifted together on the same platfrom, and actual lifting time when they are not.
   - When start numbers are unassigned or equal, tie breaks now fall back to lot number.
-  - Snatch tie breaks now consistently recognize athletes in the same session so lift and session times are only compared across different sessions.
 
 - 69.1.0-beta15: At weigh-in, athletes added after the lot draw can receive missing lot numbers for the selected session without changing existing lot or start numbers.
   - The assignment is randomized, follows the current highest lot number, and is serialized across weigh-in operators.
