@@ -11,6 +11,10 @@
 
 **New in Release 69.1**
 
+- 69.1.0-beta15: At weigh-in, athletes added after the lot draw can receive missing lot numbers for the selected session without changing existing lot or start numbers.
+  - The assignment is randomized, follows the current highest lot number, and is serialized across weigh-in operators.
+  - Redrawing all lot numbers now explicitly warns that documents and result tie breaks are affected and that start numbers will be cleared.
+
 - 69.1.0-beta14: Fix for Hibernate 5 timezone nonsense affecting local date and time storage
   - Nuclear option: database storage migrated from SQL-native fields to timezone-independent ISO-8601 text so we can keep full control.
   - Existing databases are migrated automatically at startup.
