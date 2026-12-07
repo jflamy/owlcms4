@@ -11,6 +11,10 @@
 
 **New in Release 69.1**
 
+- 69.1.0-beta15: Fixed ranking tie breaks when start numbers are missing and for same-session snatch ties.
+  - When start numbers are unassigned or equal, tie breaks now fall back to lot number.
+  - Snatch tie breaks now consistently recognize athletes in the same session so lift and session times are only compared across different sessions.
+
 - 69.1.0-beta15: At weigh-in, athletes added after the lot draw can receive missing lot numbers for the selected session without changing existing lot or start numbers.
   - The assignment is randomized, follows the current highest lot number, and is serialized across weigh-in operators.
   - Redrawing all lot numbers now explicitly warns that documents and result tie breaks are affected and that start numbers will be cleared.

@@ -595,7 +595,7 @@ public class WinningOrderComparator extends AbstractLifterComparator implements 
 			return lifter1 == null ? 1 : 0;
 		}
 		boolean categoryWideLiftingOrder = useCategoryWideLiftingOrder(lifter1, lifter2);
-		if (!categoryWideLiftingOrder && lifter1.getGroup() != lifter2.getGroup()) {
+		if (!categoryWideLiftingOrder && !sameGroup(lifter1, lifter2)) {
 				compare = compareBestSnatchTime(lifter1, lifter2);
 				traceComparison("snatch best snatch time", lifter1, lifter1.getBestSnatchAttemptTime(), lifter2, lifter2.getBestSnatchAttemptTime(), compare);
 				if (compare != 0) {
@@ -604,7 +604,7 @@ public class WinningOrderComparator extends AbstractLifterComparator implements 
 				}
 		}
 
-		if (!categoryWideLiftingOrder) {
+		if (!categoryWideLiftingOrder && !sameGroup(lifter1, lifter2)) {
 			compare = compareCompetitionSessionTime(lifter1, lifter2);
 			traceComparison("compareCompetitionSessionTime", lifter1, lifter2, compare);
 			if (compare != 0) {

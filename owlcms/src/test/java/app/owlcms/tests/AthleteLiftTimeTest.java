@@ -291,6 +291,40 @@ public class AthleteLiftTimeTest {
 		}
 	}
 
+	@Test
+	public void sameSessionTieUsesLotWhenStartNumbersMissing() {
+		Athlete smallLot = recordedAthlete();
+		Athlete largeLot = recordedAthlete();
+		var category = AthleteRepository.findAll().stream()
+				.map(Athlete::getCategory)
+				.filter(candidate -> candidate != null && candidate.getAgeGroup() != null)
+				.findFirst().orElseThrow();
+		Group session = new Group("Session");
+		for (Athlete athlete : List.of(smallLot, largeLot)) {
+			athlete.setCategory(category);
+			athlete.setGroup(session);
+			athlete.setStartNumber(0);
+		}
+		smallLot.setLotNumber(10);
+		largeLot.setLotNumber(90);
+
+		Config config = Config.getCurrent();
+		boolean previous = config.getFeatureSwitchValue(FeatureSwitch.ALWAYS_USE_LIFTING_ORDER_TIE_BREAKS);
+		try {
+			config.setFeatureSwitchValue(FeatureSwitch.ALWAYS_USE_LIFTING_ORDER_TIE_BREAKS, false);
+			for (Ranking ranking : List.of(Ranking.SNATCH, Ranking.CLEANJERK, Ranking.TOTAL)) {
+				WinningOrderComparator comparator = new WinningOrderComparator(ranking, true);
+				assertTrue(comparator.compare(smallLot, largeLot) < 0);
+				assertTrue(comparator.compare(largeLot, smallLot) > 0);
+			}
+			largeLot.setStartNumber(1);
+			smallLot.setStartNumber(2);
+			assertTrue(new WinningOrderComparator(Ranking.SNATCH, true).compare(largeLot, smallLot) < 0);
+		} finally {
+			config.setFeatureSwitchValue(FeatureSwitch.ALWAYS_USE_LIFTING_ORDER_TIE_BREAKS, previous);
+		}
+	}
+
 	private static Athlete recordedAthlete() {
 		Athlete athlete = new Athlete();
 		athlete.setValidation(false);
