@@ -9,10 +9,11 @@ package app.owlcms.uievents;
 import app.owlcms.fieldofplay.FieldOfPlay;
 
 /**
- * The label that the displays show during a jury or challenge break. A review started automatically is a Review (the
- * seven-person Adjudication Panel, or a jury with the automatic stop option); one started by the Chair keeps the name
- * of its button (Jury Deliberation or Challenge). Once the Chair calls the vote, the label becomes the Vote of the
- * panel or of the jury; a vote that opens by itself when the Chair starts the review does not change the label.
+ * The label that the displays show during a jury or challenge break. Under the seven-person Adjudication Panel
+ * procedure, a JURY review is a Panel Review whether started automatically or by the Chair; for other juries, an
+ * automatic stop is a Jury Review while a review started by the Chair keeps Jury Deliberation. A Challenge keeps
+ * Challenge until the Chair calls the vote, at which point the label becomes the Vote of the panel or of the jury; a
+ * vote that opens by itself when the Chair starts the review does not change the label.
  */
 public final class ReviewLabels {
 
@@ -41,7 +42,7 @@ public final class ReviewLabels {
 		if (breakType == BreakType.CHALLENGE) {
 			return CHALLENGE;
 		}
-		if (fop != null && fop.isPanelReview()) {
+		if (fop != null && fop.isPanelReviewing()) {
 			return PANEL_REVIEW;
 		}
 		if (fop != null && fop.isJuryReview()) {

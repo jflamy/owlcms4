@@ -2248,11 +2248,11 @@ public class SevenPersonAdjudicationTest {
 	}
 
 	@Test
-	public void chairDeliberationOnThePanelIsAJuryDeliberationUntilTheVoteIsCalled() {
+	public void chairDeliberationOnThePanelIsAPanelReviewUntilTheVoteIsCalled() {
 		lift(W, W, W);
 		juryVotes(W, W, W, W);
 		post(new FOPEvent.BreakStarted(BreakType.JURY, CountdownType.INDEFINITE, 0, null, true, new Object()));
-		assertReviewLabel(ReviewLabels.JURY_DELIBERATION);
+		assertReviewLabel(ReviewLabels.PANEL_REVIEW);
 		post(new FOPEvent.SummonReferee(new Object(), 0));
 		assertTrue(awaitCondition(() -> this.fop.isPanelVoteOpen()));
 		assertReviewLabel(ReviewLabels.PANEL_VOTE);
