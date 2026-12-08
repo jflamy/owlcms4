@@ -116,6 +116,7 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 	private boolean groupDone;
 	private boolean publicFacing;
 	private boolean showBarbell;
+	private boolean hideJuryNotifications;
 	private boolean video;
 	private boolean publicDisplay;
 	private FieldOfPlay fop;
@@ -510,9 +511,13 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 		});
 	}
 
+	public void setHideJuryNotifications(boolean hideJuryNotifications) {
+		this.hideJuryNotifications = hideJuryNotifications;
+	}
+
 	@Subscribe
 	public void slaveJuryNotification(UIEvent.JuryNotification e) {
-		if (e.isWaitForAnnouncer()) {
+		if (this.hideJuryNotifications || e.isWaitForAnnouncer()) {
 			return;
 		}
 		UIEventProcessor.uiAccess(this, this.uiEventBus, () -> {
