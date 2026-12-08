@@ -29,7 +29,6 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.FlexLayout;
@@ -567,20 +566,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 	 */
 	@Override
 	protected Component createReset() {
-		this.reset = new Button(Translator.translate("RecomputeRanks"), new Icon(VaadinIcon.REFRESH),
-		        (e) -> {
-			        // resetRanks();
-			        long t0 = System.currentTimeMillis();
-			        Competition.recomputeAllAthleteRanks();
-			        long t1 = System.currentTimeMillis();
-			        refresh();
-			        long t2 = System.currentTimeMillis();
-			        logger.info("RecomputeRanks button recompute={}ms refresh={}ms total={}ms",
-			                t1 - t0, t2 - t1, t2 - t0);
-		        });
-
-		this.reset.getElement().setAttribute("title", Translator.translate("RecomputeRanks"));
-		this.reset.getElement().setAttribute("theme", "secondary contrast small icon");
+		this.reset = RecomputeRanksButton.create(this, this::refresh);
 		return this.reset;
 	}
 

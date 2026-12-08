@@ -25,6 +25,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -3099,6 +3103,28 @@ public class Competition {
 
 	public void setDeduct250g(Boolean deduct250g) {
 		this.deduct250g = deduct250g;
+	}
+
+	private static final ExecutorService RECOMPUTE_RANKS_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+		Thread t = new Thread(r, "recompute-ranks");
+		t.setDaemon(true);
+		return t;
+	});
+
+	/**
+	 * Runs {@link #recomputeAllAthleteRanks()} on a single worker thread, so requests from several pages are queued
+	 * instead of rewriting the ranks concurrently. A failure is logged here, whether or not a page is still waiting.
+	 */
+	public static CompletableFuture<Void> recomputeAllAthleteRanksAsync() {
+		return CompletableFuture.runAsync(Competition::recomputeAllAthleteRanks, RECOMPUTE_RANKS_EXECUTOR)
+		        .whenComplete((ignored, error) -> {
+			        if (error != null) {
+				        Throwable cause = error instanceof CompletionException && error.getCause() != null
+				                ? error.getCause()
+				                : error;
+				        logger.error("{}recomputeAllAthleteRanks failed", FieldOfPlay.getLoggingName(null), cause);
+			        }
+		        });
 	}
 
 	public static void recomputeAllAthleteRanks() {

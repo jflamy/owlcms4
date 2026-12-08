@@ -402,14 +402,7 @@ public class TeamResultsContent extends BaseContent
 
 	protected void defineFilters(OwlcmsCrudGrid<TeamTreeItem> crudGrid2) {
 
-		Button recomputeRanksButton = new Button(Translator.translate("RecomputeRanks"),
-		        VaadinIcon.REFRESH.create(),
-		        e -> {
-			        Competition.recomputeAllAthleteRanks();
-			        crudGrid2.refreshGrid();
-		        });
-		recomputeRanksButton.getElement().setAttribute("title", Translator.translate("RecomputeRanks"));
-		recomputeRanksButton.getElement().setAttribute("theme", "secondary contrast small icon");
+		Button recomputeRanksButton = RecomputeRanksButton.create(this, crudGrid2::refreshGrid);
 		crudGrid2.getCrudLayout().addFilterComponent(recomputeRanksButton);
 
 		this.topBarAgeGroupPrefixSelect = new ComboBox<>();
