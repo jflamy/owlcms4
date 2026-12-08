@@ -108,7 +108,8 @@ public class Competition {
 	public static int breakTimerFinalWarning = 30000;
 	// Decision and jury display durations, in milliseconds.
 	public static int decisionVisibleDuration = 3500;
-	public static int juryDecisionHold = 10000;
+	public static final int DEFAULT_JURY_DECISION_HOLD = 5000;
+	public static int juryDecisionHold = DEFAULT_JURY_DECISION_HOLD;
 	public static int juryOutcomeCardDuration = 5000;
 	public static int decisionBlockHold = 20000;
 	// Sound values are basenames. The server resolves .wav and the browser resolves .mp3.
@@ -180,7 +181,7 @@ public class Competition {
 		}
 
 		prev = juryDecisionHold;
-		juryDecisionHold = parseTimingProp(props, "juryDecisionHold", juryDecisionHold);
+		juryDecisionHold = parseTimingProp(props, "juryDecisionHold", DEFAULT_JURY_DECISION_HOLD);
 		if (juryDecisionHold != prev) {
 			logger.info("timing override: juryDecisionHold = {} ms (was {})", juryDecisionHold, prev);
 		}

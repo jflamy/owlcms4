@@ -23,7 +23,7 @@ public class TimingConfigTest {
 	@After
 	public void restoreDefaults() {
 		Competition.decisionVisibleDuration = 3500;
-		Competition.juryDecisionHold = 10000;
+		Competition.juryDecisionHold = Competition.DEFAULT_JURY_DECISION_HOLD;
 		Competition.juryOutcomeCardDuration = 5000;
 		Competition.decisionBlockHold = 20000;
 	}
