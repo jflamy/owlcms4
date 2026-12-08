@@ -350,7 +350,7 @@ public abstract class AbstractDecisionElement extends LitTemplate
 				return;
 			}
 			List<String> shownJury = this.hidePanelJury ? List.of() : juryStates;
-			sendPanelPayload(refereeStates, shownJury, isJuryOnlyVote(refereeStates, shownJury));
+			sendPanelPayload(refereeStates, shownJury, isJuryOnlyVote(refereeStates));
 		});
 	}
 
@@ -363,12 +363,12 @@ public abstract class AbstractDecisionElement extends LitTemplate
 	}
 
 	/**
-	 * A 3-, 4- or 5-member jury votes alone (no seven-person panel): once the referee cells are cleared, the display
-	 * shows the jury circles only.
+	 * A 3-, 4- or 5-member jury votes alone (no seven-person panel): once the referee cells are cleared, the referee
+	 * boxes are hidden (even on displays that render the jury circles separately, such as Jury Control).
 	 */
-	private boolean isJuryOnlyVote(List<String> refereeStates, List<String> juryStates) {
+	private boolean isJuryOnlyVote(List<String> refereeStates) {
 		return this.fop != null && this.fop.hasJuryReviewVote() && !this.fop.isPanelProcedure()
-		        && !juryStates.isEmpty() && refereeStates.stream().allMatch("empty"::equals);
+		        && refereeStates.stream().allMatch("empty"::equals);
 	}
 
 	private void sendPanelPayload(List<String> refereeStates, List<String> juryStates, boolean hideReferees) {

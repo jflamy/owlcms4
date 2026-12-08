@@ -19,7 +19,7 @@ class DecisionElement extends LitElement {
       <audio preload="auto" id="down" src="local/sounds/down.mp3"></audio>
       <div class="decisionWrapper ${this.showJuryRow() ? 'withJury' : ''} ${this.juryOnly() ? 'juryOnly' : ''}" style="${this.decisionWrapperStyle()}" >
         <div class="down" style="font-weight: 900; ${this.downStyles()}"><vaadin-icon icon="vaadin:arrow-circle-down"></vaadin-icon></div>
-        ${this.juryOnly() ? '' : html`<div class="decisions" style="${this.decisionsStyles()}">
+        ${this._hideReferees ? '' : html`<div class="decisions" style="${this.decisionsStyles()}">
           <span class="${this.decisionClasses(1)}">&nbsp;</span>
           <span class="${this.decisionClasses(2)}" style="${((this.singleRef && this.ref2 !== null) ? "border: 2px solid var(--lumo-contrast); font-weight: bold" : "")}">${((this.singleRef && this.ref2 === true) ? "✓" : (this.singleRef && this.ref2 === false) ? "✕" : "")}</span>
           <span class="${this.decisionClasses(3)}">&nbsp;</span>
