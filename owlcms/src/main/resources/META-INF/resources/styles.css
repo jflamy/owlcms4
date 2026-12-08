@@ -277,8 +277,8 @@ vaadin-dialog-overlay[theme~="jury-notification-dialog"]::part(overlay) {
 
 /* seven-person Adjudication Panel: technical rule relied upon for a No Lift */
 .jury-notification-rule {
-    font-size: clamp(1.3rem, 2.4vw, 2.1rem);
-    line-height: 1.15;
+    font-size: clamp(1.7rem, 3.6vw, 3rem);
+    line-height: 1.1;
     font-weight: 700;
 }
 
@@ -355,7 +355,7 @@ vaadin-dialog-overlay[theme~="jury-notification-dialog"]::part(overlay) {
     }
 
     .jury-notification-rule {
-        font-size: clamp(2.8rem, 3.4vh, 5rem);
+        font-size: clamp(3.8rem, 5vh, 7rem);
     }
 
     .jury-notification-chip {
