@@ -11,6 +11,20 @@
 
 **New in Release 69.1**
 
+- 69.1.0-rc01: Adjusted jury review and outcome displays.
+  - Both the Jury Control review button and display banners now show the Adjudication Panel Review label for Chair-initiated as well as automatic reviews.
+  - Referee decision lights are hidden during jury-only reviews where referees do not vote.
+  - Jury outcome cards no longer appear on the athlete-facing decision board, and their technical rule line now matches the athlete name font size.
+  - For the attempt board, under manual VPT, lowered the default jury decision wait duration from 10 seconds to 5 seconds.
+
+- 69.1.0-rc01: Recompute Ranks now runs asynchronously and shows a progress notification while recalculating.
+
+- 69.1.0-rc01: Added A4 and Letter athlete-card template variants that show the registration category's qualifying total below the entry total when one is defined.
+
+- 69.1.0-beta16: Simulation scheduling now orders each platform's sessions by expected start time, falling back to natural session name order, and clears previous done status and lift timestamps on non-skipped sessions when restarting.
+
+- 69.1.0-rc01: Session selectors: partitioning and ordering adjusted
+
 - 69.1.0-beta15: Cleaned-up ranking tie break rules for non-TCRR edge cases
   - Tie breaks for same category concurrenty on multiple platforms (non-TCRR)
     - IWMA multi-platform competitions are expected to use the `alwaysUseLiftingOrderTieBreaks` as if all athlete lifted on same platform, so actual lifting time does not matter.
