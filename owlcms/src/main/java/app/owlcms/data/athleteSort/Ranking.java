@@ -13,7 +13,6 @@ import org.slf4j.LoggerFactory;
 
 import app.owlcms.data.athlete.Athlete;
 import app.owlcms.i18n.Translator;
-import app.owlcms.spreadsheet.JXLSWorkbookStreamSource;
 import ch.qos.logback.classic.Logger;
 
 /**
@@ -74,7 +73,7 @@ public enum Ranking {
 	}
 
 	public static int getRanking(Athlete athlete, Ranking rankingType) {
-		if (rankingType == null || shouldHideIncompletePublishedScore(athlete, rankingType)) {
+		if (rankingType == null) {
 			return 0;
 		}
 		return switch (rankingType) {
@@ -88,15 +87,6 @@ public enum Ranking {
 		};
 	}
 
-	private static boolean shouldHideIncompletePublishedScore(Athlete curLifter, Ranking rankingType) {
-		return curLifter != null
-		        && JXLSWorkbookStreamSource.isNoInterimScoresInResults()
-		        && !curLifter.isDone()
-		        && switch (rankingType) {
-		        case SNATCH, CLEANJERK, TOTAL, SNATCH_CJ_TOTAL -> false;
-		        default -> true;
-		        };
-	}
 
 	private static Ranking resolveRankingType(Athlete curLifter, Ranking rankingType) {
 		if (rankingType == CATEGORY_SCORE) {
@@ -195,10 +185,6 @@ public enum Ranking {
 	 */
 	public static double getRankingValue(Athlete curLifter, Ranking rankingType) {
 		if (rankingType == null) {
-			return 0D;
-		}
-		Ranking originalRankingType = rankingType;
-		if (shouldHideIncompletePublishedScore(curLifter, originalRankingType)) {
 			return 0D;
 		}
 		Double d = 0D;

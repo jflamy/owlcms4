@@ -55,6 +55,7 @@ import com.vaadin.flow.server.VaadinSession;
 
 import app.owlcms.data.agegroup.Championship;
 import app.owlcms.data.athlete.Athlete;
+import app.owlcms.data.athlete.AthleteRepository;
 import app.owlcms.data.athlete.Gender;
 import app.owlcms.data.athleteSort.Ranking;
 import app.owlcms.data.category.Category;
@@ -123,6 +124,10 @@ public abstract class JXLSWorkbookStreamSource implements StreamResourceWriter, 
 	protected static void setThreadLocalPresentationContext(Ranking bestLifterRankingValue, boolean hideInterimScoresInResults) {
 		setBestLifterRankingThreadLocal(bestLifterRankingValue);
 		setNoInterimScoresInResults(hideInterimScoresInResults);
+		if (hideInterimScoresInResults) {
+			// rank cells of categories still lifting are left blank; use the current list of such categories
+			AthleteRepository.allUnfinishedCategories();
+		}
 	}
 	protected static void clearThreadLocalPresentationContext() {
 		try {

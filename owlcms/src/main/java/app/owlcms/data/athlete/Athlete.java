@@ -1612,7 +1612,7 @@ public class Athlete {
 		if (!status.isInclusion()) {
 			return -1;
 		}
-		return JXLSWorkbookStreamSource.isNoInterimScoresInResults() && !isDone() ? 0 : getBestAthleteRank();
+		return getBestAthleteRank();
 	}
 
 	@JsonIgnore
@@ -1805,16 +1805,7 @@ public class Athlete {
 		if (!isEligibleForIndividualRanking()) {
 			return -1;
 		}
-		if (shouldHidePublishedCategoryScore()) {
-			return 0;
-		} else {
-			return (getMainRankings() != null ? getMainRankings().getCategoryScoreRank() : -1);
-		}
-	}
-
-	@JsonIgnore
-	private boolean shouldHidePublishedCategoryScore() {
-		return JXLSWorkbookStreamSource.isNoInterimScoresInResults() && !isDone();
+		return (getMainRankings() != null ? getMainRankings().getCategoryScoreRank() : -1);
 	}
 
 	@JsonIgnore
@@ -7108,9 +7099,6 @@ public class Athlete {
 
 	@JsonIgnore
 	public Double getCategoryScore() {
-		if (shouldHidePublishedCategoryScore()) {
-			return 0.0D;
-		}
 		return computedCategoryScore();
 	}
 

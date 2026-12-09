@@ -15,6 +15,7 @@ import app.owlcms.data.athlete.EligibleForIndividualRankingStatus;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.category.Participation;
 import app.owlcms.i18n.Translator;
+import app.owlcms.spreadsheet.JXLSWorkbookStreamSource;
 
 /** Shared medal and best-athlete values for displays and exported displayInfo. */
 public final class ScoreboardRankData {
@@ -191,6 +192,11 @@ public final class ScoreboardRankData {
 
 	public static Object formatExcelRank(Athlete athlete, Integer rank, Ranking ranking, Category category,
 	        Locale locale) {
+		if (isInterimCategoryRank(athlete, ranking)) {
+			EligibleForIndividualRankingStatus status =
+			        AthleteSorter.getEffectiveIndividualEligibilityStatus(athlete, category);
+			return status.isRestrictedParticipation() ? status.getCode(locale) : "";
+		}
 		String statusCode = statusCode(athlete, ranking, category, locale);
 		if (statusCode != null) {
 			return statusCode;
@@ -242,6 +248,21 @@ public final class ScoreboardRankData {
 
 	private static boolean isTotalRanking(Ranking ranking) {
 		return ranking != null && ranking != Ranking.SNATCH && ranking != Ranking.CLEANJERK;
+	}
+
+	/**
+	 * Result documents produced with "no interim ranks" do not rank a category until all its athletes are done.
+	 * The best-athlete ranking is not tied to a category and is not affected.
+	 */
+	private static boolean isInterimCategoryRank(Athlete athlete, Ranking ranking) {
+		if (athlete == null || ranking == null || !JXLSWorkbookStreamSource.isNoInterimScoresInResults()) {
+			return false;
+		}
+		boolean categoryRanking = switch (ranking) {
+			case SNATCH, CLEANJERK, TOTAL, CATEGORY_SCORE, CUSTOM -> true;
+			default -> false;
+		};
+		return categoryRanking && !Boolean.TRUE.equals(athlete.getCategoryFinished());
 	}
 
 	private static String statusCode(Athlete athlete, Ranking ranking, Category category, Locale locale) {

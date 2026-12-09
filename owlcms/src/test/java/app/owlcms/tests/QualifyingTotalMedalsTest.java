@@ -40,11 +40,13 @@ import app.owlcms.data.athleteSort.AthleteSorter;
 import app.owlcms.data.athleteSort.Ranking;
 import app.owlcms.data.athleteSort.ScoreboardRankData;
 import app.owlcms.data.category.Category;
+import app.owlcms.data.category.UnfinishedCategories;
 import app.owlcms.data.config.Config;
 import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.data.jpa.JPAService;
 import app.owlcms.spreadsheet.JXLSResultSheet;
+import app.owlcms.spreadsheet.JXLSWorkbookStreamSource;
 import app.owlcms.spreadsheet.PAthlete;
 import ch.qos.logback.classic.Logger;
 
@@ -326,6 +328,89 @@ public class QualifyingTotalMedalsTest {
 		        "DNQ", byId.get(athletes.get(2).getId()).getBestLifterRankDisplay());
 		assertEquals("bombed-out athlete gets DNF on best-lifter rank, not ext.",
 		        "DNF", byId.get(athletes.get(3).getId()).getBestLifterRankDisplay());
+	}
+
+	@Test
+	public void noInterimRanksBlanksCategoryRanksUntilCategoryFinished() {
+		Competition competition = Competition.getCurrent();
+		competition.setMigrated(false);
+		competition.setImwa(false);
+		List<Athlete> athletes = AthleteRepository.findAll();
+		athletes.sort(Comparator.comparing(Athlete::getLotNumber));
+		athletes.forEach(Athlete::getCategory);
+		athletes.forEach(a -> a.setBodyWeight(75.0));
+
+		Athlete finished = athletes.get(0);
+		Athlete inProgress = athletes.get(1);
+		Athlete guest = athletes.get(2);
+		Athlete disqualified = athletes.get(3);
+		setResult(finished, 90, 110);
+		inProgress.setValidation(false);
+		inProgress.setSnatch1ActualLift("85");
+		inProgress.setSnatch2ActualLift("-85");
+		inProgress.setSnatch3ActualLift("-85");
+		inProgress.setCleanJerk1ActualLift("105");
+		inProgress.setCleanJerk2ActualLift(null);
+		inProgress.setCleanJerk3ActualLift(null);
+		inProgress.setValidation(true);
+		setResult(guest, 80, 100);
+		setResult(disqualified, 75, 95);
+
+		EligibleForIndividualRankingStatus guestStatus = guest.getIndividualEligibilityStatus();
+		boolean guestEligible = guest.isEligibleForIndividualRanking();
+		EligibleForIndividualRankingStatus disqualifiedStatus = disqualified.getIndividualEligibilityStatus();
+		boolean disqualifiedEligible = disqualified.isEligibleForIndividualRanking();
+		UnfinishedCategories previousUnfinished = AthleteRepository.allUnfinishedCategories;
+		boolean previousNoInterim = JXLSWorkbookStreamSource.isNoInterimScoresInResults();
+		try {
+			guest.setIndividualEligibilityStatus(EligibleForIndividualRankingStatus.OOC_INVITED);
+			disqualified.setIndividualEligibilityStatus(EligibleForIndividualRankingStatus.DSQ_DOPING);
+			Category category = finished.getCategory();
+			category.setQualifyingTotal(0);
+			competition.computeMedalsByCategory(athletes);
+			finished.setBestAthleteRank(1);
+			inProgress.setBestAthleteRank(2);
+			PAthlete finishedP = new PAthlete(finished.getMainRankings());
+
+			UnfinishedCategories unfinished = new UnfinishedCategories();
+			unfinished.add(category);
+			AthleteRepository.setAllUnfinishedCategories(unfinished);
+			JXLSWorkbookStreamSource.setNoInterimScoresInResults(true);
+
+			assertEquals("category rank of a finished athlete waits for the category", "",
+			        finished.getTotalRankDisplay());
+			assertEquals("", finishedP.getTotalRankDisplay());
+			assertEquals("", finished.getSnatchRankDisplay());
+			assertEquals("", finished.getCleanJerkRankDisplay());
+			assertEquals("", finished.getCategoryScoreRankDisplay());
+			assertEquals("", inProgress.getTotalRankDisplay());
+			assertEquals("guest code is known before the category is finished", "Guest",
+			        guest.getTotalRankDisplay());
+			assertEquals("Guest", guest.getSnatchRankDisplay());
+			assertEquals("disqualification waits for the category", "", disqualified.getTotalRankDisplay());
+			assertEquals("best-athlete rank is not tied to a category", Integer.valueOf(1),
+			        finished.getBestLifterRankDisplay());
+			assertEquals(Integer.valueOf(1), finishedP.getBestLifterRankDisplay());
+			assertEquals(Integer.valueOf(2), inProgress.getBestLifterRankDisplay());
+			assertTrue("scores are shown while the category is unfinished", inProgress.getCategoryScore() > 0);
+
+			AthleteRepository.setAllUnfinishedCategories(new UnfinishedCategories());
+			assertEquals(Integer.valueOf(1), finished.getTotalRankDisplay());
+			assertEquals(Integer.valueOf(1), finishedP.getTotalRankDisplay());
+			assertEquals("DSQ", disqualified.getTotalRankDisplay());
+
+			AthleteRepository.setAllUnfinishedCategories(unfinished);
+			JXLSWorkbookStreamSource.setNoInterimScoresInResults(false);
+			assertEquals("ranks are shown when the switch is off", Integer.valueOf(1),
+			        finished.getTotalRankDisplay());
+		} finally {
+			JXLSWorkbookStreamSource.setNoInterimScoresInResults(previousNoInterim);
+			AthleteRepository.setAllUnfinishedCategories(previousUnfinished);
+			guest.setEligibleForIndividualRanking(guestEligible);
+			guest.setIndividualEligibilityStatus(guestStatus);
+			disqualified.setEligibleForIndividualRanking(disqualifiedEligible);
+			disqualified.setIndividualEligibilityStatus(disqualifiedStatus);
+		}
 	}
 
 	private static void printMedalTable(String title, List<Athlete> athletes, Category category) {
