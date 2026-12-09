@@ -1080,7 +1080,7 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 		layout.setColspan(fi2, 2);
 
 		this.individualEligibilityField = new ComboBox<>();
-		this.individualEligibilityField.setItems(EligibleForIndividualRankingStatus.values());
+		this.individualEligibilityField.setItems(EligibleForIndividualRankingStatus.selectableValues());
 		this.individualEligibilityField.setItemLabelGenerator(s -> Translator.translate("Eligibility." + s.name()));
 		bindField(this.binder.forField(this.individualEligibilityField), this.individualEligibilityField,
 		        Athlete::getEffectiveIndividualEligibilityStatus, Athlete::setIndividualEligibilityStatus);

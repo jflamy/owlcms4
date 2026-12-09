@@ -836,9 +836,8 @@ public class Competition {
 		if (participation == null) {
 			return;
 		}
-		if (status == EligibleForIndividualRankingStatus.OOC_QUALIFICATION) {
-			Integer total = participation.getAthlete() != null ? participation.getAthlete().getTotal() : null;
-			int rank = total != null && total <= 0 ? 0 : -1;
+		if (status.isInsufficientTotal()) {
+			int rank = status == EligibleForIndividualRankingStatus.DNF_NO_TOTAL ? 0 : -1;
 			participation.setTotalRank(rank);
 			participation.setCategoryScoreRank(rank);
 			participation.setCategoryScoreKgDelta(0);

@@ -117,7 +117,7 @@ public final class AthleteMetadataForm {
 		federationCodes.setWidthFull();
 
 		ComboBox<EligibleForIndividualRankingStatus> eligibility = new ComboBox<>();
-		eligibility.setItems(EligibleForIndividualRankingStatus.values());
+		eligibility.setItems(EligibleForIndividualRankingStatus.selectableValues());
 		eligibility.setItemLabelGenerator(s -> Translator.translate("Eligibility." + s.name()));
 		eligibility.setAllowCustomValue(false);
 		eligibility.setValue(initial.individualEligibilityStatus());

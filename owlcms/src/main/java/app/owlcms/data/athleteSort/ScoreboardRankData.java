@@ -186,22 +186,15 @@ public final class ScoreboardRankData {
 		if (eligibilityStatus == null) {
 			return Translator.translate("Results.Extra/Invited", locale);
 		}
-		if (eligibilityStatus.isDisqualification()) {
-			return translateOrDefault("Results.DSQ", "DSQ", locale);
-		}
-		return switch (eligibilityStatus) {
-			case OOC_QUALIFICATION -> totalRanking
-			        ? translateOrDefault("Results.DNQ", "DNQ", locale)
-			        : Translator.translate("Results.Extra/Invited", locale);
-			case OOC_INVITED -> translateOrDefault("Results.Guest", "Guest", locale);
-			case OOC_ADMINISTRATIVE, OOC_DID_NOT_MAKE_WEIGHT, OOC_OUT_OF_AGE_RANGE, OOC_OTHER ->
-			        translateOrDefault("Results.Extra", "NC", locale);
-			default -> Translator.translate("Results.Extra/Invited", locale);
-		};
+		return eligibilityStatus.getCode(locale);
 	}
 
 	public static Object formatExcelRank(Athlete athlete, Integer rank, Ranking ranking, Category category,
 	        Locale locale) {
+		String statusCode = statusCode(athlete, ranking, category, locale);
+		if (statusCode != null) {
+			return statusCode;
+		}
 		if (rank == null) {
 			return "";
 		}
@@ -218,6 +211,10 @@ public final class ScoreboardRankData {
 
 	public static String formatRank(Athlete athlete, Integer rank, Ranking ranking, Category category,
 	        String inProgressLabel, Locale locale) {
+		String statusCode = statusCode(athlete, ranking, category, locale);
+		if (statusCode != null) {
+			return statusCode;
+		}
 		if (rank == null) {
 			return inProgressLabel;
 		}
@@ -227,10 +224,7 @@ public final class ScoreboardRankData {
 			        : inProgressLabel;
 		}
 		if (rank < 0) {
-			EligibleForIndividualRankingStatus eligibilityStatus = athlete != null
-			        ? AthleteSorter.getEffectiveIndividualEligibilityStatus(athlete, category)
-			        : null;
-			return ineligibleRankLabel(eligibilityStatus, isTotalRanking(ranking), locale);
+			return ineligibleRankLabel(null, isTotalRanking(ranking), locale);
 		}
 		return rank.toString();
 	}
@@ -248,6 +242,19 @@ public final class ScoreboardRankData {
 
 	private static boolean isTotalRanking(Ranking ranking) {
 		return ranking != null && ranking != Ranking.SNATCH && ranking != Ranking.CLEANJERK;
+	}
+
+	private static String statusCode(Athlete athlete, Ranking ranking, Category category, Locale locale) {
+		if (athlete == null) {
+			return null;
+		}
+		EligibleForIndividualRankingStatus status =
+		        AthleteSorter.getEffectiveIndividualEligibilityStatus(athlete, category);
+		if (status.isRestrictedParticipation() || status.isDisqualification()
+		        || (status.isInsufficientTotal() && isTotalRanking(ranking))) {
+			return status.getCode(locale);
+		}
+		return null;
 	}
 
 	private static boolean isRankFinishedWithZero(Athlete athlete, Ranking ranking) {

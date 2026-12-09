@@ -1605,12 +1605,11 @@ public class Athlete {
 
 	@JsonIgnore
 	public int getBestLifterRank() {
-		EligibleForIndividualRankingStatus status = getEffectiveIndividualEligibilityStatus();
-		if (status == EligibleForIndividualRankingStatus.OOC_QUALIFICATION) {
-			Integer total = getTotal();
-			return total != null && total <= 0 ? 0 : -1;
+		EligibleForIndividualRankingStatus status = getParticipationStatus();
+		if (status == EligibleForIndividualRankingStatus.DNF_NO_TOTAL) {
+			return 0;
 		}
-		if (status != EligibleForIndividualRankingStatus.ELIGIBLE) {
+		if (!status.isInclusion()) {
 			return -1;
 		}
 		return JXLSWorkbookStreamSource.isNoInterimScoresInResults() && !isDone() ? 0 : getBestAthleteRank();
@@ -4843,7 +4842,15 @@ public class Athlete {
 				: EligibleForIndividualRankingStatus.OOC_INVITED;
 	}
 
+	@JsonIgnore
+	public EligibleForIndividualRankingStatus getParticipationStatus() {
+		return AthleteSorter.getEffectiveIndividualEligibilityStatus(this, getCategory());
+	}
+
 	public void setIndividualEligibilityStatus(EligibleForIndividualRankingStatus status) {
+		if (status != null && status.isInsufficientTotal()) {
+			throw new IllegalArgumentException("DNF participation statuses are computed and cannot be stored");
+		}
 		this.individualEligibilityStatus = status;
 		// If status is non-null, derive the boolean from the enum (ELIGIBLE -> true,
 		// others -> false).

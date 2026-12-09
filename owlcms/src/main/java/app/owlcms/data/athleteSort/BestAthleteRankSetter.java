@@ -21,8 +21,10 @@ final class BestAthleteRankSetter {
 			previousEligibleRank = 0;
 		}
 		int rank;
-		if (status == EligibleForIndividualRankingStatus.OOC_QUALIFICATION) {
-			rank = score > 0 ? -1 : 0;
+		if (status == EligibleForIndividualRankingStatus.DNF_NO_TOTAL) {
+			rank = 0;
+		} else if (status == EligibleForIndividualRankingStatus.DNF_INSUFFICIENT_TOTAL) {
+			rank = -1;
 		} else if (status != EligibleForIndividualRankingStatus.ELIGIBLE) {
 			rank = -1;
 		} else if (score <= 0) {

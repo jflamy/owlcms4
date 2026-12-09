@@ -412,31 +412,36 @@ public class AthleteSorter implements Serializable {
 	 * <li><b>Base eligibility</b> ({@link Athlete#getEffectiveIndividualEligibilityStatus()}): whether the athlete is in
 	 * competition at all (ELIGIBLE) or out of competition / disqualified for an administrative, weight, age, invitation
 	 * or disciplinary reason. This is category-independent.</li>
-	 * <li><b>Qualifying-total requirement for ranking</b>: when a category captures a qualifying total
-	 * ({@link Category#getQualifyingTotal()} &gt; 0), an athlete who finishes below that total is
-	 * excluded from the total ranking. This is reported as {@link
-	 * EligibleForIndividualRankingStatus#OOC_QUALIFICATION}.</li>
+	 * <li><b>Loss of total rank</b>: an athlete who had been eligible but can no longer produce a valid total is
+	 * reported as {@link EligibleForIndividualRankingStatus#DNF_NO_TOTAL}; an athlete who finishes above zero but
+	 * below a required qualifying total is reported as
+	 * {@link EligibleForIndividualRankingStatus#DNF_INSUFFICIENT_TOTAL}.</li>
 	 * </ol>
 	 * The championship's medal and ranking policies are independent (see
 	 * {@link Championship#isQualifyingTotalRequiredForMedals()} and
 	 * {@link Championship#isQualifyingTotalRequiredForRanking()}).
 	 * <p>
-	 * Note that {@code OOC_QUALIFICATION} only suppresses the <em>total</em> (and total-derived score) ranking. The
-	 * individual snatch and clean&amp;jerk lift medals are still awarded; see {@link #isEligibleForLiftRanking(Athlete)}.
+	 * Note that DNF only suppresses the <em>total</em> (and total-derived score) ranking. The individual snatch and
+	 * clean&amp;jerk lift medals are still awarded; see {@link #isEligibleForLiftRanking(Athlete)}.
 	 *
 	 * @param athlete  the athlete
 	 * @param category the category in which eligibility is being evaluated
-	 * @return the effective status, possibly {@code OOC_QUALIFICATION} when below the category qualifying total
+	 * @return the effective participation status
 	 */
 	public static EligibleForIndividualRankingStatus getEffectiveIndividualEligibilityStatus(Athlete athlete, Category category) {
 		if (athlete instanceof PAthlete) {
 			athlete = ((PAthlete) athlete)._getAthlete();
 		}
 		EligibleForIndividualRankingStatus status = athlete.getEffectiveIndividualEligibilityStatus();
-		if (status == EligibleForIndividualRankingStatus.ELIGIBLE
-		        && isQualifyingTotalRequiredForRanking(category)
-		        && isOutOfCompetitionForCategoryQualifyingTotal(athlete, category)) {
-			return EligibleForIndividualRankingStatus.OOC_QUALIFICATION;
+		if (status != EligibleForIndividualRankingStatus.ELIGIBLE) {
+			return status;
+		}
+		if (hasNoTotal(athlete)) {
+			return EligibleForIndividualRankingStatus.DNF_NO_TOTAL;
+		}
+		if (isQualifyingTotalRequiredForRanking(category)
+		        && hasInsufficientQualifyingTotal(athlete, category)) {
+			return EligibleForIndividualRankingStatus.DNF_INSUFFICIENT_TOTAL;
 		}
 		return status;
 	}
@@ -484,12 +489,14 @@ public class AthleteSorter implements Serializable {
 	}
 
 	/**
-	 * Whether the athlete is eligible for the <b>total</b> ranking/medal in the given category. This is {@code false}
-	 * when the athlete is below the category qualifying total ({@code OOC_QUALIFICATION}), as well as for any base
-	 * out-of-competition or disqualification status.
+	 * Whether the athlete takes part in the <b>total</b> ranking in the given category. An athlete without a total
+	 * ({@link EligibleForIndividualRankingStatus#DNF_NO_TOTAL}) still takes part and is ranked 0, so a bomb-out in
+	 * the snatch is still counted as competing for the clean&amp;jerk.
 	 */
 	public static boolean isEligibleForIndividualRanking(Athlete athlete, Category category) {
-		return getEffectiveIndividualEligibilityStatus(athlete, category) == EligibleForIndividualRankingStatus.ELIGIBLE;
+		EligibleForIndividualRankingStatus status = getEffectiveIndividualEligibilityStatus(athlete, category);
+		return status == EligibleForIndividualRankingStatus.ELIGIBLE
+		        || status == EligibleForIndividualRankingStatus.DNF_NO_TOTAL;
 	}
 
 	/**
@@ -510,21 +517,20 @@ public class AthleteSorter implements Serializable {
 	}
 
 	/**
-	 * Whether the athlete is out of competition for the <b>total</b> ranking because they did not reach the category
-	 * qualifying total.
+	 * Whether the athlete has a positive total below the category qualifying total.
 	 * <p>
 	 * This applies whenever a qualifying total has been captured for the category
 	 * ({@link Category#getQualifyingTotal()} &gt; 0) and the championship requires it for ranking.
 	 * <p>
 	 * The check is only meaningful once the athlete has finished competing ({@link Athlete#isDone(Integer)}); before
-	 * that, a still-rising total below the qualifying total must not be treated as out of competition. A bomb-out
-	 * (total {@code 0} or {@code null}) counts as below the qualifying total.
+	 * that, a still-rising total below the qualifying total must not be treated as insufficient. A zero total is
+	 * handled separately as {@link EligibleForIndividualRankingStatus#DNF_NO_TOTAL}.
 	 *
 	 * @param athlete  the athlete
 	 * @param category the category whose qualifying total applies
 	 * @return {@code true} when a qualifying total is captured and the athlete finished below it
 	 */
-	private static boolean isOutOfCompetitionForCategoryQualifyingTotal(Athlete athlete, Category category) {
+	private static boolean hasInsufficientQualifyingTotal(Athlete athlete, Category category) {
 		if (athlete == null || category == null || category.getQualifyingTotal() <= 0) {
 			return false;
 		}
@@ -532,7 +538,17 @@ public class AthleteSorter implements Serializable {
 			return false;
 		}
 		Integer total = athlete.getTotal();
-		return total == null || total < category.getQualifyingTotal();
+		return total != null && total > 0 && total < category.getQualifyingTotal();
+	}
+
+	private static boolean hasNoTotal(Athlete athlete) {
+		if (athlete == null || athlete.getActuallyAttemptedLifts() <= 0) {
+			return false;
+		}
+		boolean snatchedOut = athlete.getSnatchAttemptsDone() >= 3
+		        && (athlete.getBestSnatch() == null || athlete.getBestSnatch() <= 0);
+		Integer total = athlete.getTotal();
+		return snatchedOut || (athlete.isDone(null) && (total == null || total <= 0));
 	}
 
 	/**

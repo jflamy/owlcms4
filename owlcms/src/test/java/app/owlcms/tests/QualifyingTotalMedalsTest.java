@@ -110,8 +110,8 @@ public class QualifyingTotalMedalsTest {
 		assertRanks(athletes, 1, 2, -1, -1);
 		assertTotalMedals(athletes, true, true, false, false);
 		assertTeamPoints(athletes, 28, 25, 0, 0);
-		assertEquals("athlete below qualifying total gets OOC_QUALIFICATION dynamically",
-		        EligibleForIndividualRankingStatus.OOC_QUALIFICATION,
+		assertEquals("athlete below qualifying total gets DNF_INSUFFICIENT_TOTAL dynamically",
+		        EligibleForIndividualRankingStatus.DNF_INSUFFICIENT_TOTAL,
 		        AthleteSorter.getEffectiveIndividualEligibilityStatus(athletes.get(2), category));
 		assertEquals("base persisted eligibility status on athlete remains ELIGIBLE",
 		        EligibleForIndividualRankingStatus.ELIGIBLE,
@@ -160,13 +160,31 @@ public class QualifyingTotalMedalsTest {
 		        "DNF", athletes.get(3).getTotalRankDisplay());
 		assertEquals("French uses NQ for DNQ",
 		        "NQ", ScoreboardRankData.ineligibleRankLabel(
-		                EligibleForIndividualRankingStatus.OOC_QUALIFICATION, true, Locale.FRENCH));
+		                EligibleForIndividualRankingStatus.DNF_INSUFFICIENT_TOTAL, true, Locale.FRENCH));
 		assertEquals("Russian uses Cyrillic abbreviation for DNQ",
 		        "НКВ", ScoreboardRankData.ineligibleRankLabel(
-		                EligibleForIndividualRankingStatus.OOC_QUALIFICATION, true, Locale.forLanguageTag("ru")));
+		                EligibleForIndividualRankingStatus.DNF_INSUFFICIENT_TOTAL, true, Locale.forLanguageTag("ru")));
 		assertEquals("Japanese uses 未達 for DNQ",
 		        "未達", ScoreboardRankData.ineligibleRankLabel(
-		                EligibleForIndividualRankingStatus.OOC_QUALIFICATION, true, Locale.JAPANESE));
+		                EligibleForIndividualRankingStatus.DNF_INSUFFICIENT_TOTAL, true, Locale.JAPANESE));
+		assertEquals("stored OOC qualification uses the pre-start extra code",
+		        "NC", ScoreboardRankData.ineligibleRankLabel(
+		                EligibleForIndividualRankingStatus.OOC_QUALIFICATION, true, Locale.ENGLISH));
+		assertEquals("bomb-out has a computed DNF_NO_TOTAL status",
+		        EligibleForIndividualRankingStatus.DNF_NO_TOTAL,
+		        AthleteSorter.getEffectiveIndividualEligibilityStatus(athletes.get(3), category));
+
+		setSnatchOut(athletes.get(3), 75);
+		assertEquals("snatch bomb-out loses the total before the clean&jerk",
+		        EligibleForIndividualRankingStatus.DNF_NO_TOTAL,
+		        AthleteSorter.getEffectiveIndividualEligibilityStatus(athletes.get(3), category));
+		assertTrue("snatch bomb-out still competes, so its category is not finished",
+		        AthleteSorter.isEligibleForIndividualRanking(athletes.get(3), category));
+
+		Athlete guest = new Athlete();
+		guest.setIndividualEligibilityStatus(EligibleForIndividualRankingStatus.OOC_INVITED);
+		assertEquals("never-ranked guest shows the code before any attempts",
+		        "Guest", ScoreboardRankData.formatExcelRank(guest, 0, Ranking.SNATCH, null, Locale.ENGLISH));
 
 		championship.setQualifyingTotalRequiredForMedals(false);
 		championship.setQualifyingTotalRequiredForRanking(false);
@@ -417,6 +435,17 @@ public class QualifyingTotalMedalsTest {
 		athlete.setCleanJerk1ActualLift("-95");
 		athlete.setCleanJerk2ActualLift("-95");
 		athlete.setCleanJerk3ActualLift("-95");
+		athlete.setValidation(true);
+	}
+
+	private static void setSnatchOut(Athlete athlete, int snatch) {
+		athlete.setValidation(false);
+		athlete.setSnatch1ActualLift(Integer.toString(-snatch));
+		athlete.setSnatch2ActualLift(Integer.toString(-snatch));
+		athlete.setSnatch3ActualLift(Integer.toString(-snatch));
+		athlete.setCleanJerk1ActualLift(null);
+		athlete.setCleanJerk2ActualLift(null);
+		athlete.setCleanJerk3ActualLift(null);
 		athlete.setValidation(true);
 	}
 }
