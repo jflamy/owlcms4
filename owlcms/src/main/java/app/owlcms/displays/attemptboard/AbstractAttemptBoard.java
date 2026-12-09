@@ -43,6 +43,7 @@ import app.owlcms.components.elements.DecisionElement;
 import app.owlcms.components.elements.PlatesElement;
 import app.owlcms.data.athlete.Athlete;
 import app.owlcms.data.athlete.AthleteRepository;
+import app.owlcms.data.athlete.EligibleForIndividualRankingStatus;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.FeatureSwitch;
@@ -837,13 +838,10 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 		}
 
 		String firstName = athlete.getFirstName();
-		if (!athlete.isEligibleForIndividualRanking() && firstName != null && !firstName.isBlank()) {
-			firstName = switch (athlete.getEffectiveIndividualEligibilityStatus()) {
-				case OOC_INVITED -> Translator.translate("Attempt.Guest", firstName);
-				case OOC_ADMINISTRATIVE, OOC_DID_NOT_MAKE_WEIGHT, OOC_OUT_OF_AGE_RANGE, OOC_OTHER ->
-				        Translator.translate("Attempt.Extra", firstName);
-				default -> Translator.translate("Attempt.Extra/Invited", firstName);
-			};
+		EligibleForIndividualRankingStatus participationStatus = athlete.getParticipationStatus();
+		if (participationStatus.isRestrictedParticipation()) {
+			firstName = Translator.translate("Attempt.NameWithCode", firstName != null ? firstName : "",
+			        participationStatus.getCode(getLocale())).trim();
 		}
 		builder.firstName(firstName)
 				.teamName(computeTeamName(athlete));

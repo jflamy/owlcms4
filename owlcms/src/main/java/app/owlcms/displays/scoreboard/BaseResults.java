@@ -363,7 +363,7 @@ public class BaseResults extends LitTemplate
 			return "";
 		}
 		String fullName = getScoreboardDisplayName(athlete);
-		if (!athlete.isEligibleForIndividualRanking() && !fullName.isBlank()) {
+		if (athlete.getParticipationStatus().isRestrictedParticipation() && !fullName.isBlank()) {
 			return Translator.translate("Scoreboard.Extra/Invited", fullName);
 		}
 		return fullName;
@@ -1135,7 +1135,7 @@ public class BaseResults extends LitTemplate
 		String category;
 		category = curCat != null ? curCat.getDisplayName() : "";
 		String fullName = getScoreboardDisplayName(a);
-		if (!a.isEligibleForIndividualRanking() && !fullName.isBlank()) {
+		if (a.getParticipationStatus().isRestrictedParticipation() && !fullName.isBlank()) {
 			fullName = Translator.translate("Scoreboard.Extra/Invited", fullName);
 		}
 		ja.put("teamName", a.getTeam() != null ? a.getTeam() : "");
@@ -1189,7 +1189,7 @@ public class BaseResults extends LitTemplate
 			// add marker by using a unicode character defined in the translation file
 			fullName = Translator.translate("PreviousAthleteOnJuryScoreboard", fullName);
 		}
-		if (!a.isEligibleForIndividualRanking()) {
+		if (a.getParticipationStatus().isRestrictedParticipation()) {
 			highlight = highlight + " outOfCompetition";
 		}
 		ja.put("fullName", fullName);

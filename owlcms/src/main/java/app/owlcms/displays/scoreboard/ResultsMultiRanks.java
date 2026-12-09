@@ -65,7 +65,7 @@ public class ResultsMultiRanks extends Results {
 		String category;
 		category = curCat != null ? curCat.getDisplayName() : "";
 		String fullName = getScoreboardDisplayName(a);
-		if (!a.isEligibleForIndividualRanking() && !fullName.isBlank()) {
+		if (a.getParticipationStatus().isRestrictedParticipation() && !fullName.isBlank()) {
 			fullName = Translator.translate("Scoreboard.Extra/Invited", fullName);
 		}
 		ja.put("fullName", fullName);
