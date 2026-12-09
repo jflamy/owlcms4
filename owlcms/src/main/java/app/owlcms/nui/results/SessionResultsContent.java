@@ -592,6 +592,7 @@ public class SessionResultsContent extends AthleteGridContent implements HasDyna
 		this.downloadDialog = new JXLSDownloader(
 		        () -> {
 			        JXLSWinningSheet rs = new JXLSWinningSheet();
+			        rs.setRespectNoInterimScoresInResults(true);
 			        Ranking computeScoringSystem = computeScoringSystem();
 			        rs.setBestLifterScoringSystem(computeScoringSystem);
 			        rs.setIncludeRecords(Boolean.TRUE.equals(this.includeRecords.getValue()));
