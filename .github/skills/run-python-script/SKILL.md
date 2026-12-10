@@ -1,6 +1,6 @@
 ---
 name: run-python-script
-description: "Use when: running an ad hoc Python script, using python -c for inspection or file transforms, editing ZIP/XLSX/XML files with Python, or choosing between python and python3 on macOS/Linux/Windows. Keywords: python script, python3, python -c, zipfile, one-off Python command, interpreter check."
+description: "Use when: running an ad hoc Python script, using python -c for inspection or file transforms, editing ZIP/XLSX/XML files with Python, or choosing the Python interpreter. Keywords: python script, python3, python -c, zipfile, one-off Python command, interpreter check."
 ---
 
 # Run Python Script
@@ -31,8 +31,8 @@ Run Python helper logic with the right interpreter, without tripping over shell 
 
 ## Shell Rules
 
-- Use bash-compatible syntax for commands.
-- Avoid inline heredocs for Python snippets in Git Bash or mixed shell environments.
+- The shell is zsh on macOS (see `AGENTS.md`). Put `python3 -c` code in single quotes so `!`, `$`, and backticks reach Python unchanged.
+- Prefer a temporary `.py` file to a heredoc for multi-line Python.
 - Avoid long `python3 -c` commands when nested quotes, XML, JSON, or regular expressions make shell parsing fragile.
 
 ## File Safety Rules
@@ -65,6 +65,5 @@ When using this skill:
 
 ## Do Not
 
-- Do not use Python heredocs for inline scripts in Git Bash or cross-platform sessions.
 - Do not overwrite source files before checking expected match counts.
 - Do not leave temporary helper scripts behind unless they are intentionally useful.

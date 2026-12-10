@@ -554,7 +554,7 @@ No decisions remain open.
 
 ## 18. Repository constraints for the implementer
 
-- Read `.github/copilot-instructions.md` and `AGENTS.md` first.
+- Read `AGENTS.md` first.
 - No `mvn`, builds or test runs without explicit human consent. No git commits/pushes without consent.
 - No fully-qualified class names in Java sources; add imports.
 - No hard-coded UI strings; translation keys only (§15). Never edit `translation4.csv`.
