@@ -42,13 +42,14 @@ import app.owlcms.data.athleteSort.ScoreboardRankData;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.category.UnfinishedCategories;
 import app.owlcms.data.config.Config;
-import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.competition.Competition;
+import app.owlcms.data.export.v2.V2Json;
 import app.owlcms.data.jpa.JPAService;
 import app.owlcms.spreadsheet.JXLSResultSheet;
 import app.owlcms.spreadsheet.JXLSWorkbookStreamSource;
 import app.owlcms.spreadsheet.PAthlete;
 import ch.qos.logback.classic.Logger;
+import tools.jackson.databind.JsonNode;
 
 public class QualifyingTotalMedalsTest {
 	private static final Logger logger = (Logger) LoggerFactory.getLogger(QualifyingTotalMedalsTest.class);
@@ -196,31 +197,18 @@ public class QualifyingTotalMedalsTest {
 		assertRanks(athletes, 1, 2, 3, 4);
 		assertTotalMedals(athletes, true, true, true, false);
 		assertTeamPoints(athletes, 28, 25, 23, 22);
-	}
 
-	@Test
-	public void usawSessionBlocksDisableBothQualificationPolicies() {
-		Championship championship = Championship.of(null);
-		Championship copy = new Championship("Copy", ChampionshipType.U);
-		Config config = Config.getCurrent();
-		Competition competition = Competition.getCurrent();
-		boolean previous = config.getFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS);
-		boolean previousImwa = competition.isImwa();
 		championship.setQualifyingTotalRequiredForMedals(true);
 		championship.setQualifyingTotalRequiredForRanking(true);
-		config.setFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS, true);
-		try {
-			competition.setImwa(false);
-			assertFalse(championship.isQualifyingTotalRequiredForMedals());
-			assertFalse(championship.isQualifyingTotalRequiredForRanking());
-			copy.copyCompetitionSettingsFrom(championship);
-			config.setFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS, false);
-			assertTrue(copy.isQualifyingTotalRequiredForMedals());
-			assertTrue(copy.isQualifyingTotalRequiredForRanking());
-		} finally {
-			config.setFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS, previous);
-			competition.setImwa(previousImwa);
-		}
+		category.setQualifyingTotal(0);
+		competition.computeMedalsByCategory(athletes);
+		printMedalTable("No QT, both requirements on", athletes, category);
+		assertRanks(athletes, 1, 2, 3, 4);
+		assertTotalMedals(athletes, true, true, true, false);
+		assertTeamPoints(athletes, 28, 25, 23, 22);
+		assertEquals("without a qualifying total there is no ranking check",
+		        EligibleForIndividualRankingStatus.ELIGIBLE,
+		        AthleteSorter.getEffectiveIndividualEligibilityStatus(athletes.get(3), category));
 	}
 
 	@Test
@@ -228,13 +216,10 @@ public class QualifyingTotalMedalsTest {
 		Championship championship = Championship.of(null);
 		Championship copy = new Championship("Imwa Copy", ChampionshipType.U);
 		Competition competition = Competition.getCurrent();
-		Config config = Config.getCurrent();
 		boolean previousImwa = competition.isImwa();
-		boolean previousUsaw = config.getFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS);
 		championship.setQualifyingTotalRequiredForMedals(false);
 		championship.setQualifyingTotalRequiredForRanking(true);
 		try {
-			config.setFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS, false);
 			competition.setImwa(true);
 			assertTrue(championship.isQualifyingTotalRequiredForMedals());
 			assertFalse(championship.isQualifyingTotalRequiredForRanking());
@@ -244,7 +229,27 @@ public class QualifyingTotalMedalsTest {
 			assertTrue(copy.isQualifyingTotalRequiredForRanking());
 		} finally {
 			competition.setImwa(previousImwa);
-			config.setFeatureSwitchValue(FeatureSwitch.USAW_SESSION_BLOCKS, previousUsaw);
+		}
+	}
+
+	@Test
+	public void v2ExportCarriesTheQualificationPoliciesInForce() {
+		Championship championship = new Championship("Export", ChampionshipType.U);
+		Competition competition = Competition.getCurrent();
+		boolean previousImwa = competition.isImwa();
+		championship.setQualifyingTotalRequiredForMedals(false);
+		championship.setQualifyingTotalRequiredForRanking(true);
+		try {
+			competition.setImwa(true);
+			JsonNode imwa = V2Json.toJson(championship);
+			assertTrue(imwa.get("qualifyingTotalRequiredForMedals").asBoolean());
+			assertFalse(imwa.get("qualifyingTotalRequiredForRanking").asBoolean());
+			competition.setImwa(false);
+			JsonNode stored = V2Json.toJson(championship);
+			assertFalse(stored.get("qualifyingTotalRequiredForMedals").asBoolean());
+			assertTrue(stored.get("qualifyingTotalRequiredForRanking").asBoolean());
+		} finally {
+			competition.setImwa(previousImwa);
 		}
 	}
 

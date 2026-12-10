@@ -8,7 +8,6 @@ package app.owlcms.data.agegroup;
 
 import app.owlcms.data.athleteSort.Ranking;
 import app.owlcms.data.competition.Competition;
-import app.owlcms.data.config.FeatureSwitch;
 
 public class DefaultChampionship extends Championship {
 
@@ -93,9 +92,6 @@ public class DefaultChampionship extends Championship {
 
 	@Override
 	public boolean isQualifyingTotalRequiredForMedals() {
-		if (FeatureSwitch.USAW_SESSION_BLOCKS.isEffective()) {
-			return false;
-		}
 		if (Competition.getCurrent().isEffectiveImwa()) {
 			return true;
 		}
@@ -105,9 +101,6 @@ public class DefaultChampionship extends Championship {
 
 	@Override
 	public boolean isQualifyingTotalRequiredForRanking() {
-		if (FeatureSwitch.USAW_SESSION_BLOCKS.isEffective()) {
-			return false;
-		}
 		if (Competition.getCurrent().isEffectiveImwa()) {
 			return false;
 		}

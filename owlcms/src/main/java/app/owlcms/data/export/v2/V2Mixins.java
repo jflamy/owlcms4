@@ -245,6 +245,13 @@ final class V2Mixins {
 	abstract static class ChampionshipMixin {
 		@JsonIgnore
 		Long id;
+
+		/** The qualifying total policies in force (IMWA rules replace the stored values); read back as stored values. */
+		@JsonProperty("qualifyingTotalRequiredForMedals")
+		abstract boolean isQualifyingTotalRequiredForMedals();
+
+		@JsonProperty("qualifyingTotalRequiredForRanking")
+		abstract boolean isQualifyingTotalRequiredForRanking();
 	}
 
 	abstract static class TimetableEntryMixin {

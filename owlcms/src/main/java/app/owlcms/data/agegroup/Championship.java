@@ -625,9 +625,6 @@ public class Championship implements Comparable<Championship>, Serializable {
 	}
 
 	public boolean isQualifyingTotalRequiredForMedals() {
-		if (FeatureSwitch.USAW_SESSION_BLOCKS.isEffective()) {
-			return false;
-		}
 		if (Competition.getCurrent().isEffectiveImwa()) {
 			return true;
 		}
@@ -642,9 +639,6 @@ public class Championship implements Comparable<Championship>, Serializable {
 	}
 
 	public boolean isQualifyingTotalRequiredForRanking() {
-		if (FeatureSwitch.USAW_SESSION_BLOCKS.isEffective()) {
-			return false;
-		}
 		if (Competition.getCurrent().isEffectiveImwa()) {
 			return false;
 		}
