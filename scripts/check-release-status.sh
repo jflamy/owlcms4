@@ -76,11 +76,31 @@ is_non_build_file() {
     release.sh|ReleaseNotes.md|*/ReleaseNotes.md)
       return 0
       ;;
+    AGENTS.md|*/AGENTS.md|CLAUDE.md|*/CLAUDE.md|.github/copilot-instructions.md|.github/skills/*|.github/agents/*|.claude/*|specifications/*)
+      return 0
+      ;;
   esac
   if [[ "${repo}" == owlcms* && "${path}" == scripts/* ]]; then
     return 0
   fi
   return 1
+}
+
+# Prints, one per line, the commits since latest_tag that change at least one build file.
+build_commits() {
+  local repo="$1"
+  local repo_dir="$2"
+  local latest_tag="$3"
+  local sha path
+  while IFS= read -r sha; do
+    while IFS= read -r path; do
+      [[ -z "${path}" ]] && continue
+      if ! is_non_build_file "${repo}" "${path}"; then
+        git -C "${repo_dir}" --no-pager log -1 --oneline "${sha}"
+        break
+      fi
+    done < <(git -C "${repo_dir}" diff-tree --no-commit-id --name-only -r "${sha}")
+  done < <(git -C "${repo_dir}" rev-list "${latest_tag}..HEAD")
 }
 
 commits_have_build_changes() {
@@ -178,7 +198,13 @@ for repo in "${REPOS[@]}"; do
   elif [[ "${ahead}" -gt 0 ]]; then
     if commits_have_build_changes "${repo}" "${repo_dir}" "${latest_tag}"; then
       status="BUILD REQUIRED"
-      detail="+${ahead} ${commit_word} since ${latest_tag}"
+      commits="$(build_commits "${repo}" "${repo_dir}" "${latest_tag}")"
+      build_count="$(printf '%s\n' "${commits}" | grep -c . || true)"
+      build_word="commits"
+      if [[ "${build_count}" == "1" ]]; then
+        build_word="commit"
+      fi
+      detail="+${build_count} build ${build_word} since ${latest_tag}"
       if [[ -n "${release_tag}" && "${release_tag}" != "${latest_tag}" ]]; then
         if [[ "${release_tag_exists}" == "false" ]]; then
           detail="${detail}; release.sh=${release_tag} not tagged"
@@ -187,8 +213,11 @@ for repo in "${REPOS[@]}"; do
         fi
       fi
       needs_build=1
-      commits="$(git -C "${repo_dir}" --no-pager log --oneline "${latest_tag}..HEAD")"
-      details+=("=== ${repo} (${ahead} ${commit_word} since ${latest_tag}) ==="$'\n'"${commits}")
+      header="=== ${repo} (${build_count} build ${build_word} since ${latest_tag}"
+      if (( build_count < ahead )); then
+        header="${header}; $((ahead - build_count)) metadata/scripting not listed"
+      fi
+      details+=("${header}) ==="$'\n'"${commits}")
     elif [[ "${dirty_count}" -gt 0 ]] && dirty_has_build_changes "${repo}" "${repo_dir}"; then
       status="DIRTY"
       detail="${dirty_count} uncommitted ${file_word}"
