@@ -77,5 +77,5 @@ Mostly NOT relevant to owlcms (client-side React/Hilla):
 - Do not create Vaadin UI objects in unit tests — see the `add-test-case` skill.
 - `OwlcmsSession.getLocale()` / `OwlcmsSession.withFop()` rely on `UI.getCurrent()`; capture
   values on the UI thread before entering background threads/callbacks (see `AGENTS.md`).
-- After editing Java, validate with the `verify-java-fix` skill (`get_errors`) and run the
+- After editing Java, validate with the `verify-java-fix` skill (workspace diagnostics) and run the
   relevant tests as described in the `run-maven-test` skill.

@@ -29,14 +29,14 @@ A Java fix is not complete when:
 ## Required Workflow
 
 1. Identify every Java file you edited for the task.
-2. Run `get_errors` on those files after the edit.
+2. Check the workspace diagnostics (the Problems panel) for those files after the edit: `get_errors` in Copilot, the problems tool in Claude. If no diagnostics tool is available, compile the change by running the relevant tests as described in the `run-maven-test` skill.
 3. If errors remain, treat the task as still in progress and fix the code or clearly report the blocker.
-4. Only after `get_errors` is clean should you describe the Java fix as completed.
-5. If builds or tests are restricted by repository policy, say that explicitly, but do not confuse that with syntax validation. `get_errors` is still required.
+4. Only after the diagnostics are clean should you describe the Java fix as completed.
+5. If builds or tests are restricted by repository policy, say that explicitly, but do not confuse that with syntax validation. The diagnostics check is still required.
 
 ## Reporting Rules
 
-- Do not say "fixed" or "done" for Java changes if `get_errors` still reports syntax or compile problems.
+- Do not say "fixed" or "done" for Java changes if the diagnostics still report syntax or compile problems.
 - If the code is partially repaired but not clean, say exactly that.
 - Distinguish between:
   - workspace syntax or compile validation
@@ -47,13 +47,12 @@ A Java fix is not complete when:
 
 - In `owlcms4`, Maven test runs are routine (see the `run-maven-test` skill); other builds require human consent.
 - Test runs do not replace checking workspace Java errors after edits.
-- Prefer `get_errors` for immediate validation of edited Java files.
 
 ## Expected Output
 
 When using this skill:
 
-- validate the edited Java files with `get_errors`
+- validate the edited Java files with the workspace diagnostics
 - fix remaining syntax issues before closing the task when feasible
 - report clearly whether Java validation is clean
 - separately mention when Maven or tests were not run
