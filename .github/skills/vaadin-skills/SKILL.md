@@ -1,6 +1,6 @@
 ---
 name: vaadin-skills
-description: "Use when: writing, styling, fixing, or reviewing Vaadin UI code in owlcms_67 (Vaadin Flow, Java server-side) — layouts, forms/Binder, Grid/ComboBox data providers, theming, routing/navigation, security, or Vaadin tests. Keywords: Vaadin, Flow, Vaadin 25, HorizontalLayout, VerticalLayout, FlexLayout, AppLayout, Binder, GridField, Grid, ComboBox, data provider, Lumo, Aura theme, route, TestBench, Browserless. This skill points to the official Vaadin agent-skills and the Vaadin MCP server."
+description: "Use when: writing, styling, fixing, or reviewing Vaadin UI code in owlcms (Vaadin Flow, Java server-side) — layouts, forms/Binder, Grid/ComboBox data providers, theming, routing/navigation, security, or Vaadin tests. Keywords: Vaadin, Flow, Vaadin 25, HorizontalLayout, VerticalLayout, FlexLayout, AppLayout, Binder, GridField, Grid, ComboBox, data provider, Lumo, Aura theme, route, TestBench, Browserless. This skill points to the official Vaadin agent-skills and the Vaadin MCP server."
 ---
 
 # Vaadin Skills (pointer)
@@ -77,5 +77,5 @@ Mostly NOT relevant to owlcms (client-side React/Hilla):
 - Do not create Vaadin UI objects in unit tests — see the `add-test-case` skill.
 - `OwlcmsSession.getLocale()` / `OwlcmsSession.withFop()` rely on `UI.getCurrent()`; capture
   values on the UI thread before entering background threads/callbacks (see copilot-instructions).
-- After editing Java, validate with the `verify-java-fix` skill (`get_errors`), do not run Maven
-  without explicit consent.
+- After editing Java, validate with the `verify-java-fix` skill (`get_errors`) and run the
+  relevant tests as described in the `run-maven-test` skill.

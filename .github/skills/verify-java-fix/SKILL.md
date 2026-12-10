@@ -45,8 +45,8 @@ A Java fix is not complete when:
 
 ## Repository-Specific Notes
 
-- In `owlcms4`, local Maven and full builds require human consent.
-- That restriction does not remove the obligation to check workspace Java errors after edits.
+- In `owlcms4`, Maven test runs are routine (see the `run-maven-test` skill); other builds require human consent.
+- Test runs do not replace checking workspace Java errors after edits.
 - Prefer `get_errors` for immediate validation of edited Java files.
 
 ## Expected Output
