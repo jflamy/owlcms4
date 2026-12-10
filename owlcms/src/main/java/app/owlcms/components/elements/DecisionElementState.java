@@ -60,8 +60,6 @@ public class DecisionElementState {
 			long generation) {
 	}
 
-	public static final long MINIMUM_DOWN_SIGNAL_VISIBLE_MS = 1500L;
-
 	private final AtomicLong decisionDisplayGeneration = new AtomicLong();
 	private final AtomicLong juryDisplayGeneration = new AtomicLong();
 	private boolean showJuryDecisions;

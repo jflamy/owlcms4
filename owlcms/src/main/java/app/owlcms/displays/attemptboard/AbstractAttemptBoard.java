@@ -315,9 +315,6 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 		}
 		if (this.decisions != null) {
 			this.decisions.setFop(fop);
-			// Keep the down signal visible for 1.5 s before showing an IMMEDIATE decision
-			// so athletes and spectators can see the down signal.
-			this.decisions.setDownSignalHoldMs(DecisionElement.MINIMUM_DOWN_SIGNAL_VISIBLE_MS);
 			// with a jury, the board stays on the athlete under review while the announcer moves to the next athlete
 			this.decisions.getDecisionState().setHoldForReview(true);
 		}

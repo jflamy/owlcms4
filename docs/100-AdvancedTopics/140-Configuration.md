@@ -47,7 +47,8 @@ The same `timing/timing.properties` file sets how long the referee decision and 
 
 | Key                       | Default | Description                                                                 |
 | ------------------------- | ------- | --------------------------------------------------------------------------- |
-| decisionVisibleDuration   | 3500    | How long the referee decision is shown before the competition moves to the next athlete. Also how long the attempt board shows a jury outcome before going back to the current athlete. |
+| minimumDownSignalDuration | 1000    | In immediate-decision mode, minimum time in milliseconds before the down signal is replaced by the referee decision. The down signal stays longer if the last referee has not decided. Values are limited to 0–2500. |
+| decisionVisibleDuration   | 3500    | How long the referee decision is shown before the competition moves to the next athlete. Also how long the attempt board shows a jury outcome before going back to the current athlete. Values below 3500 are raised to 3500. |
 | juryDecisionHold          | 5000    | How long the attempt board stays on the athlete under review after the last jury vote. |
 | juryOutcomeCardDuration   | 5000    | How long the attempt board shows the jury outcome card.                     |
 | decisionBlockHold         | 20000   | How long the scoreboard decision block shows the prior decision or the jury outcome. |

@@ -42,9 +42,9 @@ import ch.qos.logback.classic.Logger;
 ///
 /// | View | Athlete Timer | Break Timer | Stopwatch | Decision Lights | Referee Decision Behavior |
 /// |---|---|---|---|---|---|
-/// | Attempt board | `AthleteTimerElement` | `BreakTimerElement` | no | `DecisionElement` | Public behavior: toggle off waits until `DECISION_VISIBLE`; toggle on shows `INITIAL_DECISION` immediately, then live reversals for 3 seconds until final. |
+/// | Attempt board | `AthleteTimerElement` | `BreakTimerElement` | no | `DecisionElement` | Public behavior: the down signal remains visible for the configured minimum, then the referee decision is shown; reversals stay live until the 3-second commit. |
 /// | Decision board | `AthleteTimerElement` | `BreakTimerElement` | no | `DecisionElement` | Same public behavior as attempt board. |
-/// | Scoreboard | `AthleteTimerElement` | `BreakTimerElement` | decision section uses `StopwatchTimerElement` | main: `DecisionElement`; decision section: `DecisionBlockDecisionElement` | Public behavior: toggle off waits until `DECISION_VISIBLE`; toggle on shows `INITIAL_DECISION` immediately, then live reversals for 3 seconds until final. |
+/// | Scoreboard | `AthleteTimerElement` | `BreakTimerElement` | decision section uses `StopwatchTimerElement` | main: `DecisionElement`; decision section: `DecisionBlockDecisionElement` | Public behavior: the down signal remains visible for the configured minimum, then the referee decision is shown; reversals stay live until the 3-second commit. |
 /// | Jury keypad | review `PassiveTimerElement` | no | no | `JuryDisplayDecisionElement` | Live referee decisions always; no 3-second public delay. |
 /// | Control console | `PassiveTimerElement` | `BreakTimerElement` | no | `PassiveDecisionElement` | Parent-driven; live lights only when the announcer/marshal toggle is on. |
 /// | Jury console | inherited `PassiveTimerElement` | inherited `BreakTimerElement` | no | `PassiveDecisionElement` | Parent-driven live referee decisions. |
@@ -57,7 +57,6 @@ public abstract class AbstractDecisionElement extends LitTemplate
 
 	final private static Logger logger = (Logger) LoggerFactory.getLogger(AbstractDecisionElement.class);
 	final private static Logger uiEventLogger = (Logger) LoggerFactory.getLogger("UI" + logger.getName());
-	public static final long MINIMUM_DOWN_SIGNAL_VISIBLE_MS = FieldOfPlay.MINIMUM_DOWN_SIGNAL_VISIBLE_MS;
 	static {
 		logger.setLevel(Level.INFO);
 		uiEventLogger.setLevel(Level.INFO);
@@ -201,16 +200,6 @@ public abstract class AbstractDecisionElement extends LitTemplate
 		this.decisionState.setDontReset(dontReset);
 	}
 
-	/**
-	 * Set the minimum time the down signal stays visible before an IMMEDIATE decision replaces it.
-	 * 0 (default) = show decision immediately. Attempt and decision boards should set this
-	 * to a non-zero value so athletes and spectators see the down signal.
-	 */
-	public void setDownSignalHoldMs(long downSignalHoldMs) {
-		// The FieldOfPlay controls DOWN minimum visibility and emits UIEvent.Decision
-		// only when the decision should be rendered.
-	}
-
 	public void setJury(boolean juryMode) {
 		this.setJuryMode(juryMode);
 		getElement().setProperty("jury", juryMode);
@@ -227,10 +216,6 @@ public abstract class AbstractDecisionElement extends LitTemplate
 	public void setLiveRefereeUpdates(boolean liveRefereeUpdates) {
 		this.liveRefereeUpdates = liveRefereeUpdates;
 		setLiveReferee(liveRefereeUpdates);
-	}
-
-	public void setLiveRefereeUpdatesDuringImmediateWindowOnly(boolean liveRefereeUpdatesDuringImmediateWindowOnly) {
-		// Timing windows are controlled by FieldOfPlay UI events, not by the renderer.
 	}
 
 	public void setResetOnClockStart(boolean resetOnClockStart) {
@@ -296,17 +281,6 @@ public abstract class AbstractDecisionElement extends LitTemplate
 
 	protected void onStartTimer(UIEvent.StartTime e) {
 		setEnabled(e, true);
-	}
-
-	protected void markDownSignalVisible() {
-	}
-
-	protected void showImmediateDecisionAfterMinimumDownSignal(UIEvent.InitialDecision e, boolean announcerForced) {
-		this.decisionState.slaveInitialDecision(e);
-	}
-
-	protected boolean isImmediatePreviewWindowActive() {
-		return false;
 	}
 
 	protected void showDecisionLights(Boolean decision, Boolean ref1, Boolean ref2, Boolean ref3, boolean singleLight,

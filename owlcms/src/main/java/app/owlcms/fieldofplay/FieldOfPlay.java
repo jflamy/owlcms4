@@ -154,8 +154,11 @@ public class FieldOfPlay implements IUnregister {
 	 */
 	public static final long JURY_DECISION_VISIBLE_MAX_MS = -1;
 	public static final long DECISION_INPUT_IGNORE_WINDOW_MS = 15000;
-	public static final long MINIMUM_DOWN_SIGNAL_VISIBLE_MS = 1500L;
 	public static final int REVERSAL_DELAY = 3000;
+	public static final int DECISION_TIMER_SAFETY_MARGIN_MS = 500;
+	public static final int MAXIMUM_DOWN_SIGNAL_VISIBLE_MS = REVERSAL_DELAY - DECISION_TIMER_SAFETY_MARGIN_MS;
+	public static final int MINIMUM_DECISION_VISIBLE_DURATION_MS = REVERSAL_DELAY
+	        + DECISION_TIMER_SAFETY_MARGIN_MS;
 	private static final int DEFAULT_BREAK_DURATION = 10 * 60 * 1000;
 	private static final int WAKEUP_DURATION_MS = 20000;
 
@@ -396,7 +399,7 @@ public class FieldOfPlay implements IUnregister {
 	private boolean showDecisionsImmediately;
 	private InputKind currentInputKind;
 	private long ignoreDecisionInputsUntil;
-	private long minimumDownSignalVisibleMs = MINIMUM_DOWN_SIGNAL_VISIBLE_MS;
+	private long minimumDownSignalVisibleMs = Competition.minimumDownSignalDuration;
 	private long recordNotificationDelayMs = 500;
 	private int reversalDelay = REVERSAL_DELAY;
 	private long downSignalVisibleSince;

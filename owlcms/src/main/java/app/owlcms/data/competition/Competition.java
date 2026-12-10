@@ -107,7 +107,10 @@ public class Competition {
 	public static int breakTimerInitialWarning = 60000;
 	public static int breakTimerFinalWarning = 30000;
 	// Decision and jury display durations, in milliseconds.
-	public static int decisionVisibleDuration = 3500;
+	public static final int DEFAULT_MINIMUM_DOWN_SIGNAL_DURATION = 1000;
+	public static int minimumDownSignalDuration = DEFAULT_MINIMUM_DOWN_SIGNAL_DURATION;
+	public static final int DEFAULT_DECISION_VISIBLE_DURATION = FieldOfPlay.MINIMUM_DECISION_VISIBLE_DURATION_MS;
+	public static int decisionVisibleDuration = DEFAULT_DECISION_VISIBLE_DURATION;
 	public static final int DEFAULT_JURY_DECISION_HOLD = 5000;
 	public static int juryDecisionHold = DEFAULT_JURY_DECISION_HOLD;
 	public static int juryOutcomeCardDuration = 5000;
@@ -175,9 +178,18 @@ public class Competition {
 		if (breakTimerFinalWarning != prev) logger.info("timing override: breakTimerFinalWarning = {} ms (was {})", breakTimerFinalWarning, prev);
 
 		prev = decisionVisibleDuration;
-		decisionVisibleDuration = parseTimingProp(props, "decisionVisibleDuration", decisionVisibleDuration);
+		decisionVisibleDuration = parseClampedTimingProp(props, "decisionVisibleDuration", decisionVisibleDuration,
+		        FieldOfPlay.MINIMUM_DECISION_VISIBLE_DURATION_MS, null);
 		if (decisionVisibleDuration != prev) {
 			logger.info("timing override: decisionVisibleDuration = {} ms (was {})", decisionVisibleDuration, prev);
+		}
+
+		prev = minimumDownSignalDuration;
+		minimumDownSignalDuration = parseClampedTimingProp(props, "minimumDownSignalDuration",
+		        minimumDownSignalDuration, 0, FieldOfPlay.MAXIMUM_DOWN_SIGNAL_VISIBLE_MS);
+		if (minimumDownSignalDuration != prev) {
+			logger.info("timing override: minimumDownSignalDuration = {} ms (was {})", minimumDownSignalDuration,
+			        prev);
 		}
 
 		prev = juryDecisionHold;
@@ -234,6 +246,21 @@ public class Competition {
 			logger.warn("timing.properties: invalid value for {} = '{}', using default {}", key, v, defaultValue);
 			return defaultValue;
 		}
+	}
+
+	private static int parseClampedTimingProp(Properties props, String key, int defaultValue, int minimum,
+	        Integer maximum) {
+		int value = parseTimingProp(props, key, defaultValue);
+		int clamped = Math.max(minimum, value);
+		if (maximum != null) {
+			clamped = Math.min(clamped, maximum);
+		}
+		if (clamped != value) {
+			String range = maximum == null ? minimum + " or more" : minimum + ".." + maximum;
+			logger.warn("timing.properties: value for {} = {} is outside the allowed range {}; using {}",
+			        key, value, range, clamped);
+		}
+		return clamped;
 	}
 
 	private static int parseTimingEnv(String envVar, int defaultValue) {
