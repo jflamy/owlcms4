@@ -632,7 +632,16 @@ public class JSONExportImportTest {
 
         Championship copy = new Championship("Lifts", null);
         copy.copyCompetitionSettingsFrom(template);
-        Championship restored = V2Json.toChampionship(V2Json.toJson(copy));
+        // The export carries the policies in force; IMWA rules would replace the stored medal policy.
+        Competition competition = Competition.getCurrent();
+        boolean previousImwa = competition.isImwa();
+        Championship restored;
+        try {
+            competition.setImwa(false);
+            restored = V2Json.toChampionship(V2Json.toJson(copy));
+        } finally {
+            competition.setImwa(previousImwa);
+        }
 
         assertEquals(MedalPolicy.LIFTS_ONLY, restored.getMedalPolicy());
         assertFalse(restored.getConfiguredQualifyingTotalRequiredForMedals());
