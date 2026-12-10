@@ -13,6 +13,8 @@
 
 - 69.1.0-rc02: Immediate referee decisions now show the down signal for 1 second by default instead of 1.5 seconds. The minimum down-signal duration can be adjusted in `timing.properties`.
 
+- 69.1.0-rc02: Result-document rank accessors now show the applicable DNQ, DNF, Guest, or NC status code and hide unfinished category ranks when interim ranks are disabled.
+
 - 69.1.0-rc01: Adjusted jury review and outcome displays.
   - Both the Jury Control review button and display banners now show the Adjudication Panel Review label for Chair-initiated as well as automatic reviews.
   - Referee decision lights are hidden during jury-only reviews where referees do not vote.
