@@ -699,7 +699,9 @@ public class AbstractLifterComparator {
 	 * @param lifter1 the lifter 1
 	 * @param lifter2 the lifter 2
 	 * @return the int
+	 * @deprecated unused, only reachable through the deprecated {@link LiftTimeStampComparator}; delete during cleanup.
 	 */
+	@Deprecated
 	int comparePreviousLiftOrder(Athlete lifter1, Athlete lifter2) {
 		LocalDateTime lifter1Value = lifter1.getPreviousLiftTime();
 		LocalDateTime lifter2Value = lifter2.getPreviousLiftTime();
@@ -721,7 +723,9 @@ public class AbstractLifterComparator {
 	 * @param lifter1 the lifter 1
 	 * @param lifter2 the lifter 2
 	 * @return the int
+	 * @deprecated unused; delete during cleanup.
 	 */
+	@Deprecated
 	int comparePreviousLiftOrderExceptAtEnd(Athlete lifter1, Athlete lifter2) {
 		LocalDateTime lifter1Value = lifter1.getPreviousLiftTime();
 		LocalDateTime lifter2Value = lifter2.getPreviousLiftTime();

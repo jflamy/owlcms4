@@ -588,7 +588,10 @@ public class AthleteSorter implements Serializable {
 	 * Sort athletes according to who lifted last.
 	 *
 	 * @param toBeSorted the to be sorted
+	 * @deprecated unused; was meant to highlight athletes who lifted recently. Delete during cleanup, together with
+	 *             {@link LiftTimeStampComparator}.
 	 */
+	@Deprecated
 	static public void liftTimeOrder(List<Athlete> toBeSorted) {
 		Collections.sort(toBeSorted, new LiftTimeStampComparator());
 	}
@@ -599,7 +602,9 @@ public class AthleteSorter implements Serializable {
 	 * @param toBeSorted the to be sorted
 	 * @return athletes, ordered according to their lifting order
 	 * @see #liftTimeOrder(List)
+	 * @deprecated unused; delete during cleanup, together with {@link LiftTimeStampComparator}.
 	 */
+	@Deprecated
 	static public List<Athlete> LiftTimeOrderCopy(List<Athlete> toBeSorted) {
 		List<Athlete> sorted = new ArrayList<>(toBeSorted);
 		liftTimeOrder(sorted);

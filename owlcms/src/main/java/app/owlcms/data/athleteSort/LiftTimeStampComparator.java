@@ -16,7 +16,10 @@ import app.owlcms.data.athlete.Athlete;
  *
  * @author jflamy
  *
+ * @deprecated unused, only reachable through the deprecated {@link AthleteSorter#liftTimeOrder(java.util.List)};
+ *             delete during cleanup. The live lifting order ({@link LiftOrderComparator}) does not use lift times.
  */
+@Deprecated
 public class LiftTimeStampComparator extends AbstractLifterComparator implements Comparator<Athlete> {
 
 	/**
