@@ -238,12 +238,6 @@ public class PAthlete extends Athlete implements IRankHolder {
 	}
 
 	@Override
-	public LocalDateTime getBestCleanJerkAttemptTime() {
-		return this.a.getBestCleanJerkAttemptTime();
-	}
-
-
-	@Override
 	public Double getBestLifterScore() {
 		Ranking scoringSystem = JXLSWorkbookStreamSource.getBestLifterRankingThreadLocal();
 		if (scoringSystem == null) {
@@ -271,11 +265,6 @@ public class PAthlete extends Athlete implements IRankHolder {
 	@Override
 	public int getBestSnatchAttemptNumber() {
 		return this.a.getBestSnatchAttemptNumber();
-	}
-
-	@Override
-	public LocalDateTime getBestSnatchAttemptTime() {
-		return this.a.getBestSnatchAttemptTime();
 	}
 
 	@Override

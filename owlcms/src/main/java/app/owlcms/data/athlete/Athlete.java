@@ -1575,26 +1575,6 @@ public class Athlete {
 		}
 	}
 
-	/**
-	 * Gets the best snatch attempt number.
-	 *
-	 * @return the best snatch attempt number
-	 */
-	@JsonIgnore
-	public LocalDateTime getBestCleanJerkAttemptTime() {
-		final int cj1 = zeroIfInvalid(this.cleanJerk1ActualLift);
-		final int cj2 = zeroIfInvalid(this.cleanJerk2ActualLift);
-		final int cj3 = zeroIfInvalid(this.cleanJerk3ActualLift);
-		if (cj3 > 0) {
-			return getCleanJerk3LiftTime();
-		} else if (cj2 > 0) {
-			return getCleanJerk2LiftTime();
-		} else if (cj1 > 0) {
-			return getCleanJerk1LiftTime();
-		} else {
-			return LocalDateTime.MIN;
-		}
-	}
 
 	@JsonIgnore
 	public int getBestAthleteRank() {
@@ -1713,27 +1693,6 @@ public class Athlete {
 		}
 	}
 
-	/**
-	 * Gets the best snatch attempt time.
-	 *
-	 * @return the best snatch attempt time
-	 */
-	@JsonIgnore
-	public LocalDateTime getBestSnatchAttemptTime() {
-		final int sn1 = zeroIfInvalid(this.snatch1ActualLift);
-		final int sn2 = zeroIfInvalid(this.snatch2ActualLift);
-		final int sn3 = zeroIfInvalid(this.snatch3ActualLift);
-		if (sn3 > 0) {
-			return getSnatch3LiftTime();
-		} else if (sn2 > 0) {
-			return getSnatch2LiftTime();
-		} else if (sn1 > 0) {
-			return getSnatch1LiftTime();
-		} else {
-			return LocalDateTime.MIN;
-		}
-
-	}
 
 	/**
 	 * Gets the birth date.

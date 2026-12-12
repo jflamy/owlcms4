@@ -693,62 +693,7 @@ public class AbstractLifterComparator {
 		return 0;
 	}
 
-	/**
-	 * Return who lifted last, for real.
-	 *
-	 * @param lifter1 the lifter 1
-	 * @param lifter2 the lifter 2
-	 * @return the int
-	 * @deprecated unused, only reachable through the deprecated {@link LiftTimeStampComparator}; delete during cleanup.
-	 */
-	@Deprecated
-	int comparePreviousLiftOrder(Athlete lifter1, Athlete lifter2) {
-		LocalDateTime lifter1Value = lifter1.getPreviousLiftTime();
-		LocalDateTime lifter2Value = lifter2.getPreviousLiftTime();
 
-		final LocalDateTime longAgo = LocalDateTime.MIN;
-		if (lifter1Value == null) {
-			lifter1Value = longAgo;
-		}
-		if (lifter2Value == null) {
-			lifter2Value = longAgo;
-		}
-
-		return lifter1Value.compareTo(lifter2Value);
-	}
-
-	/**
-	 * Return who lifted last, ignoring athletes who are done lifting for this part of the meet.
-	 *
-	 * @param lifter1 the lifter 1
-	 * @param lifter2 the lifter 2
-	 * @return the int
-	 * @deprecated unused; delete during cleanup.
-	 */
-	@Deprecated
-	int comparePreviousLiftOrderExceptAtEnd(Athlete lifter1, Athlete lifter2) {
-		LocalDateTime lifter1Value = lifter1.getPreviousLiftTime();
-		LocalDateTime lifter2Value = lifter2.getPreviousLiftTime();
-
-		final LocalDateTime longAgo = LocalDateTime.MIN;
-		if (lifter1Value == null) {
-			lifter1Value = longAgo;
-		}
-		if (lifter2Value == null) {
-			lifter2Value = longAgo;
-		}
-
-		// at start of snatch and start of clean and jerk, previous lift is
-		// irrelevant.
-		if (lifter1.getAttemptsDone() == 3) {
-			lifter1Value = longAgo;
-		}
-		if (lifter2.getAttemptsDone() == 3) {
-			lifter2Value = longAgo;
-		}
-
-		return lifter1Value.compareTo(lifter2Value);
-	}
 
 	/**
 	 * Determine who lifted first if both athletes are at same attempt and requesting same weight. Smaller previous attempt means lifted first.
