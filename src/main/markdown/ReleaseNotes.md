@@ -11,6 +11,10 @@
 
 **New in Release 69.1**
 
+- 69.1.0-rc03: Recompute New Records no longer fails when results were entered manually on the athlete card; such results have no lift time.
+  - The lifting order and the time of other lifts is used to determine who owns the records.
+  - In some cases, there is not enough information to determine unambiguously, and warnings are given.
+
 - 69.1.0-rc02: Immediate referee decisions now show the down signal for 1 second by default instead of 1.5 seconds. The minimum down-signal duration can be adjusted in `timing.properties`.
 
 - 69.1.0-rc02: Result-document rank accessors now show the applicable DNQ, DNF, Guest, or NC status code and hide unfinished category ranks when interim ranks are disabled.

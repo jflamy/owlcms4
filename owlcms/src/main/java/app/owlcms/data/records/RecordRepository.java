@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -26,9 +27,14 @@ import javax.persistence.Query;
 import org.apache.commons.lang3.ObjectUtils;
 import org.slf4j.LoggerFactory;
 
+import app.owlcms.audit.AuditOrigin;
+import app.owlcms.audit.RecordAudit;
 import app.owlcms.data.athlete.Athlete;
 import app.owlcms.data.athlete.AthleteRepository;
 import app.owlcms.data.athlete.Gender;
+import app.owlcms.data.athlete.LiftTimeEstimator.Estimate;
+import app.owlcms.data.athlete.MissingLiftTimes;
+import app.owlcms.data.athlete.MissingLiftTimes.OpenSessionException;
 import app.owlcms.data.athleteSort.Ranking;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.competition.Competition;
@@ -49,7 +55,37 @@ public class RecordRepository {
 	public record PersonalBestsLoadResult(int athletes, int created, int removed) {
 	}
 
-	public static PersonalBestsLoadResult loadPersonalBests() {
+	/**
+	 * @param estimates lift times that were missing and had to be estimated
+	 * @param conflicts lifts whose order is uncertain because a time was estimated
+	 */
+	public record RecomputeResult(List<Estimate> estimates, List<OrderConflict> conflicts) {
+	}
+
+	/**
+	 * A record improvement by another athlete whose time falls inside the window where an estimated lift took place.
+	 * The two lifts may have happened in either order; the record goes to the athlete who completed the lift first
+	 * (TCRR section 8), so this needs a manual check.
+	 *
+	 * @param estimate    the estimated lift
+	 * @param other       the athlete who improved the record
+	 * @param otherLiftNo 1..6
+	 * @param otherTime   the time of the other lift
+	 * @param records     the records involved
+	 */
+	public record OrderConflict(Estimate estimate, Athlete other, int otherLiftNo, LocalDateTime otherTime,
+	        List<RecordEvent> records) {
+	}
+
+	private record Improvement(RecordEvent previous, RecordEvent record, ActualLiftInfo lift) {
+	}
+
+	/**
+	 * @param origin who asked for the load, for the audit of estimated lift times
+	 * @throws OpenSessionException if a result without a lift time is in an open session; nothing is changed
+	 */
+	public static PersonalBestsLoadResult loadPersonalBests(AuditOrigin origin) {
+		MissingLiftTimes.repair(origin);
 		List<Athlete> athletes = AthleteRepository.findAll();
 		PersonalBestsLoadResult result = JPAService.runInTransaction(em -> {
 			Query delete = em.createQuery(
@@ -84,7 +120,7 @@ public class RecordRepository {
 			}
 			return new PersonalBestsLoadResult(athletes.size(), created, removed);
 		});
-		recomputePersonalRecords();
+		recomputePersonalRecords(origin);
 		return result;
 	}
 
@@ -1079,7 +1115,12 @@ public class RecordRepository {
 		}
 	}
 
-	public static void recomputePersonalRecords() {
+	/**
+	 * @param origin who asked for the recompute, for the audit of estimated lift times
+	 * @throws OpenSessionException if a result without a lift time is in an open session; nothing is changed
+	 */
+	public static void recomputePersonalRecords(AuditOrigin origin) {
+		MissingLiftTimes.repair(origin);
 		JPAService.runInTransaction(em -> {
 			Query delete = em.createQuery(
 			        "DELETE FROM RecordEvent rec "
@@ -1096,11 +1137,16 @@ public class RecordRepository {
 			for (int liftNumber = 1; liftNumber <= 6; liftNumber++) {
 				Integer lift = athlete.getActualLiftOrNull(liftNumber);
 				if (lift != null) {
+					LocalDateTime liftTime = athlete.getLiftTime(liftNumber);
+					if (liftTime == null) {
+						warnMissingLiftTime("recomputePersonalRecords", athlete, liftNumber, lift);
+						continue;
+					}
 					ActualLiftInfo info = new ActualLiftInfo();
 					info.setA(athlete);
 					info.setLift(lift);
 					info.setLiftNo(liftNumber);
-					info.setT(athlete.getLiftTime(liftNumber));
+					info.setT(liftTime);
 					lifts.add(info);
 				}
 			}
@@ -1141,7 +1187,16 @@ public class RecordRepository {
 		}
 	}
 
-	public static void recomputeNewRecords() {
+	/**
+	 * Replay all the lifts of the competition in chronological order and create the provisional records they set.
+	 * Missing lift times are estimated first.
+	 *
+	 * @param origin who asked for the recompute, for the audit of estimated lift times
+	 * @return the estimated lift times and the lifts whose order is uncertain
+	 * @throws OpenSessionException if a result without a lift time is in an open session; nothing is changed
+	 */
+	public static RecomputeResult recomputeNewRecords(AuditOrigin origin) {
+		List<Estimate> estimates = MissingLiftTimes.repair(origin);
 		try {
 			clearNewRecords();
 		} catch (IOException e) {
@@ -1159,10 +1214,9 @@ public class RecordRepository {
 					ali.setLift(lift);
 					ali.setLiftNo(i);
 					LocalDateTime liftTime = a.getLiftTime(i);
-					if (liftTime == null && lift != 0) {
-						logger./**/warn(
-						        "recomputeNewRecords found athlete={} liftNo={} lift={} with missing liftTime; chronological replay may be inaccurate",
-						        a.getAbbreviatedName(), i, lift);
+					if (liftTime == null) {
+						warnMissingLiftTime("recomputeNewRecords", a, i, lift);
+						continue;
 					}
 					ali.setT(liftTime);
 					lifts.add(ali);
@@ -1173,6 +1227,7 @@ public class RecordRepository {
 		lifts.sort((ali1, ali2) -> ObjectUtils.compare(ali1.getT(), ali2.getT()));
 
 		List<RecordEvent> matchingRecords = new ArrayList<>();
+		List<Improvement> improvements = new ArrayList<>();
 		for (ActualLiftInfo ali : lifts) {
 			Athlete a = ali.getA();
 			// matchingRecords = findFiltered(a.getGender(), a.getAge(), a.getBodyWeight(), null, null);
@@ -1181,19 +1236,15 @@ public class RecordRepository {
 			List<RecordEvent> improvedRecords = new ArrayList<>();
 			RecordEvent improvedRecord;
 			for (RecordEvent mr : matchingRecords) {
-				// check for record federation.
-				String federationCodes = a.getFederationCodes();
-				if (federationCodes != null) {
-					if (!federationCodes.isBlank() && !federationCodes.contains(mr.getRecordFederation())) {
-						// athlete is not eligible
-						continue;
-					}
+				if (!eligibleFederation(a, mr)) {
+					continue;
 				}
 
 				if (ali.getLiftNo() <= 3 && mr.getRecordLift() == Ranking.SNATCH && ali.getLift() > mr.getRecordValue()) {
 					improvedRecord = improveRecord(ali, mr, ali.getLift());
 					if (improvedRecord != null) {
 						improvedRecords.add(improvedRecord);
+						improvements.add(new Improvement(mr, improvedRecord, ali));
 						identifiedCount++;
 					}
 				} else {
@@ -1207,6 +1258,7 @@ public class RecordRepository {
 						improvedRecord = improveRecord(ali, mr, ali.getLift());
 						if (improvedRecord != null) {
 							improvedRecords.add(improvedRecord);
+							improvements.add(new Improvement(mr, improvedRecord, ali));
 							identifiedCount++;
 						}
 					}
@@ -1215,6 +1267,7 @@ public class RecordRepository {
 						improvedRecord = improveRecord(ali, mr, total);
 						if (improvedRecord != null) {
 							improvedRecords.add(improvedRecord);
+							improvements.add(new Improvement(mr, improvedRecord, ali));
 							identifiedCount++;
 						}
 					}
@@ -1228,7 +1281,109 @@ public class RecordRepository {
 			}
 		}
 		logger.info("recomputeNewRecords summary: identified {} improved records, added {} provisional record entries", identifiedCount, addedCount);
+		reportEstimatedImprovements(estimates, improvements, origin);
+		List<OrderConflict> conflicts = findOrderConflicts(estimates, improvements);
+		for (OrderConflict c : conflicts) {
+			Estimate e = c.estimate();
+			for (RecordEvent r : c.records()) {
+				logger./**/warn(
+				        "recomputeNewRecords lift order uncertain: athlete={} attempt={} estimated={} window={}..{} other={} attempt={} time={} record={} {} {} {} {}",
+				        e.athlete().getShortName(), MissingLiftTimes.attemptName(e.liftNo()), e.time(), e.earliest(),
+				        e.latest(), c.other().getShortName(), MissingLiftTimes.attemptName(c.otherLiftNo()),
+				        c.otherTime(), r.getRecordFederation(), r.getRecordName(), r.getAgeGrp(), r.getBwCatString(),
+				        r.getRecordLift());
+				RecordAudit.orderUncertain(origin, e.athlete(), e.liftNo(), e.earliest(), e.latest(), c.other(),
+				        c.otherLiftNo(), c.otherTime(), r);
+			}
+		}
+		return new RecomputeResult(estimates, conflicts);
+	}
 
+	/**
+	 * Records set by a lift whose time had to be estimated.
+	 */
+	private static void reportEstimatedImprovements(List<Estimate> estimates, List<Improvement> improvements,
+	        AuditOrigin origin) {
+		Map<String, Estimate> estimated = new LinkedHashMap<>();
+		for (Estimate e : estimates) {
+			estimated.put(e.athlete().getId() + ":" + e.liftNo(), e);
+		}
+		for (Improvement imp : improvements) {
+			ActualLiftInfo ali = imp.lift();
+			Estimate e = estimated.get(ali.getA().getId() + ":" + ali.getLiftNo());
+			if (e == null) {
+				continue;
+			}
+			RecordEvent r = imp.record();
+			logger./**/warn(
+			        "recomputeNewRecords record set by a lift with an estimated time: athlete={} attempt={} estimated={} window={}..{} record={} {} {} {} {} previous={} new={}",
+			        ali.getA().getShortName(), MissingLiftTimes.attemptName(ali.getLiftNo()), e.time(), e.earliest(),
+			        e.latest(), r.getRecordFederation(), r.getRecordName(), r.getAgeGrp(), r.getBwCatString(),
+			        r.getRecordLift(), imp.previous().getRecordValue(), r.getRecordValue());
+			RecordAudit.improvedByEstimatedLift(origin, ali.getA(), ali.getLiftNo(), imp.previous(), r, e.time());
+		}
+	}
+
+	/**
+	 * For each estimated good lift, the record improvements by other athletes, for a record the lift could also
+	 * improve, that took place inside the window where the estimated lift took place.
+	 */
+	private static List<OrderConflict> findOrderConflicts(List<Estimate> estimates, List<Improvement> improvements) {
+		List<OrderConflict> conflicts = new ArrayList<>();
+		for (Estimate e : estimates) {
+			Athlete a = e.athlete();
+			Integer result = a.getActualLiftOrNull(e.liftNo());
+			if (result == null || result <= 0) {
+				continue;
+			}
+			Set<String> eligible = new HashSet<>();
+			for (RecordEvent mr : RecordFilter.computeDisplayableRecordsForAthlete(a)) {
+				boolean sameLift = e.liftNo() <= 3 ? mr.getRecordLift() == Ranking.SNATCH
+				        : mr.getRecordLift() == Ranking.CLEANJERK || mr.getRecordLift() == Ranking.TOTAL;
+				if (sameLift && eligibleFederation(a, mr)) {
+					eligible.add(recordKey(mr));
+				}
+			}
+			Map<String, List<Improvement>> byOtherLift = new LinkedHashMap<>();
+			for (Improvement imp : improvements) {
+				ActualLiftInfo other = imp.lift();
+				if (Objects.equals(other.getA().getId(), a.getId())
+				        || other.getT().isBefore(e.earliest()) || other.getT().isAfter(e.latest())
+				        || !eligible.contains(recordKey(imp.record()))) {
+					continue;
+				}
+				byOtherLift.computeIfAbsent(other.getA().getId() + ":" + other.getLiftNo(), k -> new ArrayList<>())
+				        .add(imp);
+			}
+			for (List<Improvement> imps : byOtherLift.values()) {
+				ActualLiftInfo other = imps.get(0).lift();
+				List<RecordEvent> records = imps.stream().map(Improvement::record).toList();
+				conflicts.add(new OrderConflict(e, other.getA(), other.getLiftNo(), other.getT(), records));
+			}
+		}
+		return conflicts;
+	}
+
+	private static String recordKey(RecordEvent r) {
+		return r.getRecordFederation() + "|" + r.getRecordName() + "|" + r.getAgeGrp() + "|" + r.getGender() + "|"
+		        + r.getBwCatString() + "|" + r.getRecordLift();
+	}
+
+	/**
+	 * An athlete is eligible for the records of the federations listed in their federation codes, or for all records
+	 * when there are none.
+	 */
+	private static boolean eligibleFederation(Athlete a, RecordEvent mr) {
+		String federationCodes = a.getFederationCodes();
+		return federationCodes == null || federationCodes.isBlank()
+		        || federationCodes.contains(mr.getRecordFederation());
+	}
+
+	private static void warnMissingLiftTime(String where, Athlete a, int liftNo, int lift) {
+		if (lift != 0) {
+			logger./**/warn("{} skipping athlete={} liftNo={} lift={} with missing liftTime", where,
+			        a.getAbbreviatedName(), liftNo, lift);
+		}
 	}
 
 	public static RecordEvent improveRecord(ActualLiftInfo ali, RecordEvent mr, int newValue) {

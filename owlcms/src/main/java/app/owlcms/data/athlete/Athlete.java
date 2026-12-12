@@ -1134,7 +1134,13 @@ public class Athlete {
 		setLiftTime(liftNo, null);
 	}
 
-	private void setLiftTime(int liftNo, LocalDateTime decisionTime) {
+	/**
+	 * Sets the time of a lift without changing its result (used to estimate a missing time).
+	 *
+	 * @param liftNo       1..6
+	 * @param decisionTime the time of the decision
+	 */
+	public void setLiftTime(int liftNo, LocalDateTime decisionTime) {
 		switch (liftNo) {
 			case 1:
 				this.setSnatch1LiftTime(decisionTime);

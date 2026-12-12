@@ -87,6 +87,9 @@ public final class AthleteAudit {
 		if (change.field().endsWith(".automatic")) {
 			return "athlete.progression";
 		}
+		if (change.field().endsWith(".liftTime")) {
+			return "athlete.liftTime";
+		}
 		return "athlete.change";
 	}
 

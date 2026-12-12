@@ -81,6 +81,11 @@ public class XAthlete extends Athlete {
 	}
 
 	@Override
+	public void setLiftTime(int liftNo, LocalDateTime decisionTime) {
+		this.a.setLiftTime(liftNo, decisionTime);
+	}
+
+	@Override
 	public void clearLift(int liftNo) {
 		this.a.clearLift(liftNo);
 	}

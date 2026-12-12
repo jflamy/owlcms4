@@ -1,5 +1,6 @@
 package app.owlcms.audit;
 
+import java.time.LocalDateTime;
 import java.util.Map;
 
 import app.owlcms.data.athlete.Athlete;
@@ -35,6 +36,48 @@ public final class RecordAudit {
 				.newValue(newValue)
 				.cause(AuditContext.cause())
 				.details(details(record))
+				.build());
+	}
+
+	/**
+	 * A records recompute found a new record set by a lift whose time had to be estimated.
+	 */
+	public static void improvedByEstimatedLift(AuditOrigin origin, Athlete athlete, int attempt,
+			RecordEvent previous, RecordEvent improved, LocalDateTime estimatedTime) {
+		Map<String, Object> details = details(previous);
+		details.put("estimatedTime", estimatedTime);
+		AuditLog.write(AuditEntry.builder(AthleteAudit.platformOf(athlete), "record.newEstimatedTime")
+				.actor(origin.actor())
+				.athlete(athlete)
+				.attempt(attempt(attempt))
+				.field("record")
+				.oldValue(previous.getRecordValue())
+				.newValue(improved.getRecordValue())
+				.cause(origin.cause())
+				.details(details)
+				.build());
+	}
+
+	/**
+	 * A records recompute cannot tell whether a lift with an estimated time came before or after another athlete's
+	 * lift that improved the same record; the record goes to whoever completed the lift first.
+	 */
+	public static void orderUncertain(AuditOrigin origin, Athlete athlete, int attempt, LocalDateTime earliest,
+			LocalDateTime latest, Athlete other, int otherAttempt, LocalDateTime otherTime, RecordEvent record) {
+		Map<String, Object> details = details(record);
+		details.put("earliest", earliest);
+		details.put("latest", latest);
+		details.put("otherAthlete", other.getShortName());
+		details.put("otherAttempt", attempt(otherAttempt));
+		details.put("otherTime", otherTime);
+		AuditLog.write(AuditEntry.builder(AthleteAudit.platformOf(athlete), "record.orderUncertain")
+				.actor(origin.actor())
+				.athlete(athlete)
+				.attempt(attempt(attempt))
+				.field("record")
+				.newValue(record.getRecordValue())
+				.cause(origin.cause())
+				.details(details)
 				.build());
 	}
 
