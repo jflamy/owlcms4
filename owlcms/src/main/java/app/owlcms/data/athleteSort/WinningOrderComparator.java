@@ -7,6 +7,7 @@
 package app.owlcms.data.athleteSort;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 
 import org.apache.commons.lang3.ObjectUtils;
@@ -594,21 +595,24 @@ public class WinningOrderComparator extends AbstractLifterComparator implements 
 		if (lifter1 == null || lifter2 == null) {
 			return lifter1 == null ? 1 : 0;
 		}
+		if (!sameCategory(lifter1, lifter2)) {
+			// tie between different categories (rankings that ignore categories): smallest lot number wins
+			compare = compareLotNumber(lifter1, lifter2);
+			traceComparison("snatch cross-category lot number", lifter1, lifter2, compare);
+			if (compare != 0) {
+				return compare;
+			}
+			return ObjectUtils.compare(lifter1.getId(), lifter2.getId());
+		}
 		boolean categoryWideLiftingOrder = useCategoryWideLiftingOrder(lifter1, lifter2);
 		if (!categoryWideLiftingOrder && !sameGroup(lifter1, lifter2)) {
-				compare = compareBestSnatchTime(lifter1, lifter2);
-				traceComparison("snatch best snatch time", lifter1, lifter1.getBestSnatchAttemptTime(), lifter2, lifter2.getBestSnatchAttemptTime(), compare);
-				if (compare != 0) {
-					// <0 means lifter1 earlier than lifter2
-					return compare; // earlier is better, rank 1 is better than rank 2
-				}
-		}
-
-		if (!categoryWideLiftingOrder && !sameGroup(lifter1, lifter2)) {
+			// the schedule decides, not the actual lift times: the earlier scheduled session wins.
+			// sessions scheduled to start together are intended to be concurrent and rank as one
+			// platform (categoryWideLiftingOrder).
 			compare = compareCompetitionSessionTime(lifter1, lifter2);
 			traceComparison("compareCompetitionSessionTime", lifter1, lifter2, compare);
 			if (compare != 0) {
-				// <0 means lifter1 earlier than lifter2
+				// <0 means lifter1 scheduled earlier than lifter2
 				return compare; // earlier is better, rank 1 is better than rank 2
 			}
 		}
@@ -787,34 +791,6 @@ public class WinningOrderComparator extends AbstractLifterComparator implements 
 		return compare;
 	}
 
-	private int compareBestCleanJerkTime(Athlete lifter1, Athlete lifter2) {
-		LocalDateTime bestCleanJerkAttemptTime1 = lifter1.getBestCleanJerkAttemptTime();
-		LocalDateTime bestCleanJerkAttemptTime2 = lifter2.getBestCleanJerkAttemptTime();
-		if (bestCleanJerkAttemptTime1 == null || bestCleanJerkAttemptTime2 == null) {
-			logger.error("bestCleanJerkAttemptTime missing {}={} {}={}",
-			        lifter1.getAbbreviatedName(), bestCleanJerkAttemptTime1,
-			        lifter2.getAbbreviatedName(), bestCleanJerkAttemptTime2);
-			// we will rely on session time.
-			return 0;
-		}
-		int compare = ObjectUtils.compare(bestCleanJerkAttemptTime1, bestCleanJerkAttemptTime2);
-		// traceComparison("best clean jerk ", lifter1, lifter1.getBestCleanJerkAttemptTime(), lifter2, lifter2.getBestCleanJerkAttemptTime(), compare);
-		return compare;
-	}
-
-	private int compareBestSnatchTime(Athlete lifter1, Athlete lifter2) {
-		LocalDateTime bestSnatchAttemptTime1 = lifter1.getBestSnatchAttemptTime();
-		LocalDateTime bestSnatchAttemptTime2 = lifter2.getBestSnatchAttemptTime();
-		if (bestSnatchAttemptTime1 == null || bestSnatchAttemptTime2 == null) {
-			// we will rely on session time.
-			logger.error("bestSnatchTime missing {}={} {}={}",
-			        lifter1.getAbbreviatedName(), bestSnatchAttemptTime1,
-			        lifter2.getAbbreviatedName(), bestSnatchAttemptTime2);
-			return 0;
-		}
-		return ObjectUtils.compare(bestSnatchAttemptTime1, bestSnatchAttemptTime2);
-	}
-
 	/**
 	 * Compare competition session start times for two athletes. A null session time is considered to be at the beginning of time, earlier than any non-null
 	 * time.
@@ -862,23 +838,20 @@ public class WinningOrderComparator extends AbstractLifterComparator implements 
 		if (lifter1 == null || lifter2 == null) {
 			return lifter1 == null ? 1 : 0;
 		}
-		boolean categoryWideLiftingOrder = useCategoryWideLiftingOrder(lifter1, lifter2);
-		
-		// if the athletes were not in the same session
-		if (!categoryWideLiftingOrder && !sameGroup(lifter1, lifter2)) {
-			compare = compareBestCleanJerkTime(lifter1, lifter2);
-			Group group1 = lifter1.getGroup();
-			Group group13 = lifter2.getGroup();
-			// if (lifter1.getCategory().getCode().equals("Open_F64") && lifter1.getTotal() > 210) {
-			traceComparison("tiebreak compareBestCleanJerkTime", lifter1, group1, lifter2, group13, compare);
-			// }
+		if (!sameCategory(lifter1, lifter2)) {
+			// tie between different categories (score-based rankings): smallest lot number wins
+			compare = compareLotNumber(lifter1, lifter2);
+			traceComparison("tiebreak cross-category lot number", lifter1, lifter2, compare);
 			if (compare != 0) {
-				// <0 means lifter1 earlier than lifter2
-				return compare; // earlier is better, rank 1 is better than rank 2
+				return compare;
 			}
+			return ObjectUtils.compare(lifter1.getId(), lifter2.getId());
 		}
+		boolean categoryWideLiftingOrder = useCategoryWideLiftingOrder(lifter1, lifter2);
 
-		// earlier session wins (redundant given previous test)
+		// the schedule decides, not the actual lift times: the earlier scheduled session wins.
+		// sessions scheduled to start together are intended to be concurrent and rank as one
+		// platform (categoryWideLiftingOrder).
 		if (!categoryWideLiftingOrder && !sameGroup(lifter1, lifter2)) {
 			compare = compareCompetitionSessionTime(lifter1, lifter2);
 			Group group12 = lifter1.getGroup();
@@ -931,16 +904,48 @@ public class WinningOrderComparator extends AbstractLifterComparator implements 
 
 	}
 
-	private boolean useCategoryWideLiftingOrder(Athlete lifter1, Athlete lifter2) {
+	private boolean sameCategory(Athlete lifter1, Athlete lifter2) {
 		Category category = lifter1.getCategory();
-		if (category == null || lifter2.getCategory() == null || !category.sameAs(lifter2.getCategory())
-		        || category.getAgeGroup() == null) {
+		return category != null && lifter2.getCategory() != null && category.sameAs(lifter2.getCategory());
+	}
+
+	/**
+	 * Rank the two athletes as if the category lifted on a single platform (TCRR 6.8.2, with lot numbers as the final
+	 * tie break): either the competition always does so (IMWA), or the two sessions were scheduled to run concurrently.
+	 */
+	private boolean useCategoryWideLiftingOrder(Athlete lifter1, Athlete lifter2) {
+		if (!sameCategory(lifter1, lifter2)) {
 			return false;
 		}
-		if (this.alwaysUseLiftingOrderTieBreaks == null) {
-			this.alwaysUseLiftingOrderTieBreaks = category.getAgeGroup().getChampionship().isAlwaysUseLiftingOrderTieBreaks();
+		Category category = lifter1.getCategory();
+		if (category.getAgeGroup() != null) {
+			if (this.alwaysUseLiftingOrderTieBreaks == null) {
+				this.alwaysUseLiftingOrderTieBreaks = category.getAgeGroup().getChampionship()
+				        .isAlwaysUseLiftingOrderTieBreaks();
+			}
+			if (this.alwaysUseLiftingOrderTieBreaks) {
+				return true;
+			}
 		}
-		return this.alwaysUseLiftingOrderTieBreaks;
+		return concurrentSessions(lifter1, lifter2);
+	}
+
+	/**
+	 * Sessions scheduled to start at the same time, to the minute, were intended to run concurrently; the actual
+	 * start and lift times do not matter.
+	 */
+	private boolean concurrentSessions(Athlete lifter1, Athlete lifter2) {
+		Group group1 = lifter1.getGroup();
+		Group group2 = lifter2.getGroup();
+		if (group1 == null || group2 == null || sameGroup(lifter1, lifter2)) {
+			return false;
+		}
+		LocalDateTime time1 = group1.getCompetitionTime();
+		LocalDateTime time2 = group2.getCompetitionTime();
+		if (time1 == null || time2 == null) {
+			return false;
+		}
+		return time1.truncatedTo(ChronoUnit.MINUTES).equals(time2.truncatedTo(ChronoUnit.MINUTES));
 	}
 
 	public boolean sameGroup(Athlete lifter1, Athlete lifter2) {

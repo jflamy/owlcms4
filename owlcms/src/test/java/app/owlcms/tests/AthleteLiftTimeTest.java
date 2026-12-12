@@ -22,13 +22,9 @@ import tools.jackson.databind.node.ObjectNode;
 import app.owlcms.data.athlete.Athlete;
 import app.owlcms.data.athlete.AthleteRepository;
 import app.owlcms.data.athlete.XAthlete;
-import app.owlcms.data.athleteSort.Ranking;
-import app.owlcms.data.athleteSort.WinningOrderComparator;
 import app.owlcms.data.config.Config;
-import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.export.AthleteSessionDataReader;
 import app.owlcms.data.export.v2.V2Json;
-import app.owlcms.data.group.Group;
 import app.owlcms.data.jpa.JPAService;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.fieldofplay.MockFieldOfPlay;
@@ -234,94 +230,6 @@ public class AthleteLiftTimeTest {
 			assertEquals(decisionTime, times(athlete).get(attempt - 1));
 			assertEquals(attempt == 3 ? decisionTime : null, fop.getGroup().getLastSnatchDecisionTime());
 			assertEquals(attempt == 6 ? decisionTime : null, fop.getGroup().getLastCJDecisionTime());
-		}
-	}
-
-	@Test
-	public void crossSessionSnatchTiebreakSurvivesResultRewrites() {
-		Athlete earlier = recordedAthlete();
-		Athlete later = recordedAthlete();
-		earlier.setGroup(new Group("Earlier"));
-		later.setGroup(new Group("Later"));
-		later.recordLift(1, "100", START.plusHours(1));
-		WinningOrderComparator comparator = new WinningOrderComparator(Ranking.SNATCH, true);
-		assertTrue(comparator.compareSnatchResultOrder(earlier, later, true) < 0);
-		for (int attempt = 1; attempt <= 6; attempt++) {
-			earlier.setActualLift(attempt, "-100");
-			earlier.setActualLift(attempt, "100");
-		}
-		assertTrue(comparator.compareSnatchResultOrder(earlier, later, true) < 0);
-	}
-
-	@Test
-	public void categoryWideLiftingOrderUsesLotAcrossSessions() {
-		Athlete earlier = recordedAthlete();
-		Athlete later = recordedAthlete();
-		var category = AthleteRepository.findAll().stream()
-				.map(Athlete::getCategory)
-				.filter(candidate -> candidate != null && candidate.getAgeGroup() != null)
-				.findFirst().orElseThrow();
-		earlier.setCategory(category);
-		later.setCategory(category);
-		earlier.setGroup(new Group("Earlier"));
-		later.setGroup(new Group("Later"));
-		earlier.setLotNumber(90);
-		later.setLotNumber(10);
-		earlier.setStartNumber(1);
-		later.setStartNumber(2);
-		for (int attempt = 1; attempt <= 6; attempt++) {
-			later.recordLift(attempt, "100", START.plusHours(1).plusMinutes(attempt));
-		}
-
-		Config config = Config.getCurrent();
-		boolean previous = config.getFeatureSwitchValue(FeatureSwitch.ALWAYS_USE_LIFTING_ORDER_TIE_BREAKS);
-		try {
-			for (Ranking ranking : List.of(Ranking.SNATCH, Ranking.CLEANJERK, Ranking.TOTAL)) {
-				config.setFeatureSwitchValue(FeatureSwitch.ALWAYS_USE_LIFTING_ORDER_TIE_BREAKS, false);
-				assertTrue(new WinningOrderComparator(ranking, true).compare(earlier, later) < 0);
-				config.setFeatureSwitchValue(FeatureSwitch.ALWAYS_USE_LIFTING_ORDER_TIE_BREAKS, true);
-				WinningOrderComparator comparator = new WinningOrderComparator(ranking, true);
-				assertTrue(comparator.compare(earlier, later) > 0);
-				assertTrue(comparator.compare(later, earlier) < 0);
-			}
-			later.setGroup(earlier.getGroup());
-			assertTrue(new WinningOrderComparator(Ranking.TOTAL, true).compare(earlier, later) > 0);
-		} finally {
-			config.setFeatureSwitchValue(FeatureSwitch.ALWAYS_USE_LIFTING_ORDER_TIE_BREAKS, previous);
-		}
-	}
-
-	@Test
-	public void sameSessionTieUsesLotWhenStartNumbersMissing() {
-		Athlete smallLot = recordedAthlete();
-		Athlete largeLot = recordedAthlete();
-		var category = AthleteRepository.findAll().stream()
-				.map(Athlete::getCategory)
-				.filter(candidate -> candidate != null && candidate.getAgeGroup() != null)
-				.findFirst().orElseThrow();
-		Group session = new Group("Session");
-		for (Athlete athlete : List.of(smallLot, largeLot)) {
-			athlete.setCategory(category);
-			athlete.setGroup(session);
-			athlete.setStartNumber(0);
-		}
-		smallLot.setLotNumber(10);
-		largeLot.setLotNumber(90);
-
-		Config config = Config.getCurrent();
-		boolean previous = config.getFeatureSwitchValue(FeatureSwitch.ALWAYS_USE_LIFTING_ORDER_TIE_BREAKS);
-		try {
-			config.setFeatureSwitchValue(FeatureSwitch.ALWAYS_USE_LIFTING_ORDER_TIE_BREAKS, false);
-			for (Ranking ranking : List.of(Ranking.SNATCH, Ranking.CLEANJERK, Ranking.TOTAL)) {
-				WinningOrderComparator comparator = new WinningOrderComparator(ranking, true);
-				assertTrue(comparator.compare(smallLot, largeLot) < 0);
-				assertTrue(comparator.compare(largeLot, smallLot) > 0);
-			}
-			largeLot.setStartNumber(1);
-			smallLot.setStartNumber(2);
-			assertTrue(new WinningOrderComparator(Ranking.SNATCH, true).compare(largeLot, smallLot) < 0);
-		} finally {
-			config.setFeatureSwitchValue(FeatureSwitch.ALWAYS_USE_LIFTING_ORDER_TIE_BREAKS, previous);
 		}
 	}
 

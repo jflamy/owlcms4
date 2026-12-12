@@ -25,6 +25,7 @@ public class LiftTimeStampComparator extends AbstractLifterComparator implements
 	/**
 	 * Instantiates a new lift time stamp comparator.
 	 */
+	@Deprecated
 	public LiftTimeStampComparator() {
 	}
 
@@ -33,6 +34,7 @@ public class LiftTimeStampComparator extends AbstractLifterComparator implements
 	 *
 	 * @see java.util.Comparator#compare(java.lang.Object, java.lang.Object)
 	 */
+	@Deprecated
 	@Override
 	public int compare(Athlete lifter1, Athlete lifter2) {
 		int compare = 0;

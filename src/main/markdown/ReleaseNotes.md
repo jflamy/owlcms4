@@ -11,6 +11,13 @@
 
 **New in Release 69.1**
 
+- 69.1.0-rc03: Cleaned-up ties between athletes of the same category in different sessions
+  - Sessions scheduled at different times follow TCRR
+  - Sessions scheduled to start at the same time (to the minute) are treated as one platform: lifting-order tie breaks apply, with lot number as the final tie break.
+  - Score ties (Sinclair, GAMX, ...) between athletes of different categories now go to the smallest lot number.
+  - The `alwaysUseLiftingOrderTieBreaks` feature switch forces lifting-order tie breaks for all sessions; this would only be needed for an IMWA setting where
+    the concurrent sessions are not scheduled "to the minute"
+
 - 69.1.0-rc03: Recompute New Records no longer fails when results were entered manually on the athlete card; such results have no lift time.
   - The lifting order and the time of other lifts is used to determine who owns the records.
   - In some cases, there is not enough information to determine unambiguously, and warnings are given.
