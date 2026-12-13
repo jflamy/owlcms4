@@ -34,6 +34,7 @@ import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
+import org.junit.experimental.categories.Category;
 
 import com.google.common.eventbus.Subscribe;
 
@@ -76,6 +77,7 @@ import tools.jackson.databind.ObjectMapper;
  *
  * See compliance/SEVEN_PERSON_ADJUDICATION.md (design and remaining work).
  */
+@Category(SlowCategory.class)
 public class SevenPersonAdjudicationTest {
 
 	private static final boolean W = true;

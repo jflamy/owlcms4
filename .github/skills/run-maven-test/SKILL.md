@@ -63,6 +63,43 @@ mvn -pl owlcms -am -Dtest=FullTests -DfailIfNoTests=false -Dsurefire.failIfNoSpe
 
 `ProtocolRecordingSimulation` (live tracker, several minutes) is not named `*Test`, so no suite picks it up; run it with `-Dtest=ProtocolRecordingSimulation`.
 
+## Run In The Foreground With Progress
+
+Run Maven tests in the foreground, never as a background task: completion of
+background tasks is not reliably reported back, and the user is left waiting
+for results. Give the command a long timeout (up to 10 minutes; `AllTests`
+takes about 3 minutes plus compilation) and filter the output to progress
+lines rather than a `head` or `tail` of it:
+
+```bash
+mvn -pl owlcms -am -Dtest=AllTests -DfailIfNoTests=false -Dsurefire.failIfNoSpecifiedTests=false test 2>&1 | grep -E "Running app|Tests run:|FAIL|ERROR|BUILD"
+```
+
+This shows each test class run on its own with its counts, any failure, and
+the build result. A suite such as `AllTests` is reported by Surefire as a
+single class: there is one `Running` line and one `Tests run:` line for the
+whole suite. After a suite run, report the results per class from the XML
+report:
+
+```bash
+python3 -I - <<'PY'
+import xml.etree.ElementTree as ET, collections
+root = ET.parse('owlcms/target/surefire-reports/TEST-app.owlcms.tests.AllTests.xml').getroot()
+count, secs, bad = collections.Counter(), collections.Counter(), []
+for tc in root.iter('testcase'):
+    cls = tc.get('classname'); count[cls] += 1; secs[cls] += float(tc.get('time') or 0)
+    if tc.find('failure') is not None or tc.find('error') is not None:
+        bad.append(cls + '.' + tc.get('name'))
+print(len(count), 'classes,', sum(count.values()), 'tests,', len(bad), 'failed')
+for name in bad: print('FAILED', name)
+for cls, s in secs.most_common(5): print(f'{s:6.1f}s {count[cls]:4d} {cls}')
+PY
+```
+
+When a run could exceed 10 minutes, split it (for example `AllTests` and
+`SlowTests` separately) instead of running it in the background. Then confirm
+with the Surefire report as described below.
+
 ## Read Surefire Reports Directly
 
 Do not rely only on captured Maven terminal output. In this environment Maven output may be huge, truncated, written to a chat-session resource file, or the terminal tool may say `Failed to retrieve command output` even though Surefire reports were written.
@@ -127,6 +164,7 @@ ps -ef | grep '[m]vn -pl owlcms'
 
 ## Do Not
 
+- Do not run Maven tests as a background task; run them in the foreground with progress lines.
 - Do not interpret `Failed to retrieve command output` as a Maven/test failure by itself.
 - Do not rerun Maven repeatedly before checking `target/surefire-reports`.
 - Do not omit `-am` for `owlcms` tests that need upstream modules.
