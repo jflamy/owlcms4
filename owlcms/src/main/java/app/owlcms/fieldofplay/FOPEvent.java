@@ -500,11 +500,22 @@ public class FOPEvent {
 
 	static public class ForceTime extends FOPEvent {
 
+		/** the official clock requested (reset button, keyboard or device) */
 		public int timeAllowed;
+		/** the time actually set: the requested clock plus the current athlete's extra minute; null until handled */
+		private Integer timeSet;
 
 		public ForceTime(int timeAllowed, Object object) {
 			super(object);
 			this.timeAllowed = timeAllowed;
+		}
+
+		public Integer getTimeSet() {
+			return this.timeSet;
+		}
+
+		void setTimeSet(int timeSet) {
+			this.timeSet = timeSet;
 		}
 
 		@Override

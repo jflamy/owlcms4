@@ -81,7 +81,7 @@ class ResultsRankingsByCategory extends LitElement {
                         <th class="groupCol" .innerHTML="${this.t?.Start}"></th>
                         <th class="name" .innerHTML="${this.t?.Name}"></th>
                         <th class="category" .innerHTML="${this.t?.Category}"></th>
-                        <th class="yob" .innerHTML="${this.t?.Birth}"></th>
+                        <th class="yob" .innerHTML="${this.showMedalScore ? this.t?.Age : this.t?.Birth}"></th>
                         <th class="bodyWeight" .innerHTML="${this.t?.BodyWeight}"></th>
                         <th class="custom1" .innerHTML="${this.t?.Custom1}"></th>
                         <th class="custom2" .innerHTML="${this.t?.Custom2}"></th>
@@ -97,6 +97,8 @@ class ResultsRankingsByCategory extends LitElement {
                         <th class="vspacer"></th>
                         <th class="total" .innerHTML="${this.t?.Total}"></th>
                         <th class="medalScore" .innerHTML="${this.medalScoringName ?? this.t?.ScoringTitle}"></th>
+                        <th class="medalKgTop" .innerHTML="${this.t?.DeltaTop}"></th>
+                        <th class="medalKgUp" .innerHTML="${this.t?.DeltaUp}"></th>
                         <th class="totalRank" .innerHTML="${mc.rankingTitle}"></th>
                         <th class="sinclair" .innerHTML="${mc.scoreScoringTitle}"></th>
                         <th class="sinclairRank" .innerHTML="${mc.scoreRankingTitle}"></th>
@@ -115,7 +117,7 @@ class ResultsRankingsByCategory extends LitElement {
                               <div>${item?.category}</div>
                             </td>
                             <td class="yob">
-                              <div>${item?.yearOfBirth}</div>
+                              <div>${this.showMedalScore ? item?.age : item?.yearOfBirth}</div>
                             </td>
                             <td class="bodyWeight">
                               <div>${item?.bodyWeight}</div>
@@ -163,6 +165,8 @@ class ResultsRankingsByCategory extends LitElement {
                               <div>${item?.total}</div>
                             </td>
                             <td class="medalScore"><div>${item?.medalScore}</div></td>
+                            <td class="medalKgTop"><div>${item?.medalKgTop}</div></td>
+                            <td class="medalKgUp"><div>${item?.medalKgUp}</div></td>
                             <td class="${"totalRank " + ((this.showMedals === "true" || (this.showMedals === "auto" && mc.categoryDone)) ? (item?.medalHighlight ?? "") : "")}">
                               <div .innerHTML="${item?.medalRank}"></div>
                             </td>
@@ -221,6 +225,8 @@ class ResultsRankingsByCategory extends LitElement {
       showBest: {type: Boolean},
       showTotalRank: {type: Boolean},
       showMedalScore: {type: Boolean},
+      showMedalKgTop: {type: Boolean},
+      showMedalKgUp: {type: Boolean},
       medalScoringName: {},
       scoringName: {},
       showSinclair: {type: Boolean},
@@ -291,6 +297,8 @@ class ResultsRankingsByCategory extends LitElement {
       + " totalRank"
       + (this.showBodyWeight ? " bodyWeight" : " nobodyWeight")
       + (this.showMedalScore ? " medalScore" : " nomedalScore")
+      + (this.showMedalKgTop ? " medalKgTop" : " nomedalKgTop")
+      + (this.showMedalKgUp ? " medalKgUp" : " nomedalKgUp")
     + (this.showSinclair ? " sinclair" : " nosinclair")
       + (showSinclairRank ? " sinclairRank" : " nosinclairRank")
       ;

@@ -154,6 +154,11 @@ public class AgeGroupRepository {
 
 	public static List<Participation> allParticipationsForAgeGroupAgeDivision(String ageGroupPrefix,
 	        Championship championship) {
+		return allParticipationsForAgeGroupAgeDivision(ageGroupPrefix, championship, false);
+	}
+
+	public static List<Participation> allParticipationsForAgeGroupAgeDivision(String ageGroupPrefix,
+	        Championship championship, boolean weighedInOnly) {
 		List<Participation> participations = JPAService.runInTransaction(em -> {
 
 			List<String> whereList = new ArrayList<>();
@@ -163,13 +168,16 @@ public class AgeGroupRepository {
 			if (championship != null) {
 				whereList.add("lower(ag.championshipName) = lower(:championshipName)");
 			}
+			if (weighedInOnly) {
+				whereList.add("a.bodyWeight is not null and a.bodyWeight > 0.1");
+			}
 			String whereClause = "";
 			if (whereList.size() > 0) {
 				whereClause = " where " + whereList.stream().collect(Collectors.joining(" and "));
 			}
 
 			TypedQuery<Participation> q = em.createQuery(
-			        "select distinct p from Participation p join p.category c join c.ageGroup ag "
+			        "select distinct p from Participation p join fetch p.athlete a left join fetch a.group g join fetch p.category c join fetch c.ageGroup ag "
 			                + whereClause,
 			        Participation.class);
 			if (ageGroupPrefix != null && !ageGroupPrefix.isBlank()) {
@@ -200,7 +208,7 @@ public class AgeGroupRepository {
 			List<Participation> parts = JPAService.runInTransaction((em) -> {
 				String categoriesFromAgegroup = "(select distinct c2 from Athlete b join b.group g join b.participations p join p.category c2 join c2.ageGroup ag where ag.code = :ageGroupCode and c2.id = c.id)";
 				TypedQuery<Participation> q = em.createQuery(
-				        "select distinct p from Participation p join p.athlete a join p.category c where exists "
+				        "select distinct p from Participation p join fetch p.athlete a left join fetch a.group g join fetch p.category c join fetch c.ageGroup ag where exists "
 				                + categoriesFromAgegroup,
 				        Participation.class);
 				q.setParameter("ageGroupCode", agPrefix);
@@ -222,7 +230,7 @@ public class AgeGroupRepository {
 		List<Participation> parts = JPAService.runInTransaction((em) -> {
 			String categoriesFromAgegroup = "(select distinct c2 from Athlete b join b.group g join b.participations p join p.category c2 join c2.ageGroup ag where ag.code = :ageGroupCode and c2.id = c.id)";
 			TypedQuery<Participation> q = em.createQuery(
-			        "select distinct p from Participation p join p.athlete a join p.category c where a.gender = :gender and exists "
+			        "select distinct p from Participation p join fetch p.athlete a left join fetch a.group g join fetch p.category c join fetch c.ageGroup ag where a.gender = :gender and exists "
 			                + categoriesFromAgegroup,
 			        Participation.class);
 			q.setParameter("ageGroupCode", agPrefix);
@@ -263,7 +271,7 @@ public class AgeGroupRepository {
 
 	public static List<Athlete> allWeighedInPAthletesForAgeGroupAgeDivision(String ageGroupPrefix,
 	        Championship ageDivision) {
-		List<Participation> participations = allParticipationsForAgeGroupAgeDivision(ageGroupPrefix, ageDivision);
+		List<Participation> participations = allParticipationsForAgeGroupAgeDivision(ageGroupPrefix, ageDivision, true);
 		List<Athlete> collect = participations.stream().map(p -> new PAthlete(p))
 		        .filter(a -> a.getBodyWeight() != null && a.getBodyWeight() > 0.1).collect(Collectors.toList());
 		return collect;

@@ -1,11 +1,11 @@
 ---
 name: run-node-script
-description: "Use when: running an ad hoc Node.js script, using node -e for inspection or file transforms, creating a temporary .cjs helper, or avoiding Git Bash quoting and history-expansion issues on Windows. Keywords: node script, node -e, temporary script, .cjs, Git Bash, history expansion, JSON transform, one-off Node command."
+description: "Use when: running an ad hoc Node.js script, using node -e for inspection or file transforms, creating a temporary .cjs helper, or avoiding shell quoting issues. Keywords: node script, node -e, temporary script, .cjs, zsh, quoting, JSON transform, one-off Node command."
 ---
 
 # Run Node Script
 
-This skill standardizes how to run short Node.js scripts safely in this workspace, especially on Windows with Git Bash.
+This skill standardizes how to run short Node.js scripts safely in this workspace.
 
 ## Scope
 
@@ -13,7 +13,7 @@ Use this skill when the task needs a one-off Node.js script for inspection, tran
 
 ## Goal
 
-Run Node-based helper logic without corrupting files, tripping over Git Bash parsing, or leaving unclear side effects.
+Run Node-based helper logic without corrupting files, tripping over shell quoting, or leaving unclear side effects.
 
 ## Default Approach
 
@@ -27,18 +27,15 @@ Run Node-based helper logic without corrupting files, tripping over Git Bash par
 
 1. Decide whether the script is read-only or mutating.
 2. For trivial read-only inspection, `node -e` is acceptable if the command is short and quoting is simple.
-3. For anything multi-line, regex-heavy, JSON-heavy, or containing characters that Bash may interpret, create a temporary `.cjs` file instead.
+3. For anything multi-line, regex-heavy, JSON-heavy, or containing characters that the shell may interpret, create a temporary `.cjs` file instead.
 4. Run the script with `node path/to/script.cjs`.
 5. Review the output before making follow-up edits.
 6. Remove the temporary helper when it is no longer needed, unless the script has continuing value for the repo.
 
-## Git Bash Rules
+## Shell Rules
 
-- Do not use inline heredocs for Node scripts.
-- Be cautious with `!` in `node -e` commands because Git Bash history expansion can break the command.
-- If a one-liner must contain `!`, disable history expansion first with `set +H` in that shell session.
-- Prefer a temporary script file instead of fighting shell escaping.
-- Use bash syntax for commands.
+- The shell is zsh on macOS (see `AGENTS.md`). Put `node -e` code in single quotes so `!`, `$`, and backticks reach Node unchanged.
+- Prefer a temporary script file to a heredoc or a long `node -e` command; it avoids fighting shell escaping.
 
 ## File Safety Rules
 
@@ -60,7 +57,6 @@ Run Node-based helper logic without corrupting files, tripping over Git Bash par
 Short inspection one-liner:
 
 ```bash
-set +H
 node -e 'const fs=require("fs"); const data=JSON.parse(fs.readFileSync("path/to/file.json","utf8")); console.log(data.athletes.length);'
 ```
 
@@ -92,13 +88,13 @@ console.log(`athletes=${data.athletes.length}`);
 When using this skill:
 
 - Choose the simplest safe execution form.
-- Avoid Git Bash parsing pitfalls.
+- Avoid shell quoting pitfalls.
 - Keep side effects explicit.
 - Report what changed or what was measured.
 
 ## Do Not
 
-- Do not use heredocs to embed Node code directly in Git Bash.
+- Do not embed Node code in heredocs; write a temporary script file instead.
 - Do not rely on fragile quoting for long `node -e` commands.
 - Do not overwrite important inputs without an explicit reason.
 - Do not leave behind temporary helper files unless they are intentionally useful.

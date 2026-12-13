@@ -6,39 +6,41 @@
  *******************************************************************************/
 package app.owlcms.data.jpa;
 
-import java.sql.Timestamp;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 
 import javax.persistence.AttributeConverter;
 import javax.persistence.Converter;
 
-import app.owlcms.data.config.Config;
-
+/**
+ * Stores {@link LocalDateTime} values as fixed-width millisecond ISO-8601 strings
+ * ({@code yyyy-MM-dd'T'HH:mm:ss.SSS}) so persistence never goes through
+ * {@link java.sql.Timestamp}, {@link java.time.Instant}, or the JVM default timezone.
+ */
 @Converter(autoApply = true)
-public class LocalDateTimeAttributeConverter implements AttributeConverter<LocalDateTime, Timestamp> {
+public class LocalDateTimeAttributeConverter implements AttributeConverter<LocalDateTime, String> {
 
-    @Override
-    public Timestamp convertToDatabaseColumn(LocalDateTime attribute) {
-        if (attribute == null) return null;
-        if (Config.getCurrent().isLocalDateTimeUtcNormalized()) {
-            // Store as UTC
-            return Timestamp.from(attribute.toInstant(ZoneOffset.UTC));
-        } else {
-            // Store as system default
-            return Timestamp.valueOf(attribute);
-        }
-    }
+	public static final int COLUMN_LENGTH = 23;
+	private static final DateTimeFormatter ISO_MILLIS = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS");
 
-    @Override
-    public LocalDateTime convertToEntityAttribute(Timestamp dbData) {
-        if (dbData == null) return null;
-        if (Config.getCurrent().isLocalDateTimeUtcNormalized()) {
-            // Read as UTC
-            return dbData.toInstant().atOffset(ZoneOffset.UTC).toLocalDateTime();
-        } else {
-            // Read as system default
-            return dbData.toLocalDateTime();
-        }
-    }
+	public static String format(LocalDateTime attribute) {
+		return attribute == null ? null : ISO_MILLIS.format(attribute);
+	}
+
+	@Override
+	public String convertToDatabaseColumn(LocalDateTime attribute) {
+		return format(attribute);
+	}
+
+	@Override
+	public LocalDateTime convertToEntityAttribute(String dbData) {
+		if (dbData == null) {
+			return null;
+		}
+		String trimmed = dbData.trim();
+		if (trimmed.isEmpty()) {
+			return null;
+		}
+		return LocalDateTime.parse(trimmed);
+	}
 }

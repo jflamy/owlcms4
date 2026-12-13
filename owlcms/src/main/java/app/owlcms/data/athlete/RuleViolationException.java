@@ -168,7 +168,14 @@ public class RuleViolationException extends RuntimeException {
 		 * @param missing
 		 */
 		public StartingWeightDeclarationViolation(Athlete requestingAthlete, int missing) {
-			super(requestingAthlete, "RuleViolation.StartingWeightDeclarations", missing);
+			super(requestingAthlete, "RuleViolation.StartingWeightDeclarations",
+			        requestingAthlete.getStartingTotalRuleKey(), missing);
+		}
+
+		@Override
+		public String getLocalizedMessage(Locale locale1) {
+			String rule = Translator.translate(String.valueOf(this.messageFormatData[0]), locale1);
+			return Translator.translate(this.messageKey, locale1, rule, this.messageFormatData[1]);
 		}
 	}
 
@@ -250,8 +257,7 @@ public class RuleViolationException extends RuntimeException {
 	 */
 	@Override
 	public String getLocalizedMessage() {
-		final Locale locale1 = OwlcmsSession.getLocale();
-		return Translator.translate(this.messageKey, locale1, this.messageFormatData);
+		return getLocalizedMessage(OwlcmsSession.getLocale());
 	}
 
 	/**

@@ -153,15 +153,15 @@ public abstract class TimerElement extends LitTemplate
 	}
 
 	protected String getInitialWarningSoundUrl() {
-		return "../local/sounds/" + getInitialWarningSoundBaseName() + ".mp3";
+		return "local/sounds/" + getInitialWarningSoundBaseName() + ".mp3";
 	}
 
 	protected String getFinalWarningSoundUrl() {
-		return "../local/sounds/" + getFinalWarningSoundBaseName() + ".mp3";
+		return "local/sounds/" + getFinalWarningSoundBaseName() + ".mp3";
 	}
 
 	protected String getTimeOverSoundUrl() {
-		return "../local/sounds/" + getTimeOverSoundBaseName() + ".mp3";
+		return "local/sounds/" + getTimeOverSoundBaseName() + ".mp3";
 	}
 
 	/**

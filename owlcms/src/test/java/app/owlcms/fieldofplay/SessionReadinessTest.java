@@ -181,7 +181,7 @@ public class SessionReadinessTest implements BreakController {
 		        List.of("A1", "A2"),
 		        List.of("C1", "C2"),
 		        List.of("U1"),
-		        List.of("C0", "A0", "B0")), sectionNames);
+		        List.of("C0", "B0", "A0")), sectionNames);
 
 		// Ready-only predicate (no finished section) omits empty sections cleanly
 		List<List<Group>> noCurrentPlatform = SessionSelectionOrder.groupSections(
@@ -189,6 +189,44 @@ public class SessionReadinessTest implements BreakController {
 		assertEquals(List.of(List.of("A1"), List.of("C1")), noCurrentPlatform.stream()
 		        .map(s -> s.stream().map(Group::getName).toList())
 		        .toList());
+	}
+
+	@Test
+	public void ordersOtherPlatformsAndCompletedSessionsByDefinedPlatformOrder() {
+		LocalDateTime t08 = LocalDateTime.of(2026, 11, 21, 8, 0);
+		LocalDateTime t10 = LocalDateTime.of(2026, 11, 21, 10, 0);
+
+		Platform red = new Platform("RED");
+		red.setDisplayOrder(0);
+		Platform white = new Platform("WHITE");
+		white.setDisplayOrder(1);
+		Platform blue = new Platform("BLUE");
+		blue.setDisplayOrder(2);
+		Platform stars = new Platform("STARS");
+		stars.setDisplayOrder(3);
+
+		Group uRed = scheduledGroup("12 RED", red, t10, false);
+		Group uWhite = scheduledGroup("4 WHITE", white, t10, false);
+		Group uBlue = scheduledGroup("5 BLUE", blue, t10, false);
+		Group uStars = scheduledGroup("12 STARS", stars, t10, false);
+
+		Group dRed = scheduledGroup("1 RED", red, t08, true);
+		Group dWhite = scheduledGroup("1 WHITE", white, t08, true);
+		Group dBlue = scheduledGroup("1 BLUE", blue, t08, true);
+		Group dStars = scheduledGroup("1 STARS", stars, t08, true);
+
+		List<List<Group>> sections = SessionSelectionOrder.groupSections(
+		        List.of(uStars, uWhite, uRed, uBlue, dWhite, dStars, dRed, dBlue), "BLUE", Group::isDone);
+
+		List<List<String>> sectionNames = sections.stream()
+		        .map(s -> s.stream().map(Group::getName).toList())
+		        .toList();
+		assertEquals(List.of(
+		        List.of("5 BLUE"),
+		        List.of("12 RED"),
+		        List.of("4 WHITE"),
+		        List.of("12 STARS"),
+		        List.of("1 BLUE", "1 RED", "1 WHITE", "1 STARS")), sectionNames);
 	}
 
 	@Test
@@ -441,6 +479,16 @@ public class SessionReadinessTest implements BreakController {
 		g.setCompetitionTime(competitionTime);
 		g.setDone(done);
 		g.setDescription(description);
+		return g;
+	}
+
+	private static Group scheduledGroup(String name, Platform platform, LocalDateTime competitionTime, boolean done) {
+		Group g = new Group();
+		g.setName(name);
+		g.setPlatform(platform);
+		g.setWeighInTime(competitionTime != null ? competitionTime.minusHours(2) : null);
+		g.setCompetitionTime(competitionTime);
+		g.setDone(done);
 		return g;
 	}
 

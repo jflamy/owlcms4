@@ -8,6 +8,7 @@ package app.owlcms.simulation;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -17,7 +18,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
-import org.apache.commons.lang3.ObjectUtils;
 import org.slf4j.LoggerFactory;
 
 import app.owlcms.data.athlete.Athlete;
@@ -128,12 +128,9 @@ public class CompetitionSimulator {
 			simulationPlatforms = ps.stream().filter(p -> platformMatchesFilter(p.getName(), this.platformFilter))
 			        .collect(Collectors.toList());
 		}
-		List<Group> gs = GroupRepository.findAll().stream().sorted(new NaturalOrderComparator<>())
-		        .sorted((a, b) -> {
-			        LocalDateTime ta = a.getCompetitionTime();
-			        LocalDateTime tb = b.getCompetitionTime();
-			        return ObjectUtils.compare(ta, tb, true);
-		        }).collect(Collectors.toList());
+		List<Group> gs = GroupRepository.findAll().stream()
+		        .sorted(simulationGroupComparator())
+		        .collect(Collectors.toList());
 		if (this.skipBefore != null) {
 			int boundaryIndex = findSkipBoundaryIndex(gs.stream().map(Group::getName).collect(Collectors.toList()),
 			        this.skipBefore);
@@ -246,6 +243,8 @@ public class CompetitionSimulator {
 	private void clearLifts(List<Group> groups) {
 		JPAService.runInTransaction(em -> {
 			for (Group g : groups) {
+				resetRuntimeStateForSimulation(g);
+				em.merge(g);
 				List<Athlete> athletes = AthleteRepository.doFindAllByGroupAndWeighIn(em, g, null, null);
 				for (Athlete a : athletes) {
 					a.clearLifts();
@@ -255,6 +254,14 @@ public class CompetitionSimulator {
 			em.flush();
 			return null;
 		});
+	}
+
+	static void resetRuntimeStateForSimulation(Group group) {
+		group.setDone(false);
+		group.setFirstSnatchTime(null);
+		group.setFirstCJTime(null);
+		group.setLastSnatchDecisionTime(null);
+		group.setLastCJDecisionTime(null);
 	}
 
 	static int findSkipBoundaryIndex(List<String> groupNames, String skipBefore) {
@@ -290,6 +297,15 @@ public class CompetitionSimulator {
 			return null;
 		}
 		return skipBefore.trim();
+	}
+
+	static Comparator<Group> simulationGroupComparator() {
+		Comparator<LocalDateTime> scheduledTime = Comparator.nullsLast(Comparator.naturalOrder());
+		NaturalOrderComparator<Group> naturalName = new NaturalOrderComparator<>();
+		return (a, b) -> {
+			int timeComparison = scheduledTime.compare(a.getCompetitionTime(), b.getCompetitionTime());
+			return timeComparison != 0 ? timeComparison : naturalName.compare(a, b);
+		};
 	}
 
 	static Set<String> parsePlatformFilter(String platforms) {
@@ -358,6 +374,8 @@ public class CompetitionSimulator {
 	 * whole session.
 	 */
 	void prepareSkipDoneGroup(Group g) {
+		resetRuntimeStateForSimulation(g);
+		GroupRepository.saveRuntimeState(g);
 		List<Athlete> as = AthleteRepository.findAllByGroupAndWeighIn(g, null);
 		for (Athlete a : as) {
 			a.clearLifts();

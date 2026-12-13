@@ -30,7 +30,7 @@ For a sync from SOURCE (e.g. dev68) into DESTINATION (e.g. dev69) on date `YYYY-
    - **Skip**: managed translation commits (`translation4.csv` is maintained externally) and branch-specific release metadata (version bumps, release commits such as `Release 68.0.0`).
 4. Present the classification to the user and wait for confirmation if anything is ambiguous.
 5. Cherry-pick the "apply" commits in chronological order in the destination worktree. Resolve conflicts, then `git cherry-pick --continue`. Never stage anything outside the cherry-pick itself.
-6. Validate in proportion to the change (Java diagnostics, shell syntax, focused tests with Maven consent per `run-maven-test`).
+6. Validate in proportion to the change (Java diagnostics, shell syntax, focused tests per `run-maven-test`).
 7. Create the two annotated tags with detailed messages (see convention). Use a `-F` file or multiple `-m` options to keep the message readable.
 8. Confirm both worktrees are clean (`git status --short`).
 9. Push only when the user asks, and push only the two tags: `git push origin <tag1> <tag2>`. Do not push branches. Verify with `git ls-remote --tags origin '<tag>*'`.
@@ -46,6 +46,7 @@ Because tags are shared repository refs, they can be created from either worktre
 
 ## Rules
 
-- Never `git add`/`git rm` outside what cherry-pick does; never commit or push without the user's explicit consent (tags included).
+- Invoking this skill authorizes the cherry-pick commits and the two sync tags. Push only when the user asks.
+- Never `git add`/`git rm` outside what cherry-pick does.
 - Do not use `--no-verify`, force pushes, or reset to work around conflicts.
 - Do not modify `translation4.csv` as part of a sync.

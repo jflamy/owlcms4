@@ -102,7 +102,7 @@ Failure line numbers and stack traces are usually in the `.txt` report. XML repo
 3. If terminal output is missing or truncated, do not rerun immediately. First read the Surefire `.txt` report for the test class.
 4. If the report timestamp did not change or the report is missing, check whether Maven is still running before retrying.
 5. Use Surefire failure line numbers to inspect the smallest relevant code path.
-6. After editing Java, run `get_errors` on touched Java files before reporting success.
+6. After editing Java, check the workspace diagnostics for the touched Java files before reporting success (see `verify-java-fix`).
 7. Rerun the same focused Maven command and read the refreshed Surefire report.
 
 ## Useful Report Commands

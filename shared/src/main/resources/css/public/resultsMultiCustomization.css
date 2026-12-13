@@ -158,7 +158,7 @@ table.results.sinclair.nosinclairRank .leaders td.sinclairRank {
 }
 
 .filler {
-    background-color: var(--blockBackgroundColor);
+    background-color: transparent;
     /* min-height: 1.5em; */
 }
 td.flags div img {

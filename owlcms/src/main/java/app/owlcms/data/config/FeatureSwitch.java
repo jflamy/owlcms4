@@ -38,6 +38,8 @@ public enum FeatureSwitch {
     DISPLAY_BEST_SCORE_RANK("displayBestScoreRank", FeatureSwitchSection.SCOREBOARD_OPTIONS),
     NO_BEST_SCORE_RANK("noBestScoreRank", FeatureSwitchSection.SCOREBOARD_OPTIONS),
     NO_SINCLAIR_RANK("noSinclairRank", FeatureSwitchSection.SCOREBOARD_OPTIONS),
+    SHOW_KG_DELTA("showKgDelta", FeatureSwitchSection.SCOREBOARD_OPTIONS, true),
+    SHOW_KG_LEADER("showKgLeader", FeatureSwitchSection.SCOREBOARD_OPTIONS, true),
     DISPLAY_BODY_WEIGHT("displayBodyWeight", FeatureSwitchSection.SCOREBOARD_OPTIONS),
     SHORT_SCOREBOARD_NAMES("shortScoreboardNames", FeatureSwitchSection.SCOREBOARD_OPTIONS),
     FORCE_ALL_GROUP_RECORDS("forceAllGroupRecords", FeatureSwitchSection.SCOREBOARD_OPTIONS),
@@ -78,7 +80,6 @@ public enum FeatureSwitch {
     NO_V1_EXPORT("noV1Export", FeatureSwitchSection.IWF_REQUIREMENTS),
 
     USAW_SESSION_BLOCKS("usawSessionBlocks", FeatureSwitchSection.SPECIALTY_FEATURES),
-    USAW_COLLARS("usawCollars", FeatureSwitchSection.SPECIALTY_FEATURES),
     MQTT_DOWN_SIGNAL("mqttDownSignal", FeatureSwitchSection.SPECIALTY_FEATURES),
     BREAK_TIMER_SOUNDS("breakTimerSounds", FeatureSwitchSection.SPECIALTY_FEATURES),
     BLACK_STOP_BUTTON("blackStopButton", FeatureSwitchSection.SPECIALTY_FEATURES),

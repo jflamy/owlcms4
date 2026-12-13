@@ -135,4 +135,5 @@ legacy template structure changes; do not weaken them to accept unknown layouts.
 - Do not infer new `lastCell` coordinates from the old final row alone.
 - Do not regenerate an established workbook from scratch unless preserving its
   existing styles and print configuration is impractical.
-- Do not run Maven or a project build without explicit human consent.
+- Do not run a project build without explicit human consent; Maven test runs follow
+  the `run-maven-test` skill.

@@ -226,6 +226,8 @@ public class ResultsMedals extends Results implements ResultsParameters, Display
 
 	public void setScoreRanks(boolean scoreNeeded) {
 		getElement().setProperty("showMedalScore", scoreNeeded);
+		getElement().setProperty("showMedalKgTop", scoreNeeded && isShowKgLeader());
+		getElement().setProperty("showMedalKgUp", scoreNeeded && isShowKgDelta());
 		Config config = Config.getCurrent();
 		getElement().setProperty("showSinclair", FeatureSwitch.DISPLAY_BEST_SCORE.isEffective(config));
 		getElement().setProperty("showSinclairRank", FeatureSwitch.DISPLAY_BEST_SCORE_RANK.isEffective(config)
@@ -445,14 +447,14 @@ public class ResultsMedals extends Results implements ResultsParameters, Display
 		if (mainRankings != null) {
 			boolean liftMedals = awardsLiftMedals(a);
 			int snatchRank = mainRankings.getSnatchRank();
-			ja.put("snatchRank", formatRank(snatchRank));
+			ja.put("snatchRank", formatRank(a, snatchRank, Ranking.SNATCH, mainRankings.getCategory()));
 			ja.put("snatchMedal", liftMedals && snatchRank >= 1 && snatchRank <= 3 ? "medal" + snatchRank : "");
 
 			int cleanJerkRank = mainRankings.getCleanJerkRank();
-			ja.put("cleanJerkRank", formatRank(cleanJerkRank));
+			ja.put("cleanJerkRank", formatRank(a, cleanJerkRank, Ranking.CLEANJERK, mainRankings.getCategory()));
 			ja.put("cleanJerkMedal", liftMedals && cleanJerkRank >= 1 && cleanJerkRank <= 3 ? "medal" + cleanJerkRank : "");
 
-			ja.put("totalRank", formatRank(mainRankings.getTotalRank()));
+			ja.put("totalRank", formatRank(a, mainRankings.getTotalRank(), Ranking.TOTAL, mainRankings.getCategory()));
 		} else {
 			this.logger.error("main rankings null for {}", a);
 		}
@@ -526,6 +528,11 @@ public class ResultsMedals extends Results implements ResultsParameters, Display
 	}
 
 	@Override
+	protected void refreshShowKgDelta() {
+		doMedals(getFop());
+	}
+
+	@Override
 	protected void setWideTeamNames(boolean wide) {
 		this.getElement().setProperty("teamWidthClass", (wide ? "wideTeams" : "narrowTeams"));
 	}
@@ -586,6 +593,7 @@ public class ResultsMedals extends Results implements ResultsParameters, Display
 		// logger.debug("computeGroupMedalsJson group = {}\n{}", this.getGroup(), LoggerUtils.stackTrace());
 		ArrayNode jsonMCArray = JsonUtils.array();
 		int mcX = 0;
+		setRankColumns(medals2.values().stream().flatMap(List::stream).toList());
 
 		boolean scoreNeeded = false;
 		List<Entry<String, List<Athlete>>> orderedMedalCategories = new ArrayList<>(medals2.entrySet());

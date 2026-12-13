@@ -13,20 +13,24 @@ import java.util.Properties;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
@@ -64,6 +68,7 @@ import app.owlcms.data.athleteSort.RankingConfig;
 import app.owlcms.data.athleteSort.WinningOrderComparator;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.category.Participation;
+import app.owlcms.data.category.ParticipationId;
 import app.owlcms.data.config.Config;
 import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.config.TcrrCompliance;
@@ -102,8 +107,12 @@ public class Competition {
 	public static int breakTimerInitialWarning = 60000;
 	public static int breakTimerFinalWarning = 30000;
 	// Decision and jury display durations, in milliseconds.
-	public static int decisionVisibleDuration = 3500;
-	public static int juryDecisionHold = 10000;
+	public static final int DEFAULT_MINIMUM_DOWN_SIGNAL_DURATION = 1000;
+	public static int minimumDownSignalDuration = DEFAULT_MINIMUM_DOWN_SIGNAL_DURATION;
+	public static final int DEFAULT_DECISION_VISIBLE_DURATION = FieldOfPlay.MINIMUM_DECISION_VISIBLE_DURATION_MS;
+	public static int decisionVisibleDuration = DEFAULT_DECISION_VISIBLE_DURATION;
+	public static final int DEFAULT_JURY_DECISION_HOLD = 5000;
+	public static int juryDecisionHold = DEFAULT_JURY_DECISION_HOLD;
 	public static int juryOutcomeCardDuration = 5000;
 	public static int decisionBlockHold = 20000;
 	// Sound values are basenames. The server resolves .wav and the browser resolves .mp3.
@@ -169,13 +178,22 @@ public class Competition {
 		if (breakTimerFinalWarning != prev) logger.info("timing override: breakTimerFinalWarning = {} ms (was {})", breakTimerFinalWarning, prev);
 
 		prev = decisionVisibleDuration;
-		decisionVisibleDuration = parseTimingProp(props, "decisionVisibleDuration", decisionVisibleDuration);
+		decisionVisibleDuration = parseClampedTimingProp(props, "decisionVisibleDuration", decisionVisibleDuration,
+		        FieldOfPlay.MINIMUM_DECISION_VISIBLE_DURATION_MS, null);
 		if (decisionVisibleDuration != prev) {
 			logger.info("timing override: decisionVisibleDuration = {} ms (was {})", decisionVisibleDuration, prev);
 		}
 
+		prev = minimumDownSignalDuration;
+		minimumDownSignalDuration = parseClampedTimingProp(props, "minimumDownSignalDuration",
+		        minimumDownSignalDuration, 0, FieldOfPlay.MAXIMUM_DOWN_SIGNAL_VISIBLE_MS);
+		if (minimumDownSignalDuration != prev) {
+			logger.info("timing override: minimumDownSignalDuration = {} ms (was {})", minimumDownSignalDuration,
+			        prev);
+		}
+
 		prev = juryDecisionHold;
-		juryDecisionHold = parseTimingProp(props, "juryDecisionHold", juryDecisionHold);
+		juryDecisionHold = parseTimingProp(props, "juryDecisionHold", DEFAULT_JURY_DECISION_HOLD);
 		if (juryDecisionHold != prev) {
 			logger.info("timing override: juryDecisionHold = {} ms (was {})", juryDecisionHold, prev);
 		}
@@ -228,6 +246,21 @@ public class Competition {
 			logger.warn("timing.properties: invalid value for {} = '{}', using default {}", key, v, defaultValue);
 			return defaultValue;
 		}
+	}
+
+	private static int parseClampedTimingProp(Properties props, String key, int defaultValue, int minimum,
+	        Integer maximum) {
+		int value = parseTimingProp(props, key, defaultValue);
+		int clamped = Math.max(minimum, value);
+		if (maximum != null) {
+			clamped = Math.min(clamped, maximum);
+		}
+		if (clamped != value) {
+			String range = maximum == null ? minimum + " or more" : minimum + ".." + maximum;
+			logger.warn("timing.properties: value for {} = {} is outside the allowed range {}; using {}",
+			        key, value, range, clamped);
+		}
+		return clamped;
 	}
 
 	private static int parseTimingEnv(String envVar, int defaultValue) {
@@ -365,7 +398,9 @@ public class Competition {
 	private String toCredentialsTemplateFileName;
 	private String coachCredentialsTemplateFileName;
 	private String competitionCity;
+	@Column(name = "isoCompetitionDate", length = 10)
 	private LocalDate competitionDate = null;
+	@Column(name = "isoCompetitionEndDate", length = 10)
 	private LocalDate competitionEndDate = null;
 	private String competitionName;
 	private String competitionOrganizer;
@@ -662,36 +697,35 @@ public class Competition {
 	}
 
 	public TreeMap<String, List<Athlete>> computeMedalsByCategory(FieldOfPlay fop, List<Athlete> rankedAthletes) {
+		return computeMedalsByCategory(fop, rankedAthletes, true);
+	}
+
+	private TreeMap<String, List<Athlete>> computeMedalsByCategory(FieldOfPlay fop, List<Athlete> rankedAthletes,
+	        boolean save) {
 		// logger.debug("computeMedalsByCategory athletes {}\n{}", rankedAthletes.size(), LoggerUtils.stackTrace());
 		var before = System.currentTimeMillis();
 
-		// extract all categories
-		Set<Category> medalCategories = rankedAthletes.stream()
-		        .map(a -> a.getEligibleCategories())
-		        .flatMap(Collection::stream)
-		        .collect(Collectors.toSet());
-		// logger.debug("medal categories {}", medalCategories);
+		// pre-group participations by category once (TreeMap uses Category.compareTo which matches sameAs)
+		Map<Category, List<Athlete>> pAthletesByCategory = new TreeMap<>();
+		for (Athlete a : rankedAthletes) {
+			Set<Category> seenForAthlete = new TreeSet<>();
+			for (Participation p : a.getParticipations()) {
+				Category c = p.getCategory();
+				if (c == null || c.getAgeGroup() == null) {
+					continue;
+				}
+				if (seenForAthlete.add(c)) {
+					pAthletesByCategory.computeIfAbsent(c, k -> new ArrayList<>()).add(new PAthlete(p));
+				}
+			}
+		}
 
 		TreeMap<String, List<Athlete>> medalsByCategory = new TreeMap<>();
 
-		// iterate over the remaining categories
-		for (Category category : medalCategories) {
-			List<Athlete> currentCategoryPAthletes = new ArrayList<>();
-			for (Athlete a : rankedAthletes) {
-				// fetch the participation that matches the category
-				Stream<Participation> filter = a.getParticipations().stream()
-				        .filter(p -> p.getCategory().sameAs(category))
-				// .peek(p -> logger./**/warn("====== a {} {} {} p {}", a.getLastName(), a.getClass().getSimpleName(), a.getCategory(), p.getCategory()));
-				;
-				Optional<Participation> matchingParticipation = filter.findFirst();
-				// get a PAthlete wrapper: this wrapped athlete has a single participation, to the category under consideration
-				if (matchingParticipation.isPresent()) {
-					PAthlete e = new PAthlete(matchingParticipation.get());
-					currentCategoryPAthletes.add(e);
-					//logger.debug("[CATEGORY] Processing athlete {} in category {} (scoring system: {})", e.getAbbreviatedName(), category.getCode(),
-					//        category.getAgeGroup().getComputedScoringSystem());
-				}
-			}
+		// iterate over the categories that have at least one athlete
+		for (Map.Entry<Category, List<Athlete>> entry : pAthletesByCategory.entrySet()) {
+			Category category = entry.getKey();
+			List<Athlete> currentCategoryPAthletes = entry.getValue();
 
 			// logger.debug("category {} members {}", category, currentCategoryPAthletes.stream().map(a2 -> a2.getAbbreviatedName()).toList());
 
@@ -714,16 +748,31 @@ public class Competition {
 			cjPLeaders = AthleteSorter.resultsOrderCopy(updatedAthletes, Ranking.CLEANJERK);
 			updatedAthletes = AthleteSorter.updateEligibleCategoryRanks(cjPLeaders, Ranking.CLEANJERK, category);
 
+			for (Athlete categoryAthlete : currentCategoryPAthletes) {
+				Participation participation = categoryAthlete.getMainRankings();
+				if (participation != null) {
+					participation.setCategoryScoreKgDelta(0);
+					participation.setCategoryScoreKgTop(0);
+				}
+				if (categoryAthlete instanceof PAthlete pAthlete) {
+					Participation original = pAthlete._getOriginalParticipation();
+					if (original != null) {
+						original.setCategoryScoreKgDelta(0);
+						original.setCategoryScoreKgTop(0);
+					}
+				}
+			}
+
 			List<Athlete> pMedalists;
 
 			if (category.getAgeGroup() != null && category.getAgeGroup().getComputedScoringSystem() == Ranking.TOTAL) {
 				//logger.debug("[TOTAL] Updating TOTAL and CATEGORY_SCORE ranks for category {}", category.getCode());
-				List<Athlete> totalPLeaders = AthleteSorter.resultsOrderCopy(updatedAthletes, Ranking.TOTAL)
-				        .stream()
+				List<Athlete> totalSorted = AthleteSorter.resultsOrderCopy(updatedAthletes, Ranking.TOTAL);
+				List<Athlete> totalPLeaders = totalSorted.stream()
 				        .filter(a -> a.getTotal() > 0 && a.isEligibleForIndividualRanking())
 				        .collect(Collectors.toList());
-				List<Athlete> notPFinished = AthleteSorter.resultsOrderCopy(updatedAthletes, Ranking.TOTAL)
-				        .stream().filter(a -> a.isEligibleForIndividualRanking() && a.getActuallyAttemptedLifts() < 6)
+				List<Athlete> notPFinished = totalSorted.stream()
+				        .filter(a -> a.isEligibleForIndividualRanking() && a.getActuallyAttemptedLifts() < 6)
 				        .collect(Collectors.toList());
 
 				WinningOrderComparator comparator = new WinningOrderComparator(Ranking.TOTAL, true);
@@ -752,11 +801,12 @@ public class Competition {
 				medalsByCategory.put(category.getCode(), updatedPAthletes);
 			} else {
 				//logger.debug("[CATEGORY_SCORE] Updating CATEGORY_SCORE and TOTAL ranks for category {}", category.getCode());
-				List<Athlete> scorePLeaders = AthleteSorter.resultsOrderCopy(currentCategoryPAthletes, Ranking.CATEGORY_SCORE)
-				        .stream().filter(a -> a.getTotal() > 0 && a.isEligibleForIndividualRanking())
+				List<Athlete> scoreSorted = AthleteSorter.resultsOrderCopy(currentCategoryPAthletes, Ranking.CATEGORY_SCORE);
+				List<Athlete> scorePLeaders = scoreSorted.stream()
+				        .filter(a -> a.getTotal() > 0 && a.isEligibleForIndividualRanking())
 				        .collect(Collectors.toList());
-				List<Athlete> notPFinished = AthleteSorter.resultsOrderCopy(currentCategoryPAthletes, Ranking.CATEGORY_SCORE)
-				        .stream().filter(a -> a.isEligibleForIndividualRanking() && a.getActuallyAttemptedLifts() < 6)
+				List<Athlete> notPFinished = scoreSorted.stream()
+				        .filter(a -> a.isEligibleForIndividualRanking() && a.getActuallyAttemptedLifts() < 6)
 				        .collect(Collectors.toList());
 				WinningOrderComparator comparator = new WinningOrderComparator(Ranking.CATEGORY_SCORE, true);
 
@@ -783,11 +833,12 @@ public class Competition {
 
 			// logger./**/warn("medalists for {}", category);
 			clearRanksForCategoryOutOfCompetition(currentCategoryPAthletes, category);
-			getPAthletes(category, medalsByCategory.get(category.getCode()), false);
 		}
-		logger.info("{}computeMedalsByCategory nbAthletes={} time={}ms", FieldOfPlay.getLoggingName(fop),
-		        rankedAthletes.size(), System.currentTimeMillis() - before);
-		saveAthletes(fop, rankedAthletes);
+		logger.info("{}computeMedalsByCategory nbAthletes={} categories={} time={}ms", FieldOfPlay.getLoggingName(fop),
+		        rankedAthletes.size(), pAthletesByCategory.size(), System.currentTimeMillis() - before);
+		if (save) {
+			saveAthletes(fop, rankedAthletes);
+		}
 		return medalsByCategory;
 	}
 
@@ -812,11 +863,12 @@ public class Competition {
 		if (participation == null) {
 			return;
 		}
-		if (status == EligibleForIndividualRankingStatus.OOC_QUALIFICATION) {
-			Integer total = participation.getAthlete() != null ? participation.getAthlete().getTotal() : null;
-			int rank = total != null && total <= 0 ? 0 : -1;
+		if (status.isInsufficientTotal()) {
+			int rank = status == EligibleForIndividualRankingStatus.DNF_NO_TOTAL ? 0 : -1;
 			participation.setTotalRank(rank);
 			participation.setCategoryScoreRank(rank);
+			participation.setCategoryScoreKgDelta(0);
+			participation.setCategoryScoreKgTop(0);
 			participation.setCustomRank(rank);
 			return;
 		}
@@ -824,6 +876,8 @@ public class Competition {
 		participation.setCleanJerkRank(-1);
 		participation.setTotalRank(-1);
 		participation.setCategoryScoreRank(-1);
+		participation.setCategoryScoreKgDelta(0);
+		participation.setCategoryScoreKgTop(0);
 		participation.setCustomRank(-1);
 	}
 
@@ -853,6 +907,7 @@ public class Competition {
 	}
 
 	synchronized public HashMap<String, Object> computeReportingInfo(String ageGroupPrefix, Championship ad) {
+		long t0 = System.currentTimeMillis();
 		// this is where we will look for the athletes that have not lifted yet when computing medals
 		List<Athlete> allPAthletes = AgeGroupRepository.allPAthletesForAgeGroupAgeDivision(ageGroupPrefix, ad);
 		// remove people not in a session, they withdrew, possibly after weighing in.
@@ -862,10 +917,16 @@ public class Competition {
 		// we filter the big list so we don't hit the database again.
 		List<Athlete> weighedInAthletes = allPAthletes.stream()
 		        .filter(a -> a.getBodyWeight() != null && a.getBodyWeight() > 0.1).collect(Collectors.toList());
+		long t1 = System.currentTimeMillis();
 
 		doComputeReportingInfo(true, weighedInAthletes, ageGroupPrefix, ad);
+		long t2 = System.currentTimeMillis();
 		AthleteSorter.resultsOrder(allPAthletes, Ranking.TOTAL, false);
 		this.reportingBeans.put("allPAthletes", allPAthletes);
+		long t3 = System.currentTimeMillis();
+		logger.info("computeReportingInfo ag={} champ={} all={} weighedIn={} fetch={}ms doCompute={}ms allSort={}ms total={}ms",
+		        ageGroupPrefix, ad != null ? ad.getName() : null, allPAthletes.size(), weighedInAthletes.size(),
+		        t1 - t0, t2 - t1, t3 - t2, t3 - t0);
 
 		return this.reportingBeans;
 	}
@@ -2446,9 +2507,11 @@ public class Competition {
 			}
 
 			try {
+				long t0 = System.currentTimeMillis();
 				// the ranks within a category are stored in the database and
 				// not recomputed
 				categoryRankings(athletes);
+				long t1 = System.currentTimeMillis();
 
 				// splitResultsByGroups(athletes);
 				if (full) {
@@ -2456,12 +2519,14 @@ public class Competition {
 					// logger.trace("championship={} ageGroupPrefix={}", ad, ageGroupPrefix);
 					if (ad != null && (ageGroupPrefix == null || ageGroupPrefix.isBlank())) {
 						// iterate over all age groups present in championship ad
-						teamRankingsForAgeDivision(ad);
+						teamRankingsForAgeDivision(ad, athletes);
 					} else {
 						teamRankings(athletes, ageGroupPrefix, ad);
 					}
 				}
-
+				long t2 = System.currentTimeMillis();
+				logger.info("doComputeReportingInfo full={} athletes={} categoryRankings={}ms teamRankings={}ms total={}ms",
+				        full, athletes.size(), t1 - t0, t2 - t1, t2 - t0);
 
 			} catch (Throwable t) {
 				t.printStackTrace();
@@ -2526,6 +2591,14 @@ public class Competition {
 	 * @param ageGroupPrefix
 	 */
 	private void doTeamRankings(List<Athlete> athletes, String suffix, boolean singleAgeGroup, Championship championship) {
+		Set<Long> championshipCategoryIds = (championship != null && championship.isMixed())
+		        ? getChampionshipCategoryIds(championship)
+		        : Collections.emptySet();
+		doTeamRankings(athletes, suffix, singleAgeGroup, championship, championshipCategoryIds);
+	}
+
+	private void doTeamRankings(List<Athlete> athletes, String suffix, boolean singleAgeGroup, Championship championship,
+	        Set<Long> championshipCategoryIds) {
 		// team-oriented rankings. These rankings put all the athletes from the same
 		// team together, sorted according to their points, so the top n can be kept if
 		// needed.
@@ -2543,7 +2616,6 @@ public class Competition {
 
 		boolean explicitMixed = championship != null && championship.isMixed();
 		List<Athlete> mixedAthletes;
-		Set<Long> championshipCategoryIds = getChampionshipCategoryIds(championship);
 		if (explicitMixed) {
 			mixedAthletes = athletes.stream()
 			        .filter(a -> isExplicitMixedTeamMember(a, championshipCategoryIds))
@@ -2779,22 +2851,92 @@ public class Competition {
 		}
 	}
 
-	@SuppressWarnings("unused")
 	private void saveAthletes(FieldOfPlay fop, List<Athlete> updatedAthletes) {
 		var msBefore = System.currentTimeMillis();
+		int[] counts = new int[2]; // [0] = updated participations, [1] = total participations
 		JPAService.runInTransaction(em -> {
+			List<Long> ids = updatedAthletes.stream()
+			        .map(Athlete::getId)
+			        .filter(Objects::nonNull)
+			        .distinct()
+			        .toList();
+			Map<Long, Athlete> existingById = new HashMap<>(ids.size() * 2);
+			final int chunkSize = 200;
+			for (int i = 0; i < ids.size(); i += chunkSize) {
+				List<Long> chunk = ids.subList(i, Math.min(i + chunkSize, ids.size()));
+				List<Athlete> loaded = em.createQuery(
+				        "select distinct a from Athlete a left join fetch a.participations p where a.id in :ids",
+				        Athlete.class)
+				        .setParameter("ids", chunk)
+				        .getResultList();
+				for (Athlete existing : loaded) {
+					existingById.put(existing.getId(), existing);
+				}
+			}
+
 			for (Athlete a : updatedAthletes) {
-				Athlete oldAthlete = em.find(Athlete.class, a.getId());
+				Athlete oldAthlete = a.getId() != null ? existingById.get(a.getId()) : null;
+				if (oldAthlete == null) {
+					BestAthleteRankingService.preserveRanks(null, a);
+					em.merge(a);
+					continue;
+				}
 				BestAthleteRankingService.preserveRanks(oldAthlete, a);
-				Athlete newAthlete = em.merge(a);
-				// dumpAthlete("updated", a);
-				// dumpAthlete("old", oldAthlete);
-				// dumpAthlete("merged", newAthlete);
+				Map<ParticipationId, Participation> managedById = new HashMap<>();
+				for (Participation mp : oldAthlete.getParticipations()) {
+					if (mp.getId() != null) {
+						managedById.put(mp.getId(), mp);
+					}
+				}
+				for (Participation updatedP : a.getParticipations()) {
+					counts[1]++;
+					Participation managedP = updatedP.getId() != null ? managedById.get(updatedP.getId()) : null;
+					if (managedP == null) {
+						em.merge(a);
+						break;
+					}
+					boolean changed = false;
+					if (managedP.getSnatchRank() != updatedP.getSnatchRank()) {
+						managedP.setSnatchRank(updatedP.getSnatchRank());
+						changed = true;
+					}
+					if (managedP.getCleanJerkRank() != updatedP.getCleanJerkRank()) {
+						managedP.setCleanJerkRank(updatedP.getCleanJerkRank());
+						changed = true;
+					}
+					if (managedP.getTotalRank() != updatedP.getTotalRank()) {
+						managedP.setTotalRank(updatedP.getTotalRank());
+						changed = true;
+					}
+					if (managedP.getCategoryScoreRank() != updatedP.getCategoryScoreRank()) {
+						managedP.setCategoryScoreRank(updatedP.getCategoryScoreRank());
+						changed = true;
+					}
+					if (managedP.getCategoryScoreKgDelta() != updatedP.getCategoryScoreKgDelta()) {
+						managedP.setCategoryScoreKgDelta(updatedP.getCategoryScoreKgDelta());
+						changed = true;
+					}
+					if (managedP.getCategoryScoreKgTop() != updatedP.getCategoryScoreKgTop()) {
+						managedP.setCategoryScoreKgTop(updatedP.getCategoryScoreKgTop());
+						changed = true;
+					}
+					if (managedP.getCombinedRank() != updatedP.getCombinedRank()) {
+						managedP.setCombinedRank(updatedP.getCombinedRank());
+						changed = true;
+					}
+					if (managedP.getCustomRank() != updatedP.getCustomRank()) {
+						managedP.setCustomRank(updatedP.getCustomRank());
+						changed = true;
+					}
+					if (changed) {
+						counts[0]++;
+					}
+				}
 			}
 			return null;
 		});
-		logger.info("{}computeMedalsByCategory saving {}ms", FieldOfPlay.getLoggingName(fop),
-		        System.currentTimeMillis() - msBefore);
+		logger.info("{}computeMedalsByCategory saving {}ms (updated={}/{})", FieldOfPlay.getLoggingName(fop),
+		        System.currentTimeMillis() - msBefore, counts[0], counts[1]);
 	}
 
 	@SuppressWarnings({ "unchecked", "unused" })
@@ -2831,18 +2973,25 @@ public class Competition {
 	 * @param athletes
 	 * @param ageGroupPrefix
 	 */
-	private void teamRankingsForAgeDivision(Championship ad) {
+	private void teamRankingsForAgeDivision(Championship ad, List<Athlete> divisionAthletes) {
 		if (ad == null) {
 			return;
 		}
-		List<String> agePrefixes = AgeGroupRepository.findActiveAndUsedAgeGroupNames(ad);
-
 		String adName = ad.getName();
 		adName = adName != null ? adName : "";
 		boolean explicitMixed = ad.isMixed();
-		for (String curAGPrefix : agePrefixes) {
-			List<Athlete> athletes = AgeGroupRepository.allPAthletesForAgeGroup(curAGPrefix);
-			doTeamRankings(athletes, adName, false, ad);
+		Set<Long> championshipCategoryIds = explicitMixed ? getChampionshipCategoryIds(ad) : Collections.emptySet();
+
+		Map<String, List<Athlete>> byAgeGroup = new LinkedHashMap<>();
+		for (Athlete a : divisionAthletes) {
+			Category c = a.getCategory();
+			AgeGroup ag = c != null ? c.getAgeGroup() : null;
+			if (ag != null && ag.isActive() && ag.getCode() != null) {
+				byAgeGroup.computeIfAbsent(ag.getCode(), k -> new ArrayList<>()).add(a);
+			}
+		}
+		for (List<Athlete> athletes : byAgeGroup.values()) {
+			doTeamRankings(athletes, adName, false, ad, championshipCategoryIds);
 		}
 
 		List<Athlete> sortedAthletes;
@@ -2983,10 +3132,50 @@ public class Competition {
 		this.deduct250g = deduct250g;
 	}
 
+	private static final ExecutorService RECOMPUTE_RANKS_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+		Thread t = new Thread(r, "recompute-ranks");
+		t.setDaemon(true);
+		return t;
+	});
+
+	/**
+	 * Runs {@link #recomputeAllAthleteRanks()} on a single worker thread, so requests from several pages are queued
+	 * instead of rewriting the ranks concurrently. A failure is logged here, whether or not a page is still waiting.
+	 */
+	public static CompletableFuture<Void> recomputeAllAthleteRanksAsync() {
+		return CompletableFuture.runAsync(Competition::recomputeAllAthleteRanks, RECOMPUTE_RANKS_EXECUTOR)
+		        .whenComplete((ignored, error) -> {
+			        if (error != null) {
+				        Throwable cause = error instanceof CompletionException && error.getCause() != null
+				                ? error.getCause()
+				                : error;
+				        logger.error("{}recomputeAllAthleteRanks failed", FieldOfPlay.getLoggingName(null), cause);
+			        }
+		        });
+	}
+
 	public static void recomputeAllAthleteRanks() {
-		List<Athlete> athletes = AthleteRepository.findAllByGroupAndWeighIn(null, true);
-		getCurrent().computeMedalsByCategory(athletes);
+		long t0 = System.currentTimeMillis();
+		long[] timings = new long[3]; // [0]=nbAthletes, [1]=fetchMs, [2]=flushMs
+		JPAService.runInTransaction(em -> {
+			long f0 = System.currentTimeMillis();
+			List<Athlete> athletes = AthleteRepository.findWeighedInWithParticipations(em);
+			long f1 = System.currentTimeMillis();
+			getCurrent().computeMedalsByCategory(null, athletes, false);
+			long f2 = System.currentTimeMillis();
+			em.flush();
+			long f3 = System.currentTimeMillis();
+			timings[0] = athletes.size();
+			timings[1] = f1 - f0;
+			timings[2] = f3 - f2;
+			return null;
+		});
+		long t2 = System.currentTimeMillis();
 		BestAthleteRankingService.recomputeAll();
+		long t3 = System.currentTimeMillis();
+		logger.info("{}recomputeAllAthleteRanks nbAthletes={} fetch={}ms medals={}ms (flush={}ms) bestAthlete={}ms total={}ms",
+		        FieldOfPlay.getLoggingName(null), timings[0], timings[1], (t2 - t0) - timings[1], timings[2],
+		        t3 - t2, t3 - t0);
 	}
 
 

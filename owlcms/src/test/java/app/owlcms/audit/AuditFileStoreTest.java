@@ -71,11 +71,11 @@ public class AuditFileStoreTest {
 		}
 		assertEquals(12, seen);
 		assertEquals(12, readable.size());
-		assertPlainFilesMirrorSealedEvents(root, files);
+		assertShortFilesMirrorFullEvents(root, files);
 	}
 
 	@Test
-	public void eachRunStartsNewSealedAndPlainFiles() throws Exception {
+	public void eachRunStartsNewFullAndShortFiles() throws Exception {
 		Path root = temporary.getRoot().toPath();
 		try (AuditFileStore store = store(root, "run-1", AuditSealLimits.DEFAULT, new ArrayList<>())) {
 			store.append("A", List.of(record("referee.decision", "result=GOOD")), true);
@@ -85,27 +85,29 @@ public class AuditFileStoreTest {
 		}
 		List<Path> sealed = files(root);
 		assertEquals(2, sealed.size());
-		List<String> first = Files.readAllLines(plainFor(sealed.get(0)), StandardCharsets.UTF_8);
-		List<String> second = Files.readAllLines(plainFor(sealed.get(1)), StandardCharsets.UTF_8);
+		assertTrue(sealed.stream().allMatch(path -> path.getFileName().toString().contains("_full_")));
+		assertFalse(sealed.stream().anyMatch(path -> path.getFileName().toString().contains("_sealed_")));
+		List<String> first = Files.readAllLines(shortFor(sealed.get(0)), StandardCharsets.UTF_8);
+		List<String> second = Files.readAllLines(shortFor(sealed.get(1)), StandardCharsets.UTF_8);
 		assertEquals(1, first.size());
 		assertEquals(1, second.size());
 		assertTrue(first.get(0).startsWith("    2 | ") && first.get(0).contains("referee.decision"));
 		assertTrue(second.get(0).startsWith("    2 | ") && second.get(0).contains("clock.start"));
-		assertPlainFilesMirrorSealedEvents(root, sealed);
+		assertShortFilesMirrorFullEvents(root, sealed);
 	}
 
 	/**
-	 * Each plain file holds exactly the leading part of its sealed file's event lines, without audit.open; a sealed
-	 * file holding no event yet has no plain file.
+	 * Each short file holds exactly the leading part of its full file's event lines, without audit.open; a full file
+	 * holding no event yet has no short file.
 	 */
-	private static void assertPlainFilesMirrorSealedEvents(Path root, List<Path> sealed) throws IOException {
-		List<Path> plainFiles;
+	private static void assertShortFilesMirrorFullEvents(Path root, List<Path> fullFiles) throws IOException {
+		List<Path> shortFiles;
 		try (Stream<Path> paths = Files.list(root)) {
-			plainFiles = paths.filter(path -> path.getFileName().toString().contains(AuditFileStore.PLAIN_INFIX))
+			shortFiles = paths.filter(path -> path.getFileName().toString().contains(AuditFileStore.SHORT_INFIX))
 					.sorted().toList();
 		}
 		int withEvents = 0;
-		for (Path file : sealed) {
+		for (Path file : fullFiles) {
 			List<String> expected = new ArrayList<>();
 			for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
 				if (line.contains(" | json=")) {
@@ -121,18 +123,18 @@ public class AuditFileStoreTest {
 				}
 			}
 			if (expected.isEmpty()) {
-				assertFalse(Files.exists(plainFor(file)));
+				assertFalse(Files.exists(shortFor(file)));
 				continue;
 			}
 			withEvents++;
-			assertEquals(expected, Files.readAllLines(plainFor(file), StandardCharsets.UTF_8));
+			assertEquals(expected, Files.readAllLines(shortFor(file), StandardCharsets.UTF_8));
 		}
-		assertEquals(withEvents, plainFiles.size());
+		assertEquals(withEvents, shortFiles.size());
 	}
 
-	private static Path plainFor(Path sealed) {
-		return sealed.resolveSibling(sealed.getFileName().toString()
-				.replace(AuditFileStore.SEALED_INFIX, AuditFileStore.PLAIN_INFIX));
+	private static Path shortFor(Path full) {
+		return full.resolveSibling(full.getFileName().toString()
+				.replace(AuditFileStore.FULL_INFIX, AuditFileStore.SHORT_INFIX));
 	}
 
 	@Test
@@ -339,16 +341,16 @@ public class AuditFileStoreTest {
 
 	/** The plain copy is not evidence: when it cannot be written, the sealed file and the later records go on. */
 	@Test
-	public void aPlainFileErrorLeavesTheSealedFileComplete() throws Exception {
+	public void aShortFileErrorLeavesTheFullFileComplete() throws Exception {
 		Path root = temporary.getRoot().toPath();
 		String time = AuditFileStore.NAME_TIME.format(CLOCK.instant());
-		// a directory where the plain file should go: the plain file cannot be written
-		Files.createDirectories(root.resolve("A" + AuditFileStore.PLAIN_INFIX + time + ".log"));
+		// a directory where the short file should go: the short file cannot be written
+		Files.createDirectories(root.resolve("A" + AuditFileStore.SHORT_INFIX + time + ".log"));
 		try (AuditFileStore store = store(root, "run-1", AuditSealLimits.DEFAULT, new ArrayList<>())) {
 			store.append("A", List.of(record("first.event", "one")), true);
 			store.append("A", List.of(record("second.event", "two")), true);
 		}
-		List<String> sealed = Files.readAllLines(root.resolve("A" + AuditFileStore.SEALED_INFIX + time + ".log"));
+		List<String> sealed = Files.readAllLines(root.resolve("A" + AuditFileStore.FULL_INFIX + time + ".log"));
 		assertTrue(sealed.stream().anyMatch(line -> line.contains("first.event")));
 		assertTrue(sealed.stream().anyMatch(line -> line.contains("second.event")));
 		assertTrue(sealed.getLast().startsWith("FINAL "));
@@ -371,7 +373,7 @@ public class AuditFileStoreTest {
 
 	static List<Path> files(Path root) throws IOException {
 		try (Stream<Path> paths = Files.list(root)) {
-			return paths.filter(path -> path.getFileName().toString().contains(AuditFileStore.SEALED_INFIX))
+			return paths.filter(path -> path.getFileName().toString().contains(AuditFileStore.FULL_INFIX))
 					.sorted().toList();
 		}
 	}

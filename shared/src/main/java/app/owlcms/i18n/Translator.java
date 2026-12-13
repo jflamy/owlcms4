@@ -12,13 +12,16 @@ import java.io.StringReader;
 import java.io.StringWriter;
 import java.net.HttpURLConnection;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.text.MessageFormat;
 import java.time.temporal.TemporalAccessor;
 import java.util.ArrayList;
@@ -33,6 +36,7 @@ import java.util.MissingResourceException;
 import java.util.Properties;
 import java.util.PropertyResourceBundle;
 import java.util.ResourceBundle;
+import java.util.stream.Stream;
 
 import org.apache.commons.text.StringEscapeUtils;
 import org.slf4j.LoggerFactory;
@@ -72,10 +76,13 @@ public class Translator implements I18NProvider {
 	private static final String GOOGLE_SHEETS_API_KEY = "GOOGLE_SHEETS_API_KEY";
 	private static final String GOOGLE_SHEETS_TAB = "GOOGLE_SHEETS_TAB";
 	private static final String GOOGLE_SPREADSHEET_ID = "1ZRfYHCARnPCnUEVZYo3Y_7qJGS9z7NRVg-Se7z3lHtE";
+	private static final String GOOGLE_TRANSLATION_SHEET_GID = "2066926495";
 	private static final String GOOGLE_SHEETS_API = "https://sheets.googleapis.com/v4/spreadsheets/";
+	private static final String GOOGLE_SHEETS_EXPORT = "https://docs.google.com/spreadsheets/d/";
 	private static final Path DEVELOPMENT_TRANSLATION_CSV = Paths.get("..", "shared", "src", "main", "resources", "i18n",
 	        "translation4.csv");
 	private static final Path DEFAULT_LOCAL_TRANSLATION_CSV = Paths.get("local", "i18n", "translation4.csv");
+	private static final int TRANSLATION_ROW_REDUCTION_WARNING = 100;
 	private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
 	private static List<Locale> locales = null;
 	private static Locale forcedLocale = null;
@@ -96,6 +103,21 @@ public class Translator implements I18NProvider {
 	
 	// Cache for created ResourceBundles to avoid recreating them
 	private static final Map<String, ResourceBundle> bundleCache = new HashMap<>();
+
+	public enum TranslationDownloadSource {
+		API_KEY,
+		PUBLIC_EXPORT
+	}
+
+	public record TranslationDownload(Path target, byte[] csv, TranslationDownloadSource source, int downloadedRows,
+	        int previousRows, boolean localOverride) {
+		public boolean requiresOverwriteConfirmation() {
+			return isSignificantTranslationRowReduction(previousRows, downloadedRows);
+		}
+	}
+
+	record TranslationCsv(byte[] bytes, int rowCount) {
+	}
 
 	@SuppressWarnings("deprecation") // Locale constructors are deprecated in Java 19+.
 	public static Locale createLocale(String localeString) {
@@ -251,40 +273,159 @@ public class Translator implements I18NProvider {
 		reset();
 	}
 
-	public static void resetFromGoogleSheets() {
-		try {
-			Path translationTarget = getDevelopmentTranslationTarget();
-			if (translationTarget == null) {
-				throw new IllegalStateException("No development translation4.csv found");
+	public static boolean isGoogleSheetsApiKeyConfigured() {
+		String apiKey = System.getenv(GOOGLE_SHEETS_API_KEY);
+		return apiKey != null && !apiKey.isBlank();
+	}
+
+	public static boolean hasLocalTranslationOverride() {
+		return !ResourceWalker.isLocalDirFromZip()
+		        && Files.isRegularFile(localTranslationTarget());
+	}
+
+	public static boolean isDevelopmentTranslationUpdateAvailable() {
+		return isGoogleSheetsApiKeyConfigured() && findDevelopmentTranslationCsv() != null;
+	}
+
+	public static void removeLocalTranslationOverride() throws IOException {
+		Path localTranslation = localTranslationTarget();
+		if (ResourceWalker.isLocalDirFromZip()) {
+			throw new IOException("translations cannot be removed from a temporary local override");
+		}
+		deleteLocalTranslationFile(localTranslation);
+		resetFromLocal();
+	}
+
+	static void deleteLocalTranslationFile(Path localTranslation) throws IOException {
+		Files.deleteIfExists(localTranslation);
+		Path i18nDirectory = localTranslation.toAbsolutePath().getParent();
+		if (i18nDirectory == null || !Files.isDirectory(i18nDirectory)) {
+			return;
+		}
+		try (Stream<Path> remaining = Files.list(i18nDirectory)) {
+			if (remaining.findAny().isEmpty()) {
+				Files.delete(i18nDirectory);
 			}
-			logger.info("fetching translation CSV from Google Sheets");
-			byte[] translationCsv = downloadTranslationCsvFromGoogleSheets();
-			Files.write(translationTarget, translationCsv);
-			logger.info("updated translation CSV from Google Sheets: {}", translationTarget);
-			resetFromLocal();
-		} catch (IOException e) {
-			throw new RuntimeException("Could not update development translation CSV from Google Sheets", e);
 		}
 	}
 
-	private static Path getDevelopmentTranslationTarget() {
+	public static void resetFromGoogleSheets() {
+		try {
+			TranslationDownload download = prepareGoogleSheetsDownload(true);
+			if (download.requiresOverwriteConfirmation()) {
+				throw new IllegalStateException("The Google Sheets download is " + download.downloadedRows()
+				        + " rows; the file being replaced has " + download.previousRows() + " rows");
+			}
+			Path translationTarget = writeGoogleSheetsDownload(download);
+			logger.info("updated translation CSV from Google Sheets source={} target={}", download.source(),
+			        translationTarget);
+			resetFromLocal();
+		} catch (IOException e) {
+			throw new RuntimeException("Could not update translation CSV from Google Sheets", e);
+		}
+	}
+
+	public static TranslationDownload prepareGoogleSheetsDownload(boolean useApiKey) throws IOException {
+		if (useApiKey && !isGoogleSheetsApiKeyConfigured()) {
+			throw new IOException(GOOGLE_SHEETS_API_KEY + " is not configured");
+		}
+		Path developmentTranslation = findDevelopmentTranslationCsv();
+		Path localTranslation = localTranslationTarget();
+		if (useApiKey && developmentTranslation == null) {
+			throw new IOException("a development translation file was not found");
+		}
+		Path translationTarget = resolveTranslationTarget(useApiKey, developmentTranslation, localTranslation,
+		        ResourceWalker.isLocalDirFromZip());
+		TranslationDownloadSource source = useApiKey
+		        ? TranslationDownloadSource.API_KEY
+		        : TranslationDownloadSource.PUBLIC_EXPORT;
+		logger.info("fetching translation CSV from Google Sheets source={} target={}", source, translationTarget);
+		byte[] downloaded = useApiKey
+		        ? downloadTranslationCsvFromGoogleSheets()
+		        : downloadTranslationCsvFromPublicExport();
+		TranslationCsv translation = parseTranslationCsv(downloaded, !useApiKey);
+		int previousRows = Files.isRegularFile(translationTarget)
+		        ? countTranslationRows(translationTarget)
+		        : countBundledTranslationRows();
+		boolean localOverride = translationTarget.equals(localTranslation.toAbsolutePath().normalize());
+		return new TranslationDownload(translationTarget, translation.bytes(), source, translation.rowCount(),
+		        previousRows, localOverride);
+	}
+
+	public static Path writeGoogleSheetsDownload(TranslationDownload download) throws IOException {
+		Path target = download.target().toAbsolutePath().normalize();
+		writeAtomically(target, download.csv());
+		if (download.localOverride()) {
+			ResourceWalker.setLocalDirPath(target.getParent().getParent());
+		} else {
+			// the IDE copies the source file to the classpath asynchronously; a reset before that copy would
+			// rebuild the cache from the old file
+			Path classpathCopy = classpathTranslationFile();
+			if (classpathCopy != null && !classpathCopy.equals(target)) {
+				writeAtomically(classpathCopy, download.csv());
+			}
+		}
+		return target;
+	}
+
+	private static void writeAtomically(Path target, byte[] content) throws IOException {
+		Path directory = target.getParent();
+		Files.createDirectories(directory);
+		Path temporary = Files.createTempFile(directory, target.getFileName().toString(), ".tmp");
+		try {
+			Files.write(temporary, content);
+			try {
+				Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			} catch (AtomicMoveNotSupportedException e) {
+				Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+			}
+		} finally {
+			Files.deleteIfExists(temporary);
+		}
+	}
+
+	private static Path classpathTranslationFile() {
+		URL url = Translator.class.getResource(BUNDLE_PACKAGE_SLASH + BUNDLE_BASE + ".csv");
+		if (url == null || !"file".equals(url.getProtocol())) {
+			return null;
+		}
+		try {
+			return Paths.get(url.toURI()).toAbsolutePath().normalize();
+		} catch (URISyntaxException e) {
+			return null;
+		}
+	}
+
+	private static Path localTranslationTarget() {
 		Path localDir = ResourceWalker.getLocalDirPath();
-		Path localTranslation = localDir == null ? null : localDir.resolve("i18n").resolve("translation4.csv");
+		return localDir == null
+		        ? DEFAULT_LOCAL_TRANSLATION_CSV
+		        : localDir.resolve("i18n").resolve("translation4.csv");
+	}
+
+	static Path resolveTranslationTarget(boolean useApiKey, Path developmentTranslation, Path localTranslation,
+	        boolean localDirFromZip) throws IOException {
+		if (useApiKey && developmentTranslation != null) {
+			return developmentTranslation.toAbsolutePath().normalize();
+		}
+		if (localDirFromZip) {
+			throw new IOException("translations cannot be written to a temporary local override");
+		}
+		return localTranslation.toAbsolutePath().normalize();
+	}
+
+	private static Path findDevelopmentTranslationCsv() {
 		List<Path> candidates = new ArrayList<>();
 		candidates.add(DEVELOPMENT_TRANSLATION_CSV);
 		for (Path directory = Paths.get("").toAbsolutePath().normalize(); directory != null; directory = directory.getParent()) {
 			candidates.add(directory.resolve("shared/src/main/resources/i18n/translation4.csv"));
 		}
-		candidates.add(localTranslation);
-		candidates.add(DEFAULT_LOCAL_TRANSLATION_CSV);
 		for (Path candidate : candidates) {
-			if (candidate != null) {
-				Path normalizedCandidate = candidate.toAbsolutePath().normalize();
-				boolean regularFile = Files.isRegularFile(normalizedCandidate);
-				logger.info("translation CSV candidate={} regularFile={}", normalizedCandidate, regularFile);
-				if (regularFile) {
-					return normalizedCandidate;
-				}
+			Path normalizedCandidate = candidate.toAbsolutePath().normalize();
+			boolean regularFile = Files.isRegularFile(normalizedCandidate);
+			logger.debug("development translation CSV candidate={} regularFile={}", normalizedCandidate, regularFile);
+			if (regularFile) {
+				return normalizedCandidate;
 			}
 		}
 		return null;
@@ -636,6 +777,102 @@ public class Translator implements I18NProvider {
 		return downloadTranslationCsv(plainKey);
 	}
 
+	private static byte[] downloadTranslationCsvFromPublicExport() throws IOException {
+		String url = GOOGLE_SHEETS_EXPORT + GOOGLE_SPREADSHEET_ID + "/export?format=csv&gid="
+		        + GOOGLE_TRANSLATION_SHEET_GID;
+		HttpURLConnection connection = openGoogleSheetsConnection(url);
+		try {
+			int responseCode = connection.getResponseCode();
+			if (responseCode < 200 || responseCode >= 300) {
+				throw new IOException("Google Sheets public export failed with HTTP " + responseCode);
+			}
+			try (InputStream response = connection.getInputStream()) {
+				return response.readAllBytes();
+			}
+		} finally {
+			connection.disconnect();
+		}
+	}
+
+	static TranslationCsv parseTranslationCsv(byte[] csv, boolean trimTrailingEmptyCells) throws IOException {
+		List<List<String>> rows = new ArrayList<>();
+		try (ICsvListReader reader = new CsvListReader(new StringReader(new String(csv, StandardCharsets.UTF_8)),
+		        CsvPreference.EXCEL_PREFERENCE)) {
+			List<String> row;
+			while ((row = reader.read()) != null) {
+				List<String> normalized = new ArrayList<>(row);
+				if (trimTrailingEmptyCells) {
+					while (!normalized.isEmpty()
+					        && (normalized.getLast() == null || normalized.getLast().isEmpty())) {
+						normalized.removeLast();
+					}
+				}
+				if (trimTrailingEmptyCells) {
+					validatePublicTranslationRow(normalized);
+				}
+				rows.add(normalized);
+			}
+		}
+		if (rows.isEmpty() || rows.getFirst().isEmpty() || !"key".equals(rows.getFirst().getFirst())
+		        || !rows.getFirst().contains("en")) {
+			throw new IOException("Google Sheets download has an invalid translation header");
+		}
+		byte[] normalized;
+		if (trimTrailingEmptyCells) {
+			StringWriter csvWriter = new StringWriter();
+			try (CsvListWriter writer = new CsvListWriter(csvWriter, CsvPreference.EXCEL_PREFERENCE)) {
+				for (List<String> row : rows) {
+					writer.write(row);
+				}
+			}
+			normalized = csvWriter.toString().getBytes(StandardCharsets.UTF_8);
+		} else {
+			normalized = csv;
+		}
+		return new TranslationCsv(normalized, rows.size());
+	}
+
+	private static void validatePublicTranslationRow(List<String> row) throws IOException {
+		for (String cell : row) {
+			if (cell == null) {
+				continue;
+			}
+			String trimmed = cell.strip();
+			if (trimmed.equals("#ERROR!") || trimmed.equals("#VALUE!") || trimmed.equals("#NAME?")
+			        || trimmed.equals("#N/A") || trimmed.equals("Loading...")) {
+				throw new IOException("Google Sheets public export contains " + trimmed);
+			}
+		}
+	}
+
+	private static int countBundledTranslationRows() throws IOException {
+		try (InputStream input = Translator.class
+		        .getResourceAsStream(BUNDLE_PACKAGE_SLASH + BUNDLE_BASE + ".csv")) {
+			if (input == null) {
+				throw new IOException("Bundled translation CSV was not found");
+			}
+			return countTranslationRows(new String(input.readAllBytes(), StandardCharsets.UTF_8));
+		}
+	}
+
+	private static int countTranslationRows(Path path) throws IOException {
+		return countTranslationRows(Files.readString(path, StandardCharsets.UTF_8));
+	}
+
+	private static int countTranslationRows(String csv) throws IOException {
+		try (ICsvListReader reader = new CsvListReader(new StringReader(csv), CsvPreference.EXCEL_PREFERENCE)) {
+			int count = 0;
+			while (reader.read() != null) {
+				count++;
+			}
+			return count;
+		}
+	}
+
+	static boolean isSignificantTranslationRowReduction(int previousRows, int downloadedRows) {
+		return previousRows - downloadedRows > TRANSLATION_ROW_REDUCTION_WARNING;
+	}
+
 	private static byte[] downloadTranslationCsv(String apiKey) throws IOException {
 		String encodedKey = URLEncoder.encode(apiKey, StandardCharsets.UTF_8);
 		String metadataUrl = GOOGLE_SHEETS_API + GOOGLE_SPREADSHEET_ID
@@ -671,13 +908,7 @@ public class Translator implements I18NProvider {
 	}
 
 	private static JsonNode getGoogleSheetsJson(String url, String requestName) throws IOException {
-		HttpURLConnection connection = (HttpURLConnection) URI.create(url).toURL().openConnection();
-		connection.setRequestMethod("GET");
-		connection.setConnectTimeout(30_000);
-		connection.setReadTimeout(120_000);
-		connection.setUseCaches(false);
-		connection.setRequestProperty("Cache-Control", "no-cache");
-		connection.setRequestProperty("Pragma", "no-cache");
+		HttpURLConnection connection = openGoogleSheetsConnection(url);
 		try {
 			int responseCode = connection.getResponseCode();
 			if (responseCode < 200 || responseCode >= 300) {
@@ -689,6 +920,18 @@ public class Translator implements I18NProvider {
 		} finally {
 			connection.disconnect();
 		}
+	}
+
+	private static HttpURLConnection openGoogleSheetsConnection(String url) throws IOException {
+		HttpURLConnection connection = (HttpURLConnection) URI.create(url).toURL().openConnection();
+		connection.setRequestMethod("GET");
+		connection.setConnectTimeout(30_000);
+		connection.setReadTimeout(120_000);
+		connection.setInstanceFollowRedirects(true);
+		connection.setUseCaches(false);
+		connection.setRequestProperty("Cache-Control", "no-cache");
+		connection.setRequestProperty("Pragma", "no-cache");
+		return connection;
 	}
 
 	private static String chooseGoogleSheetsTab(JsonNode sheets) {

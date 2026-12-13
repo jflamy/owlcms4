@@ -150,7 +150,7 @@
 	--diameter: min(100cqh, calc(100cqw / var(--width-ratio)));
 	--face-aspect: 0.27;
 	--label-scale-x: 0.55;
-	--bar-diameter: calc(var(--diameter) * 32 / 450);
+	--bar-diameter: calc(var(--diameter) * var(--bar-mm, 25) / 450);
 	--flange-diameter: calc(var(--diameter) * 84 / 450);
 	--flange-width: calc(var(--diameter) * 30 / 450);
 	--sleeve-diameter: calc(var(--diameter) * 54 / 450);

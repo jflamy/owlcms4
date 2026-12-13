@@ -350,7 +350,8 @@ public class OwlcmsCrudGrid<T> extends GridCrud<T> {
 		        });
 
 		String caption = owlcmsCrudFormFactory.buildCaption(operation, domainObject);
-		this.getOwlcmsGridLayout().showForm(operation, form, caption);
+		Component captionBadge = owlcmsCrudFormFactory.buildCaptionBadge(operation, domainObject);
+		this.getOwlcmsGridLayout().showForm(operation, form, caption, captionBadge);
 	}
 
 	/**

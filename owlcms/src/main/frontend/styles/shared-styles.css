@@ -1,7 +1,5 @@
 /** global css definitions go here */
 
-@import url('fonts.css');
-
 html {
   box-sizing: border-box;
 }
@@ -52,6 +50,11 @@ html {
     color: var(--lumo-error-text-color);
     font-size: 1.2rem;
     font-weight: bold;
+    margin: 0;
+}
+
+.startingTotalInfoMessage {
+    font-size: 1.2rem;
     margin: 0;
 }
 

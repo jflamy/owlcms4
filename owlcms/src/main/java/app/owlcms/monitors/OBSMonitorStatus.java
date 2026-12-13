@@ -19,7 +19,7 @@ import app.owlcms.apputils.queryparameters.FOPParameters;
 import app.owlcms.data.athlete.Athlete;
 import app.owlcms.data.athlete.LiftDefinition.Stage;
 import app.owlcms.data.competition.Competition;
-import app.owlcms.data.records.RecordEvent;
+import app.owlcms.data.records.PersonalRecords;
 import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.uievents.BreakType;
@@ -248,10 +248,6 @@ public class OBSMonitorStatus {
 		}
 	}
 
-	private boolean isNotEmpty(List<RecordEvent> list) {
-		return list != null && !list.isEmpty();
-	}
-
 	/**
 	 * Compute the title; only a change in its state part (before the first ";") is worth publishing.
 	 */
@@ -309,7 +305,7 @@ public class OBSMonitorStatus {
 		Status latest = this.history.get(0);
 		synchronized (fop) {
 			now = new Status(fop.getState(), fop.getBreakType(), fop.getCeremonyType(), fop.getGoodLift(),
-			        isNotEmpty(fop.getChallengedRecords()), liftStage(fop, latest));
+			        !PersonalRecords.ordinaryOnly(fop.getChallengedRecords()).isEmpty(), liftStage(fop, latest));
 		}
 		boolean newRecord = e instanceof UIEvent.JuryNotification jn && jn.getNewRecord();
 		boolean stateChanged = now.state != latest.state;

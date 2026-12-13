@@ -142,7 +142,7 @@ public class JuryScenario {
 			try (var in = Files.newInputStream(file)) {
 				p.load(in);
 			}
-			return new Timing(get(p, "decisionVisibleDuration", 3500), get(p, "juryDecisionHold", 10000),
+			return new Timing(get(p, "decisionVisibleDuration", 3500), get(p, "juryDecisionHold", 5000),
 			        get(p, "juryOutcomeCardDuration", 5000), get(p, "decisionBlockHold", 20000));
 		}
 

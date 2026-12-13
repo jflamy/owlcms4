@@ -110,10 +110,16 @@ public class MobileScoreboardsNavigationContent extends BaseNavigationContent im
 		back.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
 		Button juryButton = new Button(Translator.translate("Jury"), event -> navigateToJury());
 		juryButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-		Button managementHome = new Button(Translator.translate("OWLCMS_Home"),
+		Button picturesButton = new Button(Translator.translate("Pictures"),
+		        event -> UI.getCurrent().getPage().setLocation("/pictures"));
+		picturesButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+		Button mobileButton = new Button(Translator.translate("Mobile"),
+		        event -> UI.getCurrent().navigate(MobileNavigationContent.class));
+		mobileButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+		Button managementHome = new Button(Translator.translate("Home"),
 		        event -> UI.getCurrent().navigate(HomeNavigationContent.class));
 		managementHome.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-		Div navigationActions = new Div(back, juryButton, managementHome);
+		Div navigationActions = new Div(back, juryButton, picturesButton, mobileButton, managementHome);
 		navigationActions.addClassName("referee-jury-home-navigation");
 
 		add(fopSelector, scoreboardActions, boardActions, RefereeJuryStyles.verticalFiller(), navigationActions);

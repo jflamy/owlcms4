@@ -51,14 +51,24 @@ public class RecordFilter {
 			logger.debug("setting recordNameIsCategory {}", recordNameIsCategory);
 		}
 
-		ArrayList<String> recordOrder = RecordConfig.getCurrent().getRecordOrder();
-		if (recordOrder == null || recordOrder.isEmpty()) {
-			return null;
+		Integer bestSnatch = null;
+		Integer bestCleanJerk = null;
+		Integer bestTotal = null;
+		List<RecordEvent> personalEvents = RecordRepository.findPersonalRecords(PersonalRecords.identityFor(a));
+		for (RecordEvent personal : personalEvents) {
+			if (personal.getRecordValue() == null) {
+				continue;
+			}
+			int value = (int) Math.round(personal.getRecordValue());
+			if (personal.getRecordLift() == Ranking.SNATCH && (bestSnatch == null || value > bestSnatch)) {
+				bestSnatch = value;
+			} else if (personal.getRecordLift() == Ranking.CLEANJERK
+			        && (bestCleanJerk == null || value > bestCleanJerk)) {
+				bestCleanJerk = value;
+			} else if (personal.getRecordLift() == Ranking.TOTAL && (bestTotal == null || value > bestTotal)) {
+				bestTotal = value;
+			}
 		}
-
-		Integer bestSnatch = a.getPersonalBestSnatch();
-		Integer bestCleanJerk = a.getPersonalBestCleanJerk();
-		Integer bestTotal = a.getPersonalBestTotal();
 		boolean personalRecords = bestSnatch != null || bestCleanJerk != null || bestTotal != null;
 		if (!personalRecords && (displayedRecords == null || displayedRecords.isEmpty())) {
 			return JsonUtils.nullNode();
@@ -67,6 +77,9 @@ public class RecordFilter {
 		Multimap<String, RecordEvent> recordsByAgeWeight = ArrayListMultimap.create();
 		TreeMap<String, String> rowOrder = new TreeMap<>();
 		for (RecordEvent re : displayedRecords) {
+			if (PersonalRecords.isPersonal(re)) {
+				continue;
+			}
 			// rows are ordered according to configuration
 
 			String order = getRowOrder(re.getRecordName(), re.getFileName());
@@ -195,6 +208,22 @@ public class RecordFilter {
 
 			cell.put(Ranking.CLEANJERK.name(), bestCleanJerk != null ? bestCleanJerk.toString() : "\u00a0");
 			cell.put(Ranking.TOTAL.name(), bestTotal != null ? bestTotal.toString() : "\u00a0");
+			for (RecordEvent personal : personalEvents) {
+				if (!challengedRecords.stream().anyMatch(challenged -> challenged.sameAs(personal))) {
+					continue;
+				}
+				Double recordValue = personal.getRecordValue();
+				if (personal.getRecordLift() == Ranking.SNATCH && snatchRequest != null
+				        && recordValue != null && snatchRequest > recordValue) {
+					cell.put("snatchHighlight", "highlight");
+				} else if (personal.getRecordLift() == Ranking.CLEANJERK && cjRequest != null
+				        && recordValue != null && cjRequest > recordValue) {
+					cell.put("cjHighlight", "highlight");
+				} else if (personal.getRecordLift() == Ranking.TOTAL && totalRequest != null
+				        && recordValue != null && totalRequest > recordValue) {
+					cell.put("totalHighlight", "highlight");
+				}
+			}
 			JsonUtils.set(columnCells, 0, cell);
 			column.set("records", columnCells);
 			JsonUtils.set(columns, categoryRecordsLength, column);
@@ -204,7 +233,7 @@ public class RecordFilter {
 		recordInfo.set("recordNames", recordFederations);
 		recordInfo.set("recordCategories", recordCategories);
 		recordInfo.set("recordTable", columns);
-		recordInfo.put("nbRecords", categoryRecordsLength + 1 + personalRecordsLength);
+		recordInfo.put("nbRecords", categoryRecordsLength + personalRecordsLength);
 
 		return recordInfo;
 	}
@@ -240,13 +269,17 @@ public class RecordFilter {
 	public static List<RecordEvent> computeDisplayableRecordsForAthlete(Athlete curAthlete) {
 		List<RecordEvent> records = RecordRepository.findFiltered(curAthlete.getGender(), curAthlete.getAge(),
 		        curAthlete.getBodyWeight(), null, null);
+		List<RecordEvent> ordinaryRecords = records.stream()
+		        .filter(record -> !PersonalRecords.isPersonal(record))
+		        .collect(Collectors.toList());
+		List<RecordEvent> personalRecords = RecordRepository.findPersonalRecords(PersonalRecords.identityFor(curAthlete));
 		logger.debug("initial records fetched {} {} {} {}", curAthlete.getGender(), curAthlete.getAge(),
 		        curAthlete.getBodyWeight(), records);
 
 		// remove duplicates for each kind of record, keep largest.
 		// Beware: must take federation into account.
 		Map<String, RecordEvent> cleanMap = new HashMap<>();
-		for (RecordEvent r : records) {
+		for (RecordEvent r : ordinaryRecords) {
 			RecordEvent curMax = cleanMap.get(r.getKey());
 			if (curMax == null || r.getRecordValue() > curMax.getRecordValue()) {
 				logger.debug("updating {} {}", r.getKey(), r.getRecordValue());
@@ -255,7 +288,9 @@ public class RecordFilter {
 				logger.debug("DISCARDING {} {}", r.getKey(), r.getRecordValue());
 			}
 		}
-		return new ArrayList<>(cleanMap.values());
+		List<RecordEvent> displayable = new ArrayList<>(cleanMap.values());
+		displayable.addAll(personalRecords);
+		return displayable;
 	}
 
 	public static List<RecordEvent> computeEligibleRecordsForAthlete(Athlete curAthlete) {
@@ -384,7 +419,9 @@ public class RecordFilter {
 		// curAthlete.getEligibleCategories(), athleteFederations);
 		records = candidateRecords.stream()
 		        // .peek(c -> logger.debug("{} {}",c.getAgeGrp(), c.getRecordFederation()))
-		        .filter(c -> athleteFederations.isEmpty() ? true : athleteFederations.contains(c.getRecordFederation()))
+		        .filter(c -> PersonalRecords.isPersonal(c)
+		                || athleteFederations.isEmpty()
+		                || athleteFederations.contains(c.getRecordFederation()))
 		        .collect(Collectors.toList());
 		// logger.debug("retained records {}", records);
 		return records;

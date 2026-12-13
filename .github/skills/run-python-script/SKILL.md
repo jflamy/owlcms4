@@ -1,6 +1,6 @@
 ---
 name: run-python-script
-description: "Use when: running an ad hoc Python script, using python -c for inspection or file transforms, editing ZIP/XLSX/XML files with Python, or choosing between python and python3 on macOS/Linux/Windows. Keywords: python script, python3, python -c, zipfile, one-off Python command, interpreter check."
+description: "Use when: running an ad hoc Python script, using python -c for inspection or file transforms, editing ZIP/XLSX/XML files with Python, or choosing the Python interpreter. Keywords: python script, python3, python -c, zipfile, one-off Python command, interpreter check."
 ---
 
 # Run Python Script
@@ -17,7 +17,7 @@ Run Python helper logic with the right interpreter, without tripping over shell 
 
 ## Interpreter Selection
 
-1. **On this machine, `python` does not exist. Always use `python3` directly — do not probe with `which python` or `command -v python` first.**
+1. Use `python3`. On macOS there is no `python`, only the Homebrew `python3`, so don't probe for `python`.
 2. Do not activate virtual environments for this repo unless the user explicitly asks.
 3. Use `python3` consistently for the whole task.
 
@@ -31,9 +31,8 @@ Run Python helper logic with the right interpreter, without tripping over shell 
 
 ## Shell Rules
 
-- Use bash-compatible syntax for commands.
-- `python` does not exist here; always use `python3`.
-- Avoid inline heredocs for Python snippets in Git Bash or mixed shell environments.
+- The shell is zsh on macOS (see `AGENTS.md`). Put `python3 -c` code in single quotes so `!`, `$`, and backticks reach Python unchanged.
+- Prefer a temporary `.py` file to a heredoc for multi-line Python.
 - Avoid long `python3 -c` commands when nested quotes, XML, JSON, or regular expressions make shell parsing fragile.
 
 ## File Safety Rules
@@ -61,14 +60,10 @@ python3 path/to/temp_script.py
 
 When using this skill:
 
-- Use `python3` directly; no interpreter probing.
 - Keep side effects explicit and narrowly scoped.
 - Report what was changed or measured.
 
 ## Do Not
 
-- Do not call `python` — it does not exist on this machine; use `python3`.
-- Do not probe for the interpreter (`which python`, `command -v python`) before running.
-- Do not use Python heredocs for inline scripts in Git Bash or cross-platform sessions.
 - Do not overwrite source files before checking expected match counts.
 - Do not leave temporary helper scripts behind unless they are intentionally useful.

@@ -44,6 +44,13 @@ export const THEME_LABELS = Object.freeze({
 export const MEDAL_HIGHLIGHT_BOARDS = Object.freeze(
   Object.keys(BOARD_RENDERERS).filter(board => BOARD_RENDERERS[board].highlight));
 export const APPEARANCES = Object.freeze(['dark', 'light']);
+export const KG_DELTAS = Object.freeze(['none', 'top', 'up', 'both']);
+export const KG_DELTA_LABELS = Object.freeze({
+  none: 'Off',
+  top: '∆kg Top (to lead)',
+  up: '∆kg Up (+1 rank)',
+  both: 'Both'
+});
 
 export function buildFixture({
   scenario = 'masters',
@@ -53,10 +60,12 @@ export function buildFixture({
   bestScore = false,
   bestRank = false,
   bodyWeight = false,
+  kgDelta = 'none',
   categoryHeaders = false
 } = {}) {
   if (!Object.hasOwn(SCENARIOS, scenario) || !Object.hasOwn(BOARDS, board)
-      || !THEMES.includes(theme) || !APPEARANCES.includes(appearance)) {
+      || !THEMES.includes(theme) || !APPEARANCES.includes(appearance)
+      || !KG_DELTAS.includes(kgDelta)) {
     throw new Error('Unknown scoreboard fixture configuration');
   }
   const renderer = BOARD_RENDERERS[board];
@@ -96,6 +105,10 @@ export function buildFixture({
       totalRank: separateCategories ? '1' : weightMedals ? medalRank : String(2 - index),
       medalRank,
       medalScore: weightMedals ? '' : index === 0 ? '257.830' : '249.180',
+      medalKgTop: weightMedals || kgDelta === 'none' || Number(medalRank) <= 1
+        ? '' : (kgDelta === 'top' || kgDelta === 'both') ? '+11' : '',
+      medalKgUp: weightMedals || kgDelta === 'none' || Number(medalRank) <= 1
+        ? '' : (kgDelta === 'up' || kgDelta === 'both') ? '+6' : '',
       medalHighlight: renderer.highlight ? `medal${medalRank}` : '',
       snatchRank,
       cleanJerkRank,
@@ -123,7 +136,7 @@ export function buildFixture({
     + (separateCategories ? 'one athlete per category, medal ranks 1 and 1' : 'medal ranks 1 and 2')
     + (scenario === 'mixed' ? '; F 64 score blank; W35Q range 0-999 kg' : '');
   return {
-    options: {scenario, board, theme, appearance, bestScore, bestRank, bodyWeight, categoryHeaders},
+    options: {scenario, board, theme, appearance, bestScore, bestRank, bodyWeight, kgDelta, categoryHeaders},
     title: `Fixture: ${BOARDS[board]} — ${SCENARIOS[scenario]}`,
     tag: renderer.tag,
     rankingOrder: renderer.rankingOrder,
@@ -140,6 +153,8 @@ export function buildFixture({
       showTotalRank: true,
       showLiftRanks: LIFT_RANK_SCENARIOS.includes(scenario),
       showMedalScore: scenario !== 'total',
+      showMedalKgTop: scenario !== 'total' && (kgDelta === 'top' || kgDelta === 'both'),
+      showMedalKgUp: scenario !== 'total' && (kgDelta === 'up' || kgDelta === 'both'),
       showSinclair: bestScore,
       showSinclairRank: bestRank,
       showBodyWeight: bodyWeight,
@@ -161,7 +176,7 @@ export function buildFixture({
         Start: 'Start', Name: 'Name', Category: 'Category', Birth: 'Birth', Team: 'Team',
         BodyWeight: 'B.W.',
         Snatch: 'Snatch', Clean_and_Jerk: 'Clean & Jerk', Total: 'Total', Rank: 'Rank',
-        Best: 'Best', ScoringTitle: 'Score', Custom1: '', Custom2: ''
+        Best: 'Best', ScoringTitle: 'Score', DeltaTop: '∆kg Top', DeltaUp: '∆kg Up', Custom1: '', Custom2: ''
       },
       athletes,
       medalCategories: [...new Set(categories)].map(category => ({

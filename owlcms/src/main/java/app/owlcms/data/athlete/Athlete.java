@@ -19,6 +19,7 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
@@ -53,12 +54,16 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.ObjectIdGenerators;
 
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+
 import app.owlcms.apputils.JpaJsonConverter;
 import app.owlcms.data.agegroup.AgeGroup;
 import app.owlcms.data.agegroup.Championship;
 import app.owlcms.data.agegroup.MedalPolicy;
 import app.owlcms.data.athleteSort.AthleteSorter;
 import app.owlcms.data.athleteSort.Ranking;
+import app.owlcms.data.athleteSort.ScoreboardRankData;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.category.CategoryRepository;
 import app.owlcms.data.category.IWFCategories;
@@ -138,6 +143,8 @@ import ch.qos.logback.classic.Logger;
 public class Athlete {
 	@JsonIgnore
 	private static QPoints qPointsCoefficients = new QPoints(2023);
+	@JsonIgnore
+	private static final ObjectMapper EXTRA_MAPPER = new ObjectMapper();
 	@JsonIgnore
 	public static SinclairCoefficients sinclairProperties2020;
 	@JsonIgnore
@@ -294,6 +301,7 @@ public class Athlete {
 			dest.setCoach(src.getCoach());
 			dest.setCustom1(src.getCustom1());
 			dest.setCustom2(src.getCustom2());
+			dest.setExtraJson(src.getExtraJson());
 			if (copyMetadata) {
 				dest.setFederationCodes(src.getFederationCodes());
 			}
@@ -449,6 +457,7 @@ public class Athlete {
 	@Convert(converter = JpaJsonConverter.class)
 	private ArrayList<Boolean> cleanJerk1Decisions;
 	private Boolean cleanJerk1JuryDeliberation;
+	@Column(name = "isoCleanJerk1LiftTime", length = 23)
 	private LocalDateTime cleanJerk1LiftTime;
 	private String cleanJerk2ActualLift;
 	private Boolean cleanJerk2Challenge;
@@ -458,6 +467,7 @@ public class Athlete {
 	@Convert(converter = JpaJsonConverter.class)
 	private ArrayList<Boolean> cleanJerk2Decisions;
 	private Boolean cleanJerk2JuryDeliberation;
+	@Column(name = "isoCleanJerk2LiftTime", length = 23)
 	private LocalDateTime cleanJerk2LiftTime;
 	private String cleanJerk3ActualLift;
 	private Boolean cleanJerk3Challenge;
@@ -467,6 +477,7 @@ public class Athlete {
 	@Convert(converter = JpaJsonConverter.class)
 	private ArrayList<Boolean> cleanJerk3Decisions;
 	private Boolean cleanJerk3JuryDeliberation;
+	@Column(name = "isoCleanJerk3LiftTime", length = 23)
 	private LocalDateTime cleanJerk3LiftTime;
 	private String coach;
 	@Column(columnDefinition = "integer default 0")
@@ -474,6 +485,9 @@ public class Athlete {
 	private String custom1;
 	private String custom2;
 	private Double customScore;
+	@Column(name = "extra", columnDefinition = "TEXT")
+	@JsonIgnore
+	private String extra;
 	@Column(columnDefinition = "boolean default true")
 	private boolean eligibleForIndividualRanking = true;
 
@@ -487,6 +501,9 @@ public class Athlete {
 	/** The forced as current. */
 	@Column(columnDefinition = "boolean default false")
 	private boolean forcedAsCurrent = false;
+	/** One minute is added to each countdown given to this athlete. */
+	@Column(columnDefinition = "boolean default false")
+	private boolean extraTime = false;
 	private String isoBirthDate;
 	@Transient
 	@JsonIgnore
@@ -578,6 +595,7 @@ public class Athlete {
 	@Convert(converter = JpaJsonConverter.class)
 	private ArrayList<Boolean> snatch1Decisions;
 	private Boolean snatch1JuryDeliberation;
+	@Column(name = "isoSnatch1LiftTime", length = 23)
 	private LocalDateTime snatch1LiftTime;
 	private String snatch2ActualLift;
 	private Boolean snatch2Challenge;
@@ -587,6 +605,7 @@ public class Athlete {
 	@Convert(converter = JpaJsonConverter.class)
 	private ArrayList<Boolean> snatch2Decisions;
 	private Boolean snatch2JuryDeliberation;
+	@Column(name = "isoSnatch2LiftTime", length = 23)
 	private LocalDateTime snatch2LiftTime;
 	private String snatch3ActualLift;
 	private Boolean snatch3Challenge;
@@ -596,6 +615,7 @@ public class Athlete {
 	@Convert(converter = JpaJsonConverter.class)
 	private ArrayList<Boolean> snatch3Decisions;
 	private Boolean snatch3JuryDeliberation;
+	@Column(name = "isoSnatch3LiftTime", length = 23)
 	private LocalDateTime snatch3LiftTime;
 	@Transient
 	@JsonIgnore
@@ -1114,7 +1134,13 @@ public class Athlete {
 		setLiftTime(liftNo, null);
 	}
 
-	private void setLiftTime(int liftNo, LocalDateTime decisionTime) {
+	/**
+	 * Sets the time of a lift without changing its result (used to estimate a missing time).
+	 *
+	 * @param liftNo       1..6
+	 * @param decisionTime the time of the decision
+	 */
+	public void setLiftTime(int liftNo, LocalDateTime decisionTime) {
 		switch (liftNo) {
 			case 1:
 				this.setSnatch1LiftTime(decisionTime);
@@ -1549,26 +1575,6 @@ public class Athlete {
 		}
 	}
 
-	/**
-	 * Gets the best snatch attempt number.
-	 *
-	 * @return the best snatch attempt number
-	 */
-	@JsonIgnore
-	public LocalDateTime getBestCleanJerkAttemptTime() {
-		final int cj1 = zeroIfInvalid(this.cleanJerk1ActualLift);
-		final int cj2 = zeroIfInvalid(this.cleanJerk2ActualLift);
-		final int cj3 = zeroIfInvalid(this.cleanJerk3ActualLift);
-		if (cj3 > 0) {
-			return getCleanJerk3LiftTime();
-		} else if (cj2 > 0) {
-			return getCleanJerk2LiftTime();
-		} else if (cj1 > 0) {
-			return getCleanJerk1LiftTime();
-		} else {
-			return LocalDateTime.MIN;
-		}
-	}
 
 	@JsonIgnore
 	public int getBestAthleteRank() {
@@ -1585,10 +1591,14 @@ public class Athlete {
 
 	@JsonIgnore
 	public int getBestLifterRank() {
-		if (!isEligibleForIndividualRanking()) {
+		EligibleForIndividualRankingStatus status = getParticipationStatus();
+		if (status == EligibleForIndividualRankingStatus.DNF_NO_TOTAL) {
+			return 0;
+		}
+		if (!status.isInclusion()) {
 			return -1;
 		}
-		return JXLSWorkbookStreamSource.isNoInterimScoresInResults() && !isDone() ? 0 : getBestAthleteRank();
+		return getBestAthleteRank();
 	}
 
 	@JsonIgnore
@@ -1602,7 +1612,7 @@ public class Athlete {
 			scoringSystem = ageGroup != null ? ageGroup.computedBestAthleteScoringSystem()
 					: Championship.of(null).getEffectiveBestAthleteScoringSystem();
 		}
-		return Ranking.getRankingValue(this, scoringSystem);
+		return Ranking.getRankingValue(this, scoringSystem, JXLSWorkbookStreamSource.isIncludeScoresWithoutTotalThreadLocal());
 	}
 
 	/**
@@ -1683,27 +1693,6 @@ public class Athlete {
 		}
 	}
 
-	/**
-	 * Gets the best snatch attempt time.
-	 *
-	 * @return the best snatch attempt time
-	 */
-	@JsonIgnore
-	public LocalDateTime getBestSnatchAttemptTime() {
-		final int sn1 = zeroIfInvalid(this.snatch1ActualLift);
-		final int sn2 = zeroIfInvalid(this.snatch2ActualLift);
-		final int sn3 = zeroIfInvalid(this.snatch3ActualLift);
-		if (sn3 > 0) {
-			return getSnatch3LiftTime();
-		} else if (sn2 > 0) {
-			return getSnatch2LiftTime();
-		} else if (sn1 > 0) {
-			return getSnatch1LiftTime();
-		} else {
-			return LocalDateTime.MIN;
-		}
-
-	}
 
 	/**
 	 * Gets the birth date.
@@ -1781,16 +1770,7 @@ public class Athlete {
 		if (!isEligibleForIndividualRanking()) {
 			return -1;
 		}
-		if (shouldHidePublishedCategoryScore()) {
-			return 0;
-		} else {
-			return (getMainRankings() != null ? getMainRankings().getCategoryScoreRank() : -1);
-		}
-	}
-
-	@JsonIgnore
-	private boolean shouldHidePublishedCategoryScore() {
-		return JXLSWorkbookStreamSource.isNoInterimScoresInResults() && !isDone();
+		return (getMainRankings() != null ? getMainRankings().getCategoryScoreRank() : -1);
 	}
 
 	@JsonIgnore
@@ -2227,6 +2207,37 @@ public class Athlete {
 	 */
 	public String getCustom2() {
 		return this.custom2;
+	}
+
+	@JsonProperty("extra")
+	public Map<String, Object> getExtra() {
+		if (this.extra == null || this.extra.isBlank()) {
+			return Collections.emptyMap();
+		}
+		try {
+			return EXTRA_MAPPER.readValue(this.extra, new TypeReference<Map<String, Object>>() {
+			});
+		} catch (Exception e) {
+			getLogger().error("Unable to read extra JSON for athlete {}: {}", this.id, e.getMessage());
+			return Collections.emptyMap();
+		}
+	}
+
+	@JsonIgnore
+	public String getExtraJson() {
+		return this.extra;
+	}
+
+	public static boolean isValidExtraJson(String value) {
+		if (value == null || value.isBlank()) {
+			return true;
+		}
+		try {
+			return EXTRA_MAPPER.readValue(value, new TypeReference<Map<String, Object>>() {
+			}) != null;
+		} catch (Exception e) {
+			return false;
+		}
 	}
 
 	/**
@@ -3864,6 +3875,39 @@ public class Athlete {
 		return (getMainRankings() != null ? getMainRankings().getTotalRank() : -1);
 	}
 
+	@JsonIgnore
+	public Object getSnatchRankDisplay() {
+		Category cat = getCategory();
+		return ScoreboardRankData.formatExcelRank(this, getSnatchRank(), Ranking.SNATCH, cat, Translator.getLocale());
+	}
+
+	@JsonIgnore
+	public Object getCleanJerkRankDisplay() {
+		Category cat = getCategory();
+		return ScoreboardRankData.formatExcelRank(this, getCleanJerkRank(), Ranking.CLEANJERK, cat,
+		        Translator.getLocale());
+	}
+
+	@JsonIgnore
+	public Object getTotalRankDisplay() {
+		Category cat = getCategory();
+		return ScoreboardRankData.formatExcelRank(this, getTotalRank(), Ranking.TOTAL, cat, Translator.getLocale());
+	}
+
+	@JsonIgnore
+	public Object getCategoryScoreRankDisplay() {
+		Category cat = getCategory();
+		return ScoreboardRankData.formatExcelRank(this, getCategoryScoreRank(), Ranking.CATEGORY_SCORE, cat,
+		        Translator.getLocale());
+	}
+
+	@JsonIgnore
+	public Object getBestLifterRankDisplay() {
+		Category cat = getCategory();
+		return ScoreboardRankData.formatExcelRank(this, getBestLifterRank(), Ranking.BW_SINCLAIR, cat,
+		        Translator.getLocale());
+	}
+
 	/**
 	 * Gets the year of birth.
 	 *
@@ -4063,6 +4107,14 @@ public class Athlete {
 	@JsonIgnore
 	public boolean isForcedAsCurrent() {
 		return this.forcedAsCurrent;
+	}
+
+	public boolean isExtraTime() {
+		return this.extraTime;
+	}
+
+	public void setExtraTime(boolean extraTime) {
+		this.extraTime = extraTime;
 	}
 
 	/**
@@ -4641,6 +4693,24 @@ public class Athlete {
 		this.custom2 = v;
 	}
 
+	@JsonProperty("extra")
+	public void setExtra(Map<String, Object> extra) {
+		if (extra == null || extra.isEmpty()) {
+			this.extra = null;
+			return;
+		}
+		try {
+			this.extra = EXTRA_MAPPER.writeValueAsString(extra);
+		} catch (Exception e) {
+			throw new IllegalArgumentException("Unable to write athlete extra JSON", e);
+		}
+	}
+
+	@JsonIgnore
+	public void setExtraJson(String extraJson) {
+		this.extra = extraJson;
+	}
+
 	/**
 	 * Sets the custom points.
 	 *
@@ -4728,7 +4798,15 @@ public class Athlete {
 				: EligibleForIndividualRankingStatus.OOC_INVITED;
 	}
 
+	@JsonIgnore
+	public EligibleForIndividualRankingStatus getParticipationStatus() {
+		return AthleteSorter.getEffectiveIndividualEligibilityStatus(this, getCategory());
+	}
+
 	public void setIndividualEligibilityStatus(EligibleForIndividualRankingStatus status) {
+		if (status != null && status.isInsufficientTotal()) {
+			throw new IllegalArgumentException("DNF participation statuses are computed and cannot be stored");
+		}
 		this.individualEligibilityStatus = status;
 		// If status is non-null, derive the boolean from the enum (ELIGIBLE -> true,
 		// others -> false).
@@ -4751,7 +4829,7 @@ public class Athlete {
 	/** Raw stored values: the public getters trim names, may fix their case, and derive the eligibility boolean. */
 	AthleteMetadata metadata() {
 		return new AthleteMetadata(this.firstName, this.lastName, this.team, this.federationCodes,
-		        this.eligibleForIndividualRanking, this.individualEligibilityStatus);
+		        this.eligibleForIndividualRanking, this.individualEligibilityStatus, this.extraTime);
 	}
 
 	/** Bypass the coupled eligibility setters so preservation retains the exact stored boolean and nullable enum. */
@@ -4762,6 +4840,7 @@ public class Athlete {
 		this.federationCodes = metadata.federationCodes();
 		this.eligibleForIndividualRanking = metadata.eligibleForIndividualRanking();
 		this.individualEligibilityStatus = metadata.individualEligibilityStatus();
+		this.extraTime = metadata.extraTime();
 	}
 
 	public void setEligibleForTeamRanking(boolean eligibleForTeamRanking) {
@@ -6015,6 +6094,83 @@ public class Athlete {
 	 * @param curLift
 	 * @param newVal
 	 */
+	/**
+	 * Clearing a lift result puts the requested weight for that attempt back in the lifting order. Check it against
+	 * the reconstructed lifting order: another athlete may already have lifted more.
+	 *
+	 * @param curLift  0-based attempt number (0..5)
+	 * @param newValue the new value of the actual lift field
+	 * @return true if the change is allowed
+	 * @throws RuleViolationException if the requested weight is now out of order
+	 */
+	public boolean validateClearedLift(int curLift, String newValue) throws RuleViolationException {
+		String previous = getActualLiftField(curLift);
+		if (newValue != null && !newValue.isBlank()) {
+			return true;
+		}
+		if (previous == null || previous.isBlank() || getFop() == null) {
+			return true;
+		}
+		if (curLift != getAttemptsDone() - 1) {
+			// only the latest lift result goes back to the lifting order
+			return true;
+		}
+		int requested = getRequestedWeightForAttempt(curLift + 1);
+		if (requested <= 0) {
+			return true;
+		}
+		setActualLiftField(curLift, "");
+		try {
+			boolean genderOrder = Competition.getCurrent().isEffectiveGenderOrder();
+			LiftOrderReconstruction pastOrder = new LiftOrderReconstruction(getFop(),
+					genderOrder ? this.getGender() : null);
+			boolean snatch = curLift < 3;
+			LiftOrderInfo reference = pastOrder.getPastOrder().descendingSet().stream()
+					.filter(i -> !isSameAthleteAs(i.getAthlete()))
+					.filter(i -> (i.getAttemptNo() <= 3) == snatch)
+					.findFirst().orElse(null);
+			if (reference == null) {
+				return true;
+			}
+			int referenceWeight = reference.getWeight();
+			if (requested < referenceWeight) {
+				throw new RuleViolationException.WeightBelowAlreadyLifted(this, requested,
+						reference.getAthlete(), referenceWeight, reference.getAttemptNo());
+			} else if (requested == referenceWeight) {
+				checkSameWeightAsReference(reference, requested, referenceWeight, reference.getAttemptNo(),
+						curLift + 1);
+			}
+		} finally {
+			setActualLiftField(curLift, previous);
+		}
+		return true;
+	}
+
+	private String getActualLiftField(int curLift) {
+		return switch (curLift) {
+			case 0 -> this.snatch1ActualLift;
+			case 1 -> this.snatch2ActualLift;
+			case 2 -> this.snatch3ActualLift;
+			case 3 -> this.cleanJerk1ActualLift;
+			case 4 -> this.cleanJerk2ActualLift;
+			case 5 -> this.cleanJerk3ActualLift;
+			default -> null;
+		};
+	}
+
+	private void setActualLiftField(int curLift, String value) {
+		switch (curLift) {
+			case 0 -> this.snatch1ActualLift = value;
+			case 1 -> this.snatch2ActualLift = value;
+			case 2 -> this.snatch3ActualLift = value;
+			case 3 -> this.cleanJerk1ActualLift = value;
+			case 4 -> this.cleanJerk2ActualLift = value;
+			case 5 -> this.cleanJerk3ActualLift = value;
+			default -> {
+			}
+		}
+	}
+
 	private void checkChangeVsLiftOrder(int curLift, int newVal) {
 		long start = System.currentTimeMillis();
 		Level prevLoggerLevel = getLogger().getLevel();
@@ -6584,6 +6740,11 @@ public class Athlete {
 		return isStartingTotal80PercentRule(this.getCategory());
 	}
 
+	@JsonIgnore
+	public String getStartingTotalRuleKey() {
+		return isStartingTotal80PercentRule() ? "Card.80percent" : "Card.20kg_20percent";
+	}
+
 	private static boolean isStartingTotal80PercentRule(Category cat) {
 		if (cat == null) {
 			return false;
@@ -6903,9 +7064,6 @@ public class Athlete {
 
 	@JsonIgnore
 	public Double getCategoryScore() {
-		if (shouldHidePublishedCategoryScore()) {
-			return 0.0D;
-		}
 		return computedCategoryScore();
 	}
 

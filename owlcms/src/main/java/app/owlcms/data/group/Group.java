@@ -270,6 +270,7 @@ public class Group implements Comparable<Group> {
 	Platform platform;
 	private String announcer;
 	/** The competition short date time. */
+	@Column(name = "isoCompetitionTime", length = 23)
 	private LocalDateTime competitionTime;
 	private String description;
 	@Column(columnDefinition = "boolean default false")
@@ -298,15 +299,20 @@ public class Group implements Comparable<Group> {
 	private String competitionDirector;
 	private String competitionSecretary;
 	private String competitionSecretary2;
+	@Column(name = "isoWeighInTime", length = 23)
 	private LocalDateTime weighInTime;
 	@Column(columnDefinition = "integer default null")
 	private Integer cleanJerkBreakDuration;
 	@Transient
 	@JsonIgnore
 	Pattern pattern = Pattern.compile("(\\d+)\\s+(\\w+)");
+	@Column(name = "isoFirstSnatchTime", length = 23)
 	private LocalDateTime firstSnatchTime;
+	@Column(name = "isoFirstCJTime", length = 23)
 	private LocalDateTime firstCJTime;
+	@Column(name = "isoLastSnatchDecisionTime", length = 23)
 	private LocalDateTime lastSnatchDecisionTime;
+	@Column(name = "isoLastCJDecisionTime", length = 23)
 	private LocalDateTime lastCJDecisionTime;
 	private String reserveJury;
 	private String doctor;

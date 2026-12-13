@@ -165,7 +165,9 @@ public class AthleteTimerElement extends TimerElement {
 
 	@Override
 	protected double getInitialWarningThresholdSeconds() {
-		return Competition.athleteTimerInitialWarning / 1000.0D;
+		// follows the clock as set: as before for a normal clock, none or later for an athlete with extra time
+		int millis = this.fop != null ? this.fop.getAthleteInitialWarningMillis() : Competition.athleteTimerInitialWarning;
+		return millis < 0 ? -1.0D : millis / 1000.0D;
 	}
 
 	@Override

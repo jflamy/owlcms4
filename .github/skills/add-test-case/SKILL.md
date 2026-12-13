@@ -53,7 +53,7 @@ Add coverage that validates behavior through stable non-UI logic with minimal se
 
 Do not do any of the following in tests:
 
-- instantiate `TeamResultsContent`, `ResultsContent`, dialogs, views, or other Vaadin-backed classes just to call private helpers
+- instantiate `TeamResultsContent`, dialogs, views, or other Vaadin-backed classes just to call private helpers
 - create `UI`, mock `UI`, or depend on attached Vaadin state
 - use reflection as a substitute for extracting non-UI logic from a Vaadin class when the behavior can be moved cleanly
 
@@ -70,17 +70,10 @@ Allowed alternative:
 
 ## Expected Output
 
-When using this skill:
-
-- add or update the smallest useful test coverage
-- avoid Vaadin object creation in tests entirely
-- extract non-UI logic first when needed
-- summarize what behavior is now covered and where the non-UI seam lives
+Summarize what behavior is now covered and where the non-UI seam lives.
 
 ## Do Not
 
-- do not create Vaadin UI objects in tests
 - do not add UI-thread dependencies to tests
-- do not add reflection-based tests against Vaadin page internals when a small extraction is viable
 - do not run broad Maven suites, packaging, installation, deployment, application launch, or unrelated builds
 - do not stage, commit, or push unless explicitly requested

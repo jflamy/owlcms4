@@ -30,6 +30,7 @@ import app.owlcms.data.agegroup.ChampionshipType;
 import app.owlcms.data.athlete.Athlete;
 import app.owlcms.data.athlete.Gender;
 import app.owlcms.data.athlete.RuleViolationException;
+import app.owlcms.data.athleteSort.Ranking;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.category.Participation;
 import app.owlcms.data.category.CategoryRepository;
@@ -331,6 +332,25 @@ public class AthleteTest {
         assertEquals("SMHF 144kg for 68.5kg 60 year old female athlete ", 306.574D ,athlete.getSmhf(), 0.0005D);
     }
     
+    @Test
+    public void testScoreWithoutTotalIsZeroOrBestLifts() {
+        athlete.setSnatch1ActualLift("-60");
+        athlete.setSnatch2ActualLift("-60");
+        athlete.setSnatch3ActualLift("-60");
+        athlete.setCleanJerk1ActualLift("80");
+        athlete.setCleanJerk2ActualLift("81");
+        athlete.setCleanJerk3ActualLift("82");
+        assertTrue("finished athlete", athlete.isDone());
+        assertEquals("bombed out in snatch, no total", 0, athlete.getTotal().intValue());
+        assertTrue("best lifts score is not zero", athlete.getSinclairForDelta() > 0.0D);
+        assertEquals("zero total implies zero score", 0.0D,
+                Ranking.getRankingValue(athlete, Ranking.BW_SINCLAIR, false), 0.0005D);
+        assertEquals("score from best snatch + best clean and jerk", athlete.getSinclairForDelta(),
+                Ranking.getRankingValue(athlete, Ranking.BW_SINCLAIR, true), 0.0005D);
+        assertEquals("total has no best lifts variant", 0.0D,
+                Ranking.getRankingValue(athlete, Ranking.TOTAL, true), 0.0005D);
+    }
+
     @Test
     public void testFemaleSinclair2024() {
         athlete.setSnatch1ActualLift("60");

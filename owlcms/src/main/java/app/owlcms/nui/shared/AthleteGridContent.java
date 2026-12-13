@@ -94,6 +94,7 @@ import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.fieldofplay.IBreakTimer;
 import app.owlcms.fieldofplay.IProxyTimer;
+import app.owlcms.fieldofplay.ClockAllocation;
 import app.owlcms.i18n.Translator;
 import app.owlcms.nui.crudui.OwlcmsCrudFormFactory;
 import app.owlcms.nui.crudui.OwlcmsCrudGrid;
@@ -271,7 +272,7 @@ public abstract class AthleteGridContent extends BaseContent
 		try {
 			synchronized (fop) {
 				correction.run();
-				AthleteRepository.saveNoMetadata(athlete, FopAudit.clockMillis(fop));
+				AthleteRepository.saveNoMetadata(athlete, FopAudit.clockSnapshot(fop));
 				fop.fopEventPost(new FOPEvent.WeightChange(this, athlete, true));
 			}
 		} catch (RuntimeException e) {
@@ -510,6 +511,7 @@ public abstract class AthleteGridContent extends BaseContent
 	protected Button showResultsButton;
 	protected Button startLiftingButton;
 	protected Span startNumber;
+	private Span extraTimeIndicator;
 	protected Button startTimeButton;
 	protected Button stopTimeButton;
 	protected TimerElement timer;
@@ -1300,6 +1302,18 @@ public abstract class AthleteGridContent extends BaseContent
 	}
 
 	@Subscribe
+	public void slaveExtraTimeChanged(UIEvent.ExtraTimeChanged e) {
+		Athlete current = getFop() != null ? getFop().getCurAthlete() : null;
+		if (current == null || e.getAthleteId() == null || !e.getAthleteId().equals(current.getId())) {
+			return;
+		}
+		UIEventProcessor.uiAccess(this.topBar, this.uiEventBus, e, () -> {
+			updateResetButtons(current);
+			updateExtraTimeIndicator(current);
+		});
+	}
+
+	@Subscribe
 	public void slaveUpdateGrid(UIEvent.Decision e) {
 		if (this.getCrudGrid() == null) {
 			return;
@@ -1398,13 +1412,36 @@ public abstract class AthleteGridContent extends BaseContent
 	}
 
 	protected void create1MinButton() {
-		this._1min = new Button(formatDuration(Competition.athleteTimerOneMinute), (e) -> do1Minute());
+		this._1min = new Button(formatDuration(ClockAllocation.shortClockMillis(false)), (e) -> do1Minute());
 		this._1min.getElement().setAttribute("theme", "icon");
 	}
 
 	protected void create2MinButton() {
-		this._2min = new Button(formatDuration(Competition.athleteTimerTwoMinutes), (e) -> do2Minutes());
+		this._2min = new Button(formatDuration(ClockAllocation.longClockMillis(false)), (e) -> do2Minutes());
 		this._2min.getElement().setAttribute("theme", "icon");
+	}
+
+	protected void updateResetButtons(Athlete athlete) {
+		boolean extraTime = athlete != null && athlete.isExtraTime();
+		styleResetButton(this._1min, ClockAllocation.shortClockMillis(extraTime), extraTime);
+		styleResetButton(this._2min, ClockAllocation.longClockMillis(extraTime), extraTime);
+	}
+
+	// same black-on-yellow warning look as the athlete card "Accept Change" button
+	private static void styleResetButton(Button button, int millis, boolean extraTime) {
+		if (button == null) {
+			return;
+		}
+		button.setText(formatDuration(millis));
+		if (extraTime) {
+			button.getElement().setAttribute("theme", "primary contrast icon");
+			button.getStyle().set("background-color", "#FFC107");
+			button.getStyle().set("color", "#000000");
+		} else {
+			button.getElement().setAttribute("theme", "icon");
+			button.getStyle().remove("background-color");
+			button.getStyle().remove("color");
+		}
 	}
 
 	private static String formatDuration(int millis) {
@@ -1732,16 +1769,23 @@ public abstract class AthleteGridContent extends BaseContent
 		if (!hasAthleteTimerControl()) {
 			return;
 		}
-		getFop().fopEventPost(new FOPEvent.ForceTime(Competition.athleteTimerOneMinute, this.getOrigin()));
-		passiveTimerDisplay(Competition.athleteTimerOneMinute);
+		doForceTime(Competition.athleteTimerOneMinute);
 	}
 
 	protected void do2Minutes() {
 		if (!hasAthleteTimerControl()) {
 			return;
 		}
-		getFop().fopEventPost(new FOPEvent.ForceTime(Competition.athleteTimerTwoMinutes, this.getOrigin()));
-		passiveTimerDisplay(Competition.athleteTimerTwoMinutes);
+		doForceTime(Competition.athleteTimerTwoMinutes);
+	}
+
+	private void doForceTime(int officialClock) {
+		FOPEvent.ForceTime forceTime = new FOPEvent.ForceTime(officialClock, this.getOrigin());
+		getFop().fopEventPost(forceTime);
+		// the field of play adds the current athlete's extra minute
+		Integer timeSet = forceTime.getTimeSet();
+		updateResetButtons(getFop().getCurAthlete());
+		passiveTimerDisplay(timeSet != null ? timeSet : officialClock);
 	}
 
 	/**
@@ -1960,9 +2004,9 @@ public abstract class AthleteGridContent extends BaseContent
 			        Competition.athleteTimerInitialWarning / 1000.0D,
 			        Competition.athleteTimerFinalWarning / 1000.0D);
 			this.passiveTimer.setSoundUrls(
-			        "../local/sounds/" + Competition.athleteTimerInitialWarningSound + ".mp3",
-			        "../local/sounds/" + Competition.athleteTimerFinalWarningSound + ".mp3",
-			        "../local/sounds/" + Competition.athleteTimerTimeOverSound + ".mp3");
+			        "local/sounds/" + Competition.athleteTimerInitialWarningSound + ".mp3",
+			        "local/sounds/" + Competition.athleteTimerFinalWarningSound + ".mp3",
+			        "local/sounds/" + Competition.athleteTimerTimeOverSound + ".mp3");
 			// Sync with the FOP only once attached, so timer commands are sent with the
 			// attach response and cannot be missed by the client (mirrors AthleteTimerElement).
 			this.passiveTimer.addAttachListener(e -> syncPassiveTimerWithFop());
@@ -1988,17 +2032,20 @@ public abstract class AthleteGridContent extends BaseContent
 			return;
 		}
 		updatePassiveTimerSoundMode();
+		updatePassiveTimerInitialWarning();
 		this.passiveTimer.applyState(running, milliseconds);
 	}
 
 	private void passiveTimerDisplay(Integer milliseconds) {
 		if (this.passiveTimer != null) {
+			updatePassiveTimerInitialWarning();
 			this.passiveTimer.display(milliseconds);
 		}
 	}
 
 	private void passiveTimerPause(Integer milliseconds) {
 		if (this.passiveTimer != null) {
+			updatePassiveTimerInitialWarning();
 			this.passiveTimer.pause(milliseconds);
 		}
 	}
@@ -2008,7 +2055,14 @@ public abstract class AthleteGridContent extends BaseContent
 			return;
 		}
 		this.passiveTimer.setSilent(isPassiveTimerSoundSilenced(serverSound));
+		updatePassiveTimerInitialWarning();
 		this.passiveTimer.start(milliseconds, issuedAtMillis);
+	}
+
+	private void updatePassiveTimerInitialWarning() {
+		FieldOfPlay fop = getFop();
+		int millis = fop != null ? fop.getAthleteInitialWarningMillis() : Competition.athleteTimerInitialWarning;
+		this.passiveTimer.setInitialWarningThreshold(millis < 0 ? -1.0D : millis / 1000.0D);
 	}
 
 	private void syncPassiveTimerWithFop() {
@@ -2056,6 +2110,7 @@ public abstract class AthleteGridContent extends BaseContent
 			Group group = getFop().getGroup();
 			// ** this.setValue(group); // does nothing if already correct
 			Integer attemptsDone = (athlete != null ? athlete.getAttemptsDone() : 0);
+			updateResetButtons(athlete != null && attemptsDone < 6 ? athlete : null);
 			// logger.debug("doUpdateTopBar {} {} {}", LoggerUtils.whereFrom(), athlete,
 			// attemptsDone);
 			if (athlete != null && attemptsDone < 6) {
@@ -2082,6 +2137,7 @@ public abstract class AthleteGridContent extends BaseContent
 						this.startNumber.getStyle().set("font-size", "smaller");
 					}
 					getAthleteTimerComponent().getElement().getStyle().set("visibility", "visible");
+					updateExtraTimeIndicator(athlete);
 					this.attempt.setText(formatAttemptNumber(athlete));
 					Integer nextAttemptRequestedWeight = athlete.getNextAttemptRequestedWeight();
 					this.weight.setText(
@@ -2102,6 +2158,24 @@ public abstract class AthleteGridContent extends BaseContent
 			}
 			traceAnnouncerHeaderClientRender();
 		});
+	}
+
+	/** The timekeeper and the announcer must know that the clocks of this athlete include an extra minute. */
+	private void updateExtraTimeIndicator(Athlete athlete) {
+		H3 wrapper = getFirstNameWrapper();
+		if (wrapper == null) {
+			return;
+		}
+		// the top bar may have been rebuilt since the indicator was created
+		if (this.extraTimeIndicator == null
+		        || !this.extraTimeIndicator.getParent().map(p -> p == wrapper).orElse(false)) {
+			this.extraTimeIndicator = new Span(Translator.translate("Athlete.ExtraTimeShort"));
+			this.extraTimeIndicator.getElement().getThemeList().add("badge contrast");
+			this.extraTimeIndicator.getStyle().set("margin-left", "1em").set("font-size", "75%");
+			this.extraTimeIndicator.getElement().setAttribute("data-testid", "current-athlete-extra-time");
+			wrapper.add(this.extraTimeIndicator);
+		}
+		this.extraTimeIndicator.setVisible(athlete != null && athlete.isExtraTime());
 	}
 
 	protected void fillTopBarLeft() {

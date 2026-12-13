@@ -209,17 +209,23 @@ public class ProxyAthleteTimer implements IProxyTimer {
 	}
 
 	private int nextMilestoneTime(int timeRemaining) {
-		if (timeRemaining >= Competition.athleteTimerTwoMinutes) {
-			return Competition.athleteTimerTwoMinutes;
-		} else if (timeRemaining >= Competition.athleteTimerInitialWarning) {
-			return Competition.athleteTimerInitialWarning;
-		} else if (timeRemaining >= Competition.athleteTimerOneMinute) {
-			return Competition.athleteTimerOneMinute;
+		int initialWarning = initialWarningTime();
+		if (initialWarning > Competition.athleteTimerFinalWarning && timeRemaining >= initialWarning) {
+			return initialWarning;
 		} else if (timeRemaining >= Competition.athleteTimerFinalWarning) {
 			return Competition.athleteTimerFinalWarning;
 		} else {
 			return 0;
 		}
+	}
+
+	/**
+	 * @return the remaining time at which the initial warning is given for the clock as set: the fixed time used
+	 *         before extra time existed for a normal clock, -1 for an extra short clock, which has none
+	 */
+	private int initialWarningTime() {
+		FieldOfPlay fop2 = getFop();
+		return fop2 != null ? fop2.getAthleteInitialWarningMillis() : Competition.athleteTimerInitialWarning;
 	}
 
 	private void scheduleTask(Timer owner, int timeRemaining, int delayMillis) {
@@ -328,18 +334,8 @@ public class ProxyAthleteTimer implements IProxyTimer {
 						scheduleTask(owner, 0, Competition.athleteTimerFinalWarning);
 					}
 				};
-		} else if (timeRemaining == Competition.athleteTimerOneMinute) {
-				this.logger.debug("{}scheduling serverTimer 1:00 {}", FieldOfPlay.getLoggingName(this.fop), timeRemaining);
-				return new CountdownTask(owner) {
-					@Override
-					public void run() {
-						ProxyAthleteTimer.this.logger.debug("{}running 1:00", FieldOfPlay.getLoggingName(ProxyAthleteTimer.this.fop));
-						// nothing to do, next task is final warning.
-						scheduleTask(owner, Competition.athleteTimerFinalWarning,
-						        Competition.athleteTimerOneMinute - Competition.athleteTimerFinalWarning);
-					}
-				};
-		} else if (timeRemaining == Competition.athleteTimerInitialWarning) {
+		} else {
+				// the only other milestone is the initial warning of the clock as set
 				this.logger.debug("{}scheduling server serverTimer initialWarning {}", FieldOfPlay.getLoggingName(this.fop), timeRemaining);
 				return new CountdownTask(owner) {
 					@Override
@@ -348,22 +344,9 @@ public class ProxyAthleteTimer implements IProxyTimer {
 						initialWarning(this);
 						// next task is final warning.
 						scheduleTask(owner, Competition.athleteTimerFinalWarning,
-						        Competition.athleteTimerInitialWarning - Competition.athleteTimerFinalWarning);
+						        timeRemaining - Competition.athleteTimerFinalWarning);
 					}
 				};
-		} else if (timeRemaining == Competition.athleteTimerTwoMinutes) {
-				this.logger.debug("{}scheduling server serverTimer 2:00 {}", FieldOfPlay.getLoggingName(this.fop), timeRemaining);
-				return new CountdownTask(owner) {
-					@Override
-					public void run() {
-						ProxyAthleteTimer.this.logger.debug("{}running 2:00", FieldOfPlay.getLoggingName(ProxyAthleteTimer.this.fop));
-						// next task is initial warning.
-						scheduleTask(owner, Competition.athleteTimerInitialWarning,
-						        Competition.athleteTimerTwoMinutes - Competition.athleteTimerInitialWarning);
-					}
-				};
-		} else {
-			throw new RuntimeException("timeRemaining " + timeRemaining);
 		}
 	}
 

@@ -109,7 +109,7 @@ public static boolean displayInputAllowed(FieldOfPlay fop) {
 }
 ```
 
-Call it only on the UI thread (in `onAttach` or in a `@ClientCallable` request), never from event-bus or background threads. See the `OwlcmsSession` thread-safety note in `.github/copilot-instructions.md`.
+Call it only on the UI thread (in `onAttach` or in a `@ClientCallable` request), never from event-bus or background threads. See the `OwlcmsSession` thread-safety note in `AGENTS.md`.
 
 ### 5.2 Inputs found on these pages
 

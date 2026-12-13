@@ -98,7 +98,7 @@ class Results extends LitElement {
                   <th class="groupCol" .innerHTML="${this.t?.Start}"></th>
                   <th class="name" .innerHTML="${this.t?.Name}"></th>
                   <th class="category" .innerHTML="${this.t?.Category}"></th>
-                  <th class="yob" .innerHTML="${this.t?.Birth}"></th>
+                  <th class="yob" .innerHTML="${this.showMedalScore ? this.t?.Age : this.t?.Birth}"></th>
                   <th class="bodyWeight" .innerHTML="${this.t?.BodyWeight}"></th>
                   <th class="custom1" .innerHTML="${this.t?.Custom1}"></th>
                   <th class="custom2" .innerHTML="${this.t?.Custom2}"></th>
@@ -114,6 +114,8 @@ class Results extends LitElement {
                   <th class="vspacer"></th>
                   <th class="total" .innerHTML="${this.t?.Total}"></th>
                   <th class="medalScore" .innerHTML="${this.medalScoringName ?? this.t?.ScoringTitle}"></th>
+                  <th class="medalKgTop" .innerHTML="${this.t?.DeltaTop}"></th>
+                  <th class="medalKgUp" .innerHTML="${this.t?.DeltaUp}"></th>
                   <th class="totalRank" .innerHTML="${this.t?.Rank}"></th>
                   <th class="sinclair"  .innerHTML="${this.scoringName ?? this.t?.ScoringTitle}"></th>
                   <th class="sinclairRank" .innerHTML="${this.t?.Rank}"></th>
@@ -123,7 +125,7 @@ class Results extends LitElement {
                       html`
                         ${item?.isSpacer
                           ? this.renderSpacerRow(item, index, athletes)
-                          : renderResultsAthleteRow(item)}
+                          : renderResultsAthleteRow(item, this.showMedalScore)}
                   `)}
               `
               : html``}
@@ -148,7 +150,7 @@ class Results extends LitElement {
                                 <td class="groupCol" style="${this.leadingAthleteStyles()} "> <div>${item?.subCategory}</div></td>
                                 <td class="${"name " + (item?.classname ?? "")}" style="${this.leadingAthleteStyles()} "> <div class="ellipsis">   ${item?.fullName} </div></td>
                                 <td class="category" style="${this.leadingAthleteStyles()} "> <div>${item?.category}</div></td>
-                                <td class="yob" style="${this.leadingAthleteStyles()} "> <div>${item?.yearOfBirth}</div></td>
+                                <td class="yob" style="${this.leadingAthleteStyles()} "> <div>${this.showMedalScore ? item?.age : item?.yearOfBirth}</div></td>
                                 <td class="bodyWeight" style="${this.leadingAthleteStyles()} "> <div>${item?.bodyWeight}</div></td>
                                 <td class="custom1" style="${this.leadingAthleteStyles()} "> <div>${item?.custom1}</div></td>
                                 <td class="custom2" style="${this.leadingAthleteStyles()} "> <div>${item?.custom2}</div></td>
@@ -177,6 +179,8 @@ class Results extends LitElement {
                                 <td class="vspacer sinclairVspacer"></td>
                                 <td class="total" style="${this.leadingAthleteStyles()} "> <div>${item?.total}</div></td>
                                 <td class="medalScore"><div>${item?.medalScore}</div></td>
+                                <td class="medalKgTop"><div>${item?.medalKgTop}</div></td>
+                                <td class="medalKgUp"><div>${item?.medalKgUp}</div></td>
                                 <td class="${"totalRank " + (item?.medalHighlight ?? "")}" style="${this.leadingAthleteStyles()} "> <div .innerHTML="${item?.medalRank}"></div></td>
                                 <td class="sinclair" style="${this.leadingAthleteStyles()} "> <div>${item?.sinclair}</div></td>
                                 <td class="sinclairRank" style="${this.leadingAthleteStyles()} "> <div>${item?.sinclairRank}</div></td>
@@ -275,6 +279,8 @@ class Results extends LitElement {
       showLiftRanks: {type: Boolean},
       showBest: {type: Boolean},
       showMedalScore: {type: Boolean},
+      showMedalKgTop: {type: Boolean},
+      showMedalKgUp: {type: Boolean},
       medalScoringName: {},
       scoringName: {},
       showSinclair: {type: Boolean},
@@ -561,6 +567,8 @@ class Results extends LitElement {
     + " totalRank"
     + (this.showBodyWeight ? " bodyWeight" : " nobodyWeight")
     + (this.showMedalScore ? " medalScore" : " nomedalScore")
+    + (this.showMedalKgTop ? " medalKgTop" : " nomedalKgTop")
+    + (this.showMedalKgUp ? " medalKgUp" : " nomedalKgUp")
     + (this.showSinclair ? " sinclair" : " nosinclair")
     + (this.showSinclairRank ? " sinclairRank" : " nosinclairRank")
     ;

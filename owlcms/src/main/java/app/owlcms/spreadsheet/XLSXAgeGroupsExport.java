@@ -148,6 +148,8 @@ public class XLSXAgeGroupsExport extends XLSXWorkbookStreamSource {
 		        "mixedWomensBestN",
 		        "teamPointsPolicy",
 		        "medalPolicy",
+		        "qualifyingTotalRequiredForMedals",
+		        "qualifyingTotalRequiredForRanking",
 		        "teamScoresWithoutTotal",
 		        "mixedTeamScoresWithoutTotal"
 		};
@@ -184,8 +186,10 @@ public class XLSXAgeGroupsExport extends XLSXWorkbookStreamSource {
 			setIntegerCell(row, 21, championship.getMixedWomensBestN());
 			row.createCell(22).setCellValue(championship.getTeamPointsPolicy().name());
 			row.createCell(23).setCellValue(championship.getMedalPolicy().name());
-			row.createCell(24).setCellValue(championship.isTeamScoresWithoutTotal());
-			row.createCell(25).setCellValue(championship.isMixedTeamScoresWithoutTotal());
+			row.createCell(24).setCellValue(championship.getConfiguredQualifyingTotalRequiredForMedals());
+			row.createCell(25).setCellValue(championship.getConfiguredQualifyingTotalRequiredForRanking());
+			row.createCell(26).setCellValue(championship.isTeamScoresWithoutTotal());
+			row.createCell(27).setCellValue(championship.isMixedTeamScoresWithoutTotal());
 		}
 	}
 
@@ -319,6 +323,10 @@ public class XLSXAgeGroupsExport extends XLSXWorkbookStreamSource {
 	private boolean hasSameExportedSettingsAs(Championship championship, Championship template) {
 		return championship != null && template != null
 		        && championship.getMedalPolicy() == template.getMedalPolicy()
+		        && championship.getConfiguredQualifyingTotalRequiredForMedals()
+		                == template.getConfiguredQualifyingTotalRequiredForMedals()
+		        && championship.getConfiguredQualifyingTotalRequiredForRanking()
+		                == template.getConfiguredQualifyingTotalRequiredForRanking()
 		        && championship.getTeamPointsPolicy() == template.getTeamPointsPolicy()
 		        && Objects.equals(championship.getScoringSystem(), template.getScoringSystem())
 		        && Objects.equals(championship.getBestAthleteScoringSystem(), template.getBestAthleteScoringSystem())

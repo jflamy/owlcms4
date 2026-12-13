@@ -4,6 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Locale;
+
 import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -117,6 +119,32 @@ public class IndividualEligibilityStatusTest {
         // set explicit to null should leave boolean unchanged (true)
         athlete.setIndividualEligibilityStatus(null);
         assertTrue(athlete.isEligibleForIndividualRanking());
+    }
+
+    @Test
+    public void testParticipationStatusPredicatesAndCodes() {
+        assertTrue(EligibleForIndividualRankingStatus.OOC_INVITED.isRestrictedParticipation());
+        assertEquals("Guest", EligibleForIndividualRankingStatus.OOC_INVITED.getCode(Locale.ENGLISH));
+        assertEquals("NC", EligibleForIndividualRankingStatus.OOC_ADMINISTRATIVE.getCode(Locale.ENGLISH));
+
+        assertTrue(EligibleForIndividualRankingStatus.DNF_NO_TOTAL.isInsufficientTotal());
+        assertEquals("DNF", EligibleForIndividualRankingStatus.DNF_NO_TOTAL.getCode(Locale.ENGLISH));
+        assertEquals("DNQ", EligibleForIndividualRankingStatus.DNF_INSUFFICIENT_TOTAL.getCode(Locale.ENGLISH));
+
+        assertTrue(EligibleForIndividualRankingStatus.DSQ_20KG.isDisqualification());
+        assertEquals("DSQ", EligibleForIndividualRankingStatus.DSQ_20KG.getCode(Locale.ENGLISH));
+        assertTrue(EligibleForIndividualRankingStatus.ELIGIBLE.isInclusion());
+        assertEquals("", EligibleForIndividualRankingStatus.ELIGIBLE.getCode(Locale.ENGLISH));
+    }
+
+    @Test
+    public void testComputedDnfStatusesAreNotSelectable() {
+        assertFalse(EligibleForIndividualRankingStatus.selectableValues()
+                .contains(EligibleForIndividualRankingStatus.DNF_NO_TOTAL));
+        assertFalse(EligibleForIndividualRankingStatus.selectableValues()
+                .contains(EligibleForIndividualRankingStatus.DNF_INSUFFICIENT_TOTAL));
+        assertTrue(EligibleForIndividualRankingStatus.selectableValues()
+                .contains(EligibleForIndividualRankingStatus.DSQ_20KG));
     }
 
 }

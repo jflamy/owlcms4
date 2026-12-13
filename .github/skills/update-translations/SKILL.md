@@ -67,10 +67,9 @@ When updating wording, derive the key from the actual `Translator.*` call in cod
 - Use a new key only when the source text represents a genuinely new concept.
 - Keep unrelated translation keys out of the `.tsv` file.
 - Provide translations for all base language columns: `en`, `es`, `fr`, `pt`, `ru`, `de`, `sv`, `da`, `fi`, `no`, `fo`, `hu`, `ro`, `pl`, `hy`, `he`, `ar`, `el`, `ja`, `zh_HANT`, `et`.
-- Leave regional-variant locale columns blank by default (`en_US`, `en_CA`, `fr_CA`, `fr_FR`, `es_419`).
+- Leave the derived regional-variant columns blank by default (`en_US`, `en_CA`, `en_AU`, `fr_CA`, `fr_FR`, `es_419`).
 - Exception: provide translations for the regional variants `es_ES`, `es_SV`, and `es_EC`.
 - Leave fake language columns such as `ia` and `io` blank if they are present in the header.
-- Leave the last two unnamed trailing columns blank.
 - Button text changes such as revising wording to `Keep Latest Official Records` are translation-update tasks and should normally reuse the existing key.
 - When revising existing UI wording, derive the key from the UI code that renders the text, label, tooltip, or menu item rather than guessing the key name.
 
@@ -79,7 +78,7 @@ When updating wording, derive the key from the actual `Translator.*` call in cod
 - Use Olympic Weightlifting terminology.
 - Use competition management software terminology where applicable.
 - Follow the capitalization rules of each language.
-- script allowed only after translation done using agent language translation know-how has been used
+- Write the translations yourself, from your own knowledge of each language. Use a script only afterwards, to assemble or check the TSV file, never to produce the translations.
 - Prefer terminology already used elsewhere in the project when the same concept already exists.
 - Keep wording consistent across related keys.
 - Avoid overly literal translations when domain terminology has a standard accepted form.
@@ -92,12 +91,6 @@ When updating wording, derive the key from the actual `Translator.*` call in cod
 - If the task is only to add or change a few keys, create a focused `.tsv` file rather than a broad export.
 - If translation certainty is low for some languages, preserve the row structure and use the best domain-consistent wording available for review.
 - Wording refinements to existing UI strings should generally be treated as translation revisions, not as a reason to proliferate near-duplicate keys.
-- For UI wording updates, inspect the button, label, tooltip, or menu definition in Java or frontend code to identify the exact translation key before preparing the `.tsv` row, usually by locating the relevant `Translator.*` call.
-- In this repository's translation TSVs, provide translations for all base language columns (`en`, `es`, `fr`, `pt`, `ru`, `de`, `sv`, `da`, `fi`, `no`, `fo`, `hu`, `ro`, `pl`, `hy`, `he`, `ar`, `el`, `ja`, `zh_HANT`, `et`).
-- In this repository's translation TSVs, leave regional-variant columns blank (`en_US`, `en_CA`, `fr_CA`, `fr_FR`, `es_419`) except for `es_ES`, `es_SV`, and `es_EC` which should have translations.
-- In this repository's translation TSVs, leave fake language columns such as `ia` and `io` blank.
-- In this repository's translation TSVs, leave the last two unnamed trailing columns blank.
-- In this repository's translation TSVs, treat `"` as ordinary text, including in language values such as abbreviations. Do not add escaping or parser assumptions around double quotes.
 
 ## Expected Output
 

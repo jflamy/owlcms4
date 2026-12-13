@@ -2,8 +2,11 @@ package app.owlcms.simulation;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -13,6 +16,7 @@ import org.junit.Test;
 
 import app.owlcms.data.athlete.Athlete;
 import app.owlcms.data.config.Config;
+import app.owlcms.data.group.Group;
 import app.owlcms.data.jpa.JPAService;
 import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.tests.TestStartup;
@@ -119,6 +123,53 @@ public class CompetitionSimulatorTest {
 		assertEquals(4, CompetitionSimulator.effectiveJurySize(4, 0, false));
 		assertEquals(4, CompetitionSimulator.effectiveJurySize(4, 3, true));
 		assertEquals(4, CompetitionSimulator.effectiveJurySize(4, null, true));
+	}
+
+	@Test
+	public void simulationGroupsUseExpectedTimeThenNaturalName() {
+		LocalDateTime later = LocalDateTime.of(2026, 12, 7, 12, 0);
+		LocalDateTime earlier = LocalDateTime.of(2026, 12, 7, 10, 0);
+		Group group12 = new Group("12", null, later);
+		Group group1 = new Group("1", null, earlier);
+		Group group3 = new Group("3", null, later);
+		Group unscheduled2 = new Group("2", null, null);
+		Group unscheduled10 = new Group("10", null, null);
+
+		List<Group> groups = new ArrayList<>(List.of(unscheduled10, group12, unscheduled2, group3, group1));
+		groups.sort(CompetitionSimulator.simulationGroupComparator());
+
+		assertEquals(List.of("1", "3", "12", "2", "10"), groups.stream().map(Group::getName).toList());
+	}
+
+	@Test
+	public void simulationGroupsUseNaturalNameWhenExpectedTimesAreMissing() {
+		Group group12 = new Group("12", null, null);
+		Group group1 = new Group("1", null, null);
+		Group group2 = new Group("2", null, null);
+
+		List<Group> groups = new ArrayList<>(List.of(group12, group2, group1));
+		groups.sort(CompetitionSimulator.simulationGroupComparator());
+
+		assertEquals(List.of("1", "2", "12"), groups.stream().map(Group::getName).toList());
+	}
+
+	@Test
+	public void resettingSimulationClearsRuntimeState() {
+		LocalDateTime previousRun = LocalDateTime.of(2026, 12, 6, 19, 30);
+		Group group = new Group("5 WHITE", null, null);
+		group.setDone(true);
+		group.setFirstSnatchTime(previousRun.minusMinutes(40));
+		group.setLastSnatchDecisionTime(previousRun.minusMinutes(25));
+		group.setFirstCJTime(previousRun.minusMinutes(15));
+		group.setLastCJDecisionTime(previousRun);
+
+		CompetitionSimulator.resetRuntimeStateForSimulation(group);
+
+		assertFalse(group.isDone());
+		assertNull(group.getFirstSnatchTime());
+		assertNull(group.getLastSnatchDecisionTime());
+		assertNull(group.getFirstCJTime());
+		assertNull(group.getLastCJDecisionTime());
 	}
 
 	@Test

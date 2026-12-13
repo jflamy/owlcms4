@@ -11,6 +11,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -76,6 +77,60 @@ public class SBDEImportTest {
     @AfterClass
     public static void tearDownTests() {
         JPAService.close();
+    }
+
+    @Test
+    public void sbdeRoundTripsAdditionalJsonData() throws Exception {
+        String extraJson = "{\"WSO\":\"DMV\"}";
+        resetDatabase();
+        importJsonPart(Set.of("1"));
+        Athlete athlete = firstAthleteInSession("1");
+        athlete.setExtraJson(extraJson);
+        AthleteRepository.save(athlete);
+
+        byte[] bytes = exportSbde();
+        assertExportedAthleteExtra(bytes, athlete, extraJson);
+
+        resetDatabase();
+        importEmptyJsonFixture();
+        ImportResult imported = loadSbdePartIntoEmptyDatabase(bytes);
+        assertTrue("SBDE import should process athletes", imported.athletesProcessed > 0);
+
+        Athlete roundTripped = AthleteRepository.findAll().stream()
+                .filter(candidate -> athlete.getLastName().equals(candidate.getLastName())
+                        && athlete.getFirstName().equals(candidate.getFirstName()))
+                .findFirst()
+                .orElse(null);
+        assertNotNull("exported athlete should be re-imported", roundTripped);
+        assertEquals("additional JSON data should survive SBDE export/import", extraJson, roundTripped.getExtraJson());
+        assertEquals("DMV", roundTripped.getExtra().get("WSO"));
+    }
+
+    private void assertExportedAthleteExtra(byte[] bytes, Athlete athlete, String expected) throws Exception {
+        try (Workbook workbook = WorkbookFactory.create(new ByteArrayInputStream(bytes))) {
+            Sheet athletes = workbook.getSheet("Athletes");
+            assertNotNull("exported workbook should contain Athletes", athletes);
+            DataFormatter formatter = new DataFormatter(Locale.ENGLISH);
+            Row header = athletes.getRow(8);
+            int extraColumn = -1;
+            for (int column = 0; column < header.getLastCellNum(); column++) {
+                if ("Additional JSON Data".equals(formatter.formatCellValue(header.getCell(column)))) {
+                    extraColumn = column;
+                    break;
+                }
+            }
+            assertTrue("Athletes header should contain Additional JSON Data", extraColumn >= 0);
+            for (int rowIndex = 9; rowIndex <= athletes.getLastRowNum(); rowIndex++) {
+                Row row = athletes.getRow(rowIndex);
+                if (row != null
+                        && athlete.getLastName().equals(formatter.formatCellValue(row.getCell(2)))
+                        && athlete.getFirstName().equals(formatter.formatCellValue(row.getCell(3)))) {
+                    assertEquals(expected, formatter.formatCellValue(row.getCell(extraColumn)));
+                    return;
+                }
+            }
+            fail("exported athlete row should be present");
+        }
     }
 
     @Test

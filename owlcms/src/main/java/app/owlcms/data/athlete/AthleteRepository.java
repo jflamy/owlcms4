@@ -41,6 +41,7 @@ import app.owlcms.audit.AthleteAudit;
 import app.owlcms.audit.AthleteDiff;
 import app.owlcms.audit.AthleteDiff.Change;
 import app.owlcms.audit.AuditOrigin;
+import app.owlcms.audit.FopAudit.ClockSnapshot;
 
 /**
  * The Class AthleteRepository.
@@ -56,24 +57,60 @@ public class AthleteRepository {
 
 	public static UnfinishedCategories allUnfinishedCategories() {
 		UnfinishedCategories result = new UnfinishedCategories();
-		List<Athlete> ranked = findAll();
-		if (ranked == null || ranked.isEmpty()) {
-			setAllUnfinishedCategories(result);
-			return result;
-		}
-		for (Athlete a : ranked) {
-			boolean ineligible = !a.isEligibleForIndividualRanking();
-			boolean done = a.isDone();
-			if (!done && !ineligible) {
-				for (Participation p : a.getParticipations()) {
-					Category category = p.getCategory();
-					result.add(category);
+		JPAService.runInTransaction(em -> {
+			List<Object[]> rows = em.createQuery(
+			        "select distinct c.id, a.cleanJerk3ActualLift "
+			                + "from Participation p "
+			                + "join p.athlete a "
+			                + "join a.group g "
+			                + "join p.category c "
+			                + "where (a.individualEligibilityStatus = :eligible "
+			                + "or (a.individualEligibilityStatus is null and a.eligibleForIndividualRanking = true)) "
+			                + "and (a.startNumber is null or a.startNumber <> :notLiftingStartNumber "
+			                + "or (a.bodyWeight is not null and a.bodyWeight >= 0.01)) "
+			                + "and (g.done = false or (a.bodyWeight is not null and a.bodyWeight >= 0.1))",
+			        Object[].class)
+			        .setParameter("eligible", EligibleForIndividualRankingStatus.ELIGIBLE)
+			        .setParameter("notLiftingStartNumber", Athlete.NOT_LIFTING_START_NUMBER)
+			        .getResultList();
+			Set<Long> unfinishedCategoryIds = new HashSet<>();
+			for (Object[] row : rows) {
+				if (isUnfinishedLiftValue((String) row[1])) {
+					unfinishedCategoryIds.add((Long) row[0]);
 				}
 			}
-		}
+			if (!unfinishedCategoryIds.isEmpty()) {
+				List<Long> idList = new LinkedList<>(unfinishedCategoryIds);
+				int chunkSize = 500;
+				for (int i = 0; i < idList.size(); i += chunkSize) {
+					List<Long> chunk = idList.subList(i, Math.min(i + chunkSize, idList.size()));
+					List<Category> categories = em.createQuery(
+					        "select c from Category c left join fetch c.ageGroup where c.id in :ids",
+					        Category.class)
+					        .setParameter("ids", chunk)
+					        .getResultList();
+					for (Category category : categories) {
+						result.add(category);
+					}
+				}
+			}
+			return null;
+		});
 		logger.debug("unfinishedCategories2 {}", result);
 		setAllUnfinishedCategories(result);
 		return result;
+	}
+
+	private static boolean isUnfinishedLiftValue(String value) {
+		if (value == null || value.isBlank()) {
+			return true;
+		}
+		try {
+			Integer.parseInt(value);
+			return false;
+		} catch (NumberFormatException e) {
+			return true;
+		}
 	}
 
 	public static void assignCategoryRanks() {
@@ -174,10 +211,10 @@ public class AthleteRepository {
 		});
 	}
 
-	/** @return true once lot numbers have been drawn: any athlete has a non-zero lot number */
+	/** @return true once lot numbers have been drawn: any athlete has a positive lot number */
 	public static boolean anyLotNumberDrawn() {
 		return JPAService.runInTransaction(em -> {
-			Long count = (Long) em.createQuery("select count(a.id) from Athlete a where a.lotNumber <> 0")
+			Long count = (Long) em.createQuery("select count(a.id) from Athlete a where a.lotNumber > 0")
 			        .getSingleResult();
 			return count > 0;
 		});
@@ -282,6 +319,16 @@ public class AthleteRepository {
 
 	public static List<Athlete> findAll() {
 		return JPAService.runInTransaction(em -> doFindAll(em));
+	}
+
+	public static List<Athlete> findWeighedInWithParticipations(EntityManager em) {
+		return em.createQuery(
+		        "select distinct a from Athlete a left join fetch a.group g left join fetch a.participations p left join fetch p.category c left join fetch c.ageGroup where a.bodyWeight > 0.1",
+		        Athlete.class).getResultList();
+	}
+
+	public static List<Athlete> findWeighedInWithParticipations() {
+		return JPAService.runInTransaction(AthleteRepository::findWeighedInWithParticipations);
 	}
 
 	/**
@@ -543,18 +590,19 @@ public class AthleteRepository {
 		return saveNoMetadata(athleteToSave, null);
 	}
 
-	/** The clock value is captured under the platform monitor immediately before the save. */
-	public static Athlete saveNoMetadata(Athlete athleteToSave, Integer clockMillis) {
-		return save(Objects.requireNonNull(athleteToSave), true, clockMillis);
+	/** The clock value and allocation are captured under the platform monitor immediately before the save. */
+	public static Athlete saveNoMetadata(Athlete athleteToSave, ClockSnapshot clock) {
+		return save(Objects.requireNonNull(athleteToSave), true, clock);
 	}
 
 	/** Also used by bulk no-metadata merges inside their existing transaction. */
 	public static void copyMetadata(Athlete storedAthlete, Athlete athleteToSave) {
 		AthleteMetadata.from(storedAthlete).copyTo(athleteToSave);
+		athleteToSave.setExtraJson(storedAthlete.getExtraJson());
 		athleteToSave.setMetadataUpdatedAt(storedAthlete.getMetadataUpdatedAt());
 	}
 
-	private static Athlete save(Athlete athleteToSave, boolean noMetadata, Integer clockMillis) {
+	private static Athlete save(Athlete athleteToSave, boolean noMetadata, ClockSnapshot clock) {
 		Objects.requireNonNull(athleteToSave.getId(), "Athlete id");
 		SaveResult result = JpaTransactions.inTransaction(em -> {
 			Athlete storedAthlete = noMetadata ? requireStored(athleteToSave.getId(), em)
@@ -573,7 +621,7 @@ public class AthleteRepository {
 			Athlete merged = em.merge(athleteToSave);
 			return finishSave(em, merged, beforeSnapshot, before);
 		});
-		AthleteAudit.writeWithClock(result.athlete(), result.changes(), clockMillis);
+		AthleteAudit.writeWithClock(result.athlete(), result.changes(), clock);
 		return result.athlete();
 	}
 

@@ -551,6 +551,11 @@ public class WodkeeperContent extends AthleteGridContent implements HasDynamicTi
         this._1min.getElement().setAttribute("theme", "icon");
     }
 
+    @Override
+    protected void updateResetButtons(Athlete athlete) {
+        // Wodkeeper keeps its fixed 30:00 break button regardless of athlete extra time.
+    }
+
     // Override do1Minute to call our 30:00 action so shortcuts and callers work unchanged
     @Override
     protected void do1Minute() {

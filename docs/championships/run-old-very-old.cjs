@@ -32,7 +32,7 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 
 const auditFiles = () => {
 	try {
-		return fs.readdirSync(AUDIT_DIR).filter(f => /_plain_.*\.log$/.test(f));
+		return fs.readdirSync(AUDIT_DIR).filter(f => /_short_.*\.log$/.test(f));
 	} catch {
 		return [];
 	}
@@ -55,7 +55,7 @@ const auditBetween = (from, to) => {
 		} finally {
 			fs.closeSync(fd);
 		}
-		const stream = f.replace(/_plain_.*$/, '');
+		const stream = f.replace(/_short_.*$/, '');
 		for (const l of buf.toString('utf8').split('\n')) if (l.trim()) lines.push(`${stream} | ${l}`);
 	}
 	return lines;

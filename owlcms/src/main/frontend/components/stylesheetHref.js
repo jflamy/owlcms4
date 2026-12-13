@@ -19,3 +19,7 @@ export function stylesheetHref(component, assetName) {
   const stylesDir = component.stylesDir ?? "";
   return `local/${stylesDir}/${assetName}${getVersionSuffix(component)}`;
 }
+
+export function localCssHref(component, assetName) {
+  return `local/css/${assetName}${getVersionSuffix(component)}`;
+}

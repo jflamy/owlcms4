@@ -21,30 +21,11 @@ Do not trust the built-in browser's default size.
 
 Open a fresh page when practical, set the viewport to 1920x1080 with Playwright immediately, verify the resulting metrics, and only then inspect or screenshot the page.
 
-## Default Workflow
+## Workflow
 
-1. Prefer a fresh page rather than reusing an existing browser tab with unknown viewport state.
-2. Open a new browser page.
-3. Immediately set the viewport with Playwright to width `1920` and height `1080`.
-4. Verify the effective metrics before making visual or DOM conclusions.
-5. If the target page was opened before the viewport was set, reload it after resizing.
-6. Only then continue with `read_page`, screenshots, clicks, or deeper Playwright inspection.
-
-## Preferred Sequence
-
-If possible:
-
-1. Open a fresh page to the target URL.
-2. Run Playwright code to set the viewport.
-3. Reload the page once.
-4. Verify viewport and window metrics.
-
-If the page is already open and must be reused:
-
-1. Set the viewport to `1920x1080`.
-2. Reload the page.
-3. Verify metrics.
-4. Continue inspection only after verification.
+1. Open a fresh page to the target URL. Reuse an existing page only when its state is needed.
+2. Set the viewport to `1920x1080` with Playwright, then reload the page.
+3. Verify the effective metrics (snippet below) before any `read_page`, screenshot, click, or deeper Playwright inspection.
 
 ## Standard Playwright Snippet
 
@@ -88,15 +69,6 @@ Do not assume the browser window chrome size or monitor pixel density matters fo
 - A page can remain visually stale if opened before the viewport is corrected.
 - Reload after `setViewportSize` when first paint or responsive layout matters.
 - For CSS debugging, viewport correctness and cache correctness are separate concerns.
-
-## Expected Output
-
-When using this skill:
-
-- open the built-in browser in a controlled way
-- force a `1920x1080` viewport explicitly
-- verify the effective layout metrics
-- inspect or screenshot only after the page reflects that viewport
 
 ## Do Not
 

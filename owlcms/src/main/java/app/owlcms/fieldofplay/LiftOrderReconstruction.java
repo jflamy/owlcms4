@@ -20,7 +20,7 @@ public class LiftOrderReconstruction {
 	private TreeSet<LiftOrderInfo> pastOrder;
 
 	public LiftOrderReconstruction(FieldOfPlay fop) {
-		computePastOrder(fop, null);
+		computePastOrder(fop.getLiftingOrder(), null);
 	}
 
 	/**
@@ -28,7 +28,17 @@ public class LiftOrderReconstruction {
 	 * @param gender if not null, only lifts by athletes of that gender are considered
 	 */
 	public LiftOrderReconstruction(FieldOfPlay fop, Gender gender) {
-		computePastOrder(fop, gender);
+		computePastOrder(fop.getLiftingOrder(), gender);
+	}
+
+	/**
+	 * Reconstruct the order of a session that is not on a platform.
+	 *
+	 * @param athletes the athletes of the session
+	 * @param gender   if not null, only lifts by athletes of that gender are considered
+	 */
+	public LiftOrderReconstruction(List<Athlete> athletes, Gender gender) {
+		computePastOrder(athletes, gender);
 	}
 
 	public LiftOrderInfo getLastLift() {
@@ -66,11 +76,10 @@ public class LiftOrderReconstruction {
 	/**
 	 * Reconstructed lifting order according to rules
 	 *
-	 * @param fop
+	 * @param athletes
 	 */
-	private Collection<LiftOrderInfo> computePastOrder(FieldOfPlay fop, Gender gender) {
+	private Collection<LiftOrderInfo> computePastOrder(List<Athlete> athletes, Gender gender) {
 		this.pastOrder = new TreeSet<>();
-		List<Athlete> athletes = fop.getLiftingOrder();
 
 		for (Athlete a : athletes) {
 			if (gender != null && a.getGender() != gender) {

@@ -30,7 +30,7 @@ standard "selector/validator" design (Spring Security's persistent token approac
 
 ## Rules for the implementer
 
-Read and follow `AGENTS.md` and `.github/copilot-instructions.md` first. In particular:
+Read and follow `AGENTS.md` first. In particular:
 
 - No fully-qualified class names in Java; add imports.
 - No hard-coded UI strings: use `Translator.translate`. New keys go in a TSV file (step 9), never in

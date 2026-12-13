@@ -16,7 +16,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.WebBrowser;
 
 import app.owlcms.access.AuthenticatedPage;
-import app.owlcms.nui.home.navigation.RefereeNavigationContent;
+import app.owlcms.nui.home.navigation.MobileNavigationContent;
 
 /**
  * Chooses the initial home screen: phones and tablets with a narrow viewport get the referee/jury home, everything
@@ -40,7 +40,7 @@ public class AdaptiveHomeRedirect extends Div implements BeforeEnterObserver {
 		UI ui = event.getUI();
 		WindowSize windowSize = ui.getPage().windowSizeSignal().peek();
 		if (windowSize.width() < REFEREE_JURY_HOME_MAXIMUM_WIDTH && isMobilePlatform(ui)) {
-			event.forwardTo(RefereeNavigationContent.class);
+			event.forwardTo(MobileNavigationContent.class);
 		} else {
 			event.forwardTo(HomeNavigationContent.class);
 		}

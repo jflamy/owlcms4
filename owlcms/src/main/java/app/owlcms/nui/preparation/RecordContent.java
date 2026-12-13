@@ -16,6 +16,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.stream.Collectors;
 
 import org.slf4j.LoggerFactory;
 import org.vaadin.crudui.crud.CrudListener;
@@ -32,6 +35,7 @@ import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 
 import app.owlcms.access.AccessUi;
+import app.owlcms.audit.AuditActor;
 import app.owlcms.audit.AuditOrigin;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.components.fields.GridField;
@@ -39,6 +43,7 @@ import app.owlcms.components.JXLSDownloader;
 import app.owlcms.spreadsheet.JXLSExportRecords;
 import com.vaadin.flow.component.grid.Grid.Column;
 import com.vaadin.flow.component.grid.Grid.SelectionMode;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.html.NativeLabel;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -66,8 +71,12 @@ import app.owlcms.data.config.Config;
 import app.owlcms.data.records.RecordConfig;
 import app.owlcms.data.records.RecordEvent;
 import app.owlcms.data.records.RecordRepository;
+import app.owlcms.data.records.RecordRepository.RecomputeResult;
+import app.owlcms.data.athlete.MissingLiftTimes.OpenSessionException;
+import app.owlcms.apputils.NotificationUtils;
 import app.owlcms.i18n.Translator;
 import app.owlcms.init.OwlcmsSession;
+import app.owlcms.init.OwlcmsFactory;
 import app.owlcms.nui.admin.RecordFederationComparisonReport;
 import app.owlcms.nui.crudui.OwlcmsCrudFormFactory;
 import app.owlcms.nui.crudui.OwlcmsGridLayout;
@@ -244,10 +253,12 @@ public class RecordContent extends BaseContent implements CrudListener<RecordEve
 				createImportButton(),
 				createDisplayOrderButton(),
 				createManageRecordsButton(),
-				createEligibilityReportButton());
+				createEligibilityReportButton(),
+				createLoadPersonalBestsButton());
 		row1.setAlignItems(FlexComponent.Alignment.CENTER);
 		row1.setPadding(false);
 		row1.setSpacing(true);
+		row1.setWidthFull();
 		if (Config.getCurrent().isRecordRepository()) {
 			row1.add(createLogoutButton());
 		}
@@ -464,13 +475,92 @@ public class RecordContent extends BaseContent implements CrudListener<RecordEve
 	private Button createRecomputeRecordsButton() {
 		Button recomputeRecordsButton = new Button(Translator.translate("Preparation.RecomputeNewRecords"),
 			buttonClickEvent -> {
-				RecordRepository.recomputeNewRecords();
-				// Refresh the grid to show the updated records
-				this.crud.refreshGrid();
+				UI ui = UI.getCurrent();
+				// recomputing records is a results task, even though this page is also used for preparation
+				AuditActor actor = AuditActor.fromCurrentUi();
+				AuditOrigin origin = new AuditOrigin(actor != null ? actor.atStation("RESULTS", null, false) : null,
+				        "records recompute");
+				buttonClickEvent.getSource().setEnabled(false);
+				CompletableFuture
+				        .supplyAsync(() -> RecordRepository.recomputeNewRecords(origin))
+				        .whenComplete((result, error) -> ui.access(() -> {
+					        buttonClickEvent.getSource().setEnabled(true);
+					        if (error != null) {
+						        showRecomputeError(error);
+						        return;
+					        }
+					        // Refresh the grid to show the updated records
+					        this.crud.refreshGrid();
+					        showRecomputeResult(result);
+				        }));
 			});
 		recomputeRecordsButton.getElement().getStyle().set("margin-right", "1em");
 		recomputeRecordsButton.getElement().setAttribute("title", Translator.translate("Preparation.RecomputeNewRecordsExplanation"));
 		return recomputeRecordsButton;
+	}
+
+	private Button createLoadPersonalBestsButton() {
+		Button button = new Button(Translator.translate("Records.LoadPersonalBests"),
+		        buttonClickEvent -> {
+			        UI ui = UI.getCurrent();
+			        AuditOrigin origin = AuditOrigin.fromUi("load personal bests");
+			        buttonClickEvent.getSource().setEnabled(false);
+			        CompletableFuture
+			                .supplyAsync(() -> RecordRepository.loadPersonalBests(origin))
+			                .whenComplete((result, error) -> ui.access(() -> {
+				                buttonClickEvent.getSource().setEnabled(true);
+				                if (error != null) {
+					                showRecomputeError(error);
+					                return;
+				                }
+				                OwlcmsFactory.getFOPs().forEach(fieldOfPlay -> fieldOfPlay.refreshRecordMaps());
+				                Notification.show(
+				                        Translator.translate("Records.LoadPersonalBestsResult",
+				                                result.athletes(), result.created(), result.removed()),
+				                        5000,
+				                        Notification.Position.MIDDLE);
+				                this.crud.refreshFromRepository();
+			                }));
+		        });
+		button.setIcon(VaadinIcon.TROPHY.create());
+		button.getElement().getStyle().set("margin-right", "1em");
+		button.getElement().setAttribute("title", Translator.translate("Records.LoadPersonalBestsExplanation"));
+		return button;
+	}
+
+	/**
+	 * Lift times cannot be estimated in open sessions; any other error is shown as is.
+	 */
+	private void showRecomputeError(Throwable error) {
+		Throwable cause = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+		if (cause instanceof OpenSessionException open) {
+			String sessions = open.getMissing().stream()
+			        .map(m -> m.athlete().getGroup().getName())
+			        .distinct()
+			        .collect(Collectors.joining(", "));
+			NotificationUtils.errorNotification(Translator.translate("Records.MissingLiftTimesOpenSession", sessions));
+			return;
+		}
+		Notification.show(Translator.translate("Error") + ": " + cause, 5000, Notification.Position.MIDDLE);
+	}
+
+	private void showRecomputeResult(RecomputeResult result) {
+		if (!result.estimates().isEmpty()) {
+			Notification.show(Translator.translate("Records.LiftTimesEstimated", result.estimates().size()), 5000,
+			        Notification.Position.MIDDLE);
+		}
+		if (!result.conflicts().isEmpty()) {
+			String lifts = result.conflicts().stream()
+			        .map(c -> c.estimate().athlete().getShortName() + " " + attemptLabel(c.estimate().liftNo())
+			                + " / " + c.other().getShortName() + " " + attemptLabel(c.otherLiftNo()) + " "
+			                + c.records().stream().map(RecordEvent::getRecordName).distinct().toList())
+			        .collect(Collectors.joining(", "));
+			NotificationUtils.errorNotification(Translator.translate("Records.LiftOrderUncertain", lifts));
+		}
+	}
+
+	private static String attemptLabel(int liftNo) {
+		return liftNo <= 3 ? Translator.translate("Snatch" + liftNo) : Translator.translate("C_and_J_" + (liftNo - 3));
 	}
 
 	private Button createKeepLatestOfficialRecordsButton() {

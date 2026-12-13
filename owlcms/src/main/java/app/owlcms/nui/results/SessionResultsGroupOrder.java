@@ -66,7 +66,7 @@ final class SessionResultsGroupOrder {
 			if (scheduledComparison != 0) {
 				return scheduledComparison;
 			}
-			return naturalOrder.compare(group1, group2);
+			return naturalOrder.compare(group2, group1);
 		};
 	}
 }

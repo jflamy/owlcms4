@@ -28,6 +28,7 @@ public final class AthleteDiff {
 		values.put("birthDate", athlete.getFullBirthDate());
 		values.put("birthYear", athlete.getYearOfBirth());
 		values.put("membership", athlete.getMembership());
+		values.put("extra", athlete.getExtraJson());
 		values.put("session", athlete.getGroup() != null ? athlete.getGroup().getName() : null);
 		values.put("category", athlete.getCategory() != null ? athlete.getCategory().getCode() : null);
 		values.put("eligibleCategories", athlete.getEligibleCategories() == null ? null
@@ -43,6 +44,7 @@ public final class AthleteDiff {
 		values.put("withdrawnFromSnatch", athlete.withdrawnFromSnatch());
 		values.put("withdrawnFromCleanJerk", athlete.withdrawnFromCJ());
 		values.put("forcedAsCurrent", athlete.isForcedAsCurrent());
+		values.put("extraTime", athlete.isExtraTime());
 		addAttempt(values, "snatch1", athlete.getSnatch1AutomaticProgression(), athlete.getSnatch1Declaration(),
 				athlete.getSnatch1Change1(), athlete.getSnatch1Change2(), athlete.getSnatch1ActualLift());
 		addAttempt(values, "snatch2", athlete.getSnatch2AutomaticProgression(), athlete.getSnatch2Declaration(),

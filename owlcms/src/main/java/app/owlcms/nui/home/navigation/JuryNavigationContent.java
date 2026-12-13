@@ -120,10 +120,16 @@ public class JuryNavigationContent extends BaseNavigationContent implements HasD
 		Button scoreboardsButton = new Button(Translator.translate("Scoreboards"),
 		        event -> navigateToScoreboards());
 		scoreboardsButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-		Button managementHome = new Button(Translator.translate("OWLCMS_Home"),
+		Button picturesButton = new Button(Translator.translate("Pictures"),
+		        event -> UI.getCurrent().getPage().setLocation("/pictures"));
+		picturesButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+		Button mobileButton = new Button(Translator.translate("Mobile"),
+		        event -> UI.getCurrent().navigate(MobileNavigationContent.class));
+		mobileButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+		Button managementHome = new Button(Translator.translate("Home"),
 		        event -> UI.getCurrent().navigate(HomeNavigationContent.class));
 		managementHome.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-		Div navigationActions = new Div(back, scoreboardsButton, managementHome);
+		Div navigationActions = new Div(back, scoreboardsButton, picturesButton, mobileButton, managementHome);
 		navigationActions.addClassName("referee-jury-home-navigation");
 		add(fopSelector, juryMemberActions, juryPresidentActions, RefereeJuryStyles.verticalFiller(),
 		        navigationActions);

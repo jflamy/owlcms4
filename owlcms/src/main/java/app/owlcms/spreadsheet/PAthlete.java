@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -237,12 +238,6 @@ public class PAthlete extends Athlete implements IRankHolder {
 	}
 
 	@Override
-	public LocalDateTime getBestCleanJerkAttemptTime() {
-		return this.a.getBestCleanJerkAttemptTime();
-	}
-
-
-	@Override
 	public Double getBestLifterScore() {
 		Ranking scoringSystem = JXLSWorkbookStreamSource.getBestLifterRankingThreadLocal();
 		if (scoringSystem == null) {
@@ -254,7 +249,7 @@ public class PAthlete extends Athlete implements IRankHolder {
 		if (scoringSystem == null) {
 			scoringSystem = Championship.of(null).getEffectiveBestAthleteScoringSystem();
 		}
-		return Ranking.getRankingValue(this.a, scoringSystem);
+		return Ranking.getRankingValue(this.a, scoringSystem, JXLSWorkbookStreamSource.isIncludeScoresWithoutTotalThreadLocal());
 	}
 
 	@Override
@@ -270,11 +265,6 @@ public class PAthlete extends Athlete implements IRankHolder {
 	@Override
 	public int getBestSnatchAttemptNumber() {
 		return this.a.getBestSnatchAttemptNumber();
-	}
-
-	@Override
-	public LocalDateTime getBestSnatchAttemptTime() {
-		return this.a.getBestSnatchAttemptTime();
 	}
 
 	@Override
@@ -556,6 +546,11 @@ public class PAthlete extends Athlete implements IRankHolder {
 	@Override
 	public String getCustom2() {
 		return this.a.getCustom2();
+	}
+
+	@Override
+	public Map<String, Object> getExtra() {
+		return this.a.getExtra();
 	}
 
 	@Override

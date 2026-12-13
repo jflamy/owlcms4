@@ -12,50 +12,50 @@ public class PlatformEquipmentCalculatorTest {
 	public void fifteenKgUsesFiveKgBarToLoadBumpers() {
 		PlatformEquipmentCalculator.Inventory inventory = inventory(false, true, false, true, false, 5);
 
-		assertSelection(5, false, true, select(15, 15, 15, false, false, 0, 20, inventory));
+		assertSelection(5, false, true, select(15, 15, 15, false, 0, 20, inventory));
 	}
 
 	@Test
 	public void sixteenKgAllowsChangePlatesToCompleteBumperLoad() {
 		PlatformEquipmentCalculator.Inventory inventory = inventory(false, true, false, true, false, 5);
 
-		assertSelection(5, false, true, select(16, 15, 15, false, false, 0, 20, inventory));
+		assertSelection(5, false, true, select(16, 15, 15, false, 0, 20, inventory));
 	}
 
 	@Test
 	public void nonStandardBarOmitsCollarsToPreserveBumpers() {
 		PlatformEquipmentCalculator.Inventory inventory = inventory(false, false, false, false, true, 5);
 
-		assertSelection(7, false, true, select(15, 15, 15, false, true, 7, 15, inventory));
+		assertSelection(7, false, true, select(15, 15, 15, true, 7, 15, inventory));
 	}
 
 	@Test
 	public void standardBarOmitsAvailableCollarsToPreserveBumpers() {
 		PlatformEquipmentCalculator.Inventory inventory = inventory(false, true, false, false, true, 5);
 
-		assertSelection(15, false, false, select(20, 15, 15, false, false, 0, 20, inventory));
+		assertSelection(15, false, false, select(20, 15, 15, false, 0, 20, inventory));
 	}
 
 	@Test
 	public void lightBarOmitsAvailableCollarsToPreserveBumpers() {
 		PlatformEquipmentCalculator.Inventory inventory = inventory(false, false, false, true, true, 5);
 
-		assertSelection(5, false, true, select(14, 15, 15, false, false, 0, 20, inventory));
+		assertSelection(5, false, true, select(14, 15, 15, false, 0, 20, inventory));
 	}
 
 	@Test
 	public void noCollars5kgBarIgnoresThreshold() {
 		PlatformEquipmentCalculator.Inventory inventory = inventory(false, false, false, true, true, 5);
 
-		assertSelection(5, false, true, select(15, 15, 15, false, true, false, 0, 30, inventory));
-		assertSelection(5, false, true, select(19, 15, 15, false, true, false, 0, 30, inventory));
+		assertSelection(5, false, true, select(15, 15, 15, true, false, 0, 30, inventory));
+		assertSelection(5, false, true, select(19, 15, 15, true, false, 0, 30, inventory));
 	}
 
 	@Test
 	public void fiveKgBarUsesCollarsAtThresholdWhenToggleDisabled() {
 		PlatformEquipmentCalculator.Inventory inventory = inventory(false, false, false, true, true, 5);
 
-		assertSelection(5, true, true, select(15, 15, 15, false, false, false, 0, 30, inventory));
+		assertSelection(5, true, true, select(15, 15, 15, false, false, 0, 30, inventory));
 	}
 
 	@Test
@@ -63,7 +63,7 @@ public class PlatformEquipmentCalculatorTest {
 		PlatformEquipmentCalculator.Inventory inventory = inventory(true, true, true, false, false, 5);
 		int maximumBarWeight = PlatformEquipmentCalculator.maximumAllowedBarWeight(Gender.M, 13, true, false);
 
-		assertSelection(15, false, true, select(25, 20, maximumBarWeight, false, false, 0, 30, inventory));
+		assertSelection(15, false, true, select(25, 20, maximumBarWeight, false, 0, 30, inventory));
 	}
 
 	@Test
@@ -71,7 +71,7 @@ public class PlatformEquipmentCalculatorTest {
 		PlatformEquipmentCalculator.Inventory inventory = inventory(true, true, true, false, true, 5);
 		int maximumBarWeight = PlatformEquipmentCalculator.maximumAllowedBarWeight(Gender.M, 15, false, true);
 
-		assertSelection(15, false, true, select(25, 20, maximumBarWeight, false, false, 0, 35, inventory));
+		assertSelection(15, false, true, select(25, 20, maximumBarWeight, false, 0, 35, inventory));
 	}
 
 	@Test
@@ -80,7 +80,7 @@ public class PlatformEquipmentCalculatorTest {
 		int maximumBarWeight = PlatformEquipmentCalculator.maximumAllowedBarWeight(Gender.M, 13, false, false);
 
 		assertEquals(20, maximumBarWeight);
-		assertSelection(20, false, false, select(25, 20, maximumBarWeight, false, false, 0, 30, inventory));
+		assertSelection(20, false, false, select(25, 20, maximumBarWeight, false, 0, 30, inventory));
 	}
 
 	@Test
@@ -109,67 +109,70 @@ public class PlatformEquipmentCalculatorTest {
 	}
 
 	@Test
-	public void usawCollarsOverrideTheCollarThreshold() {
-		PlatformEquipmentCalculator.Inventory inventory = inventory(true, true, false, false, false, 5);
+	public void standardSettingsUseBarInventoryAndCollarThreshold() {
+		PlatformEquipmentCalculator.Inventory inventory = inventory(true, true, false, true, true, 5);
+		int u13MaximumBarWeight = PlatformEquipmentCalculator.maximumAllowedBarWeight(Gender.M, 13, true, false);
 
-		assertSelection(20, true, false, select(25, 20, 20, true, false, 0, 30, inventory));
+		assertSelection(5, false, true, select(15, 20, u13MaximumBarWeight, true, false, 0, 45, inventory));
+		assertSelection(20, false, false, select(44, 20, 20, false, false, 0, 45, inventory));
+		assertSelection(20, true, false, select(45, 20, 20, false, false, 0, 45, inventory));
 	}
 
 	@Test
 	public void noBumpersFallsBackToStandardBarSelection() {
 		PlatformEquipmentCalculator.Inventory inventory = inventory(false, true, false, true, true, 0);
 
-		assertSelection(15, false, false, select(15, 15, 15, false, false, 0, 25, inventory));
+		assertSelection(15, false, false, select(15, 15, 15, false, 0, 25, inventory));
 	}
 
 	@Test
 	public void collarsAreRetainedWhenBumpersStillFit() {
 		PlatformEquipmentCalculator.Inventory inventory = inventory(false, true, false, false, true, 5);
 
-		assertSelection(15, true, false, select(25, 15, 15, false, false, 0, 20, inventory));
+		assertSelection(15, true, false, select(25, 15, 15, false, 0, 20, inventory));
 	}
 
 	@Test
 	public void menUseStandardBarWithCollarsAboveThirtyKg() {
 		PlatformEquipmentCalculator.Inventory inventory = inventory(true, true, false, false, true, 20);
 
-		assertSelection(20, true, false, select(45, 20, 20, false, false, 0, 25, inventory));
+		assertSelection(20, true, false, select(45, 20, 20, false, 0, 25, inventory));
 	}
 
 	@Test
 	public void menUseStandardBarWithoutCollarsAboveThirtyKg() {
 		PlatformEquipmentCalculator.Inventory inventory = inventory(true, true, false, false, false, 20);
 
-		assertSelection(20, false, false, select(40, 20, 20, false, false, 0, 25, inventory));
+		assertSelection(20, false, false, select(40, 20, 20, false, 0, 25, inventory));
 	}
 
 	@Test
 	public void womenUseStandardBarWithCollarsAboveThirtyKg() {
 		PlatformEquipmentCalculator.Inventory inventory = inventory(true, true, false, false, true, 20);
 
-		assertSelection(15, true, false, select(40, 15, 15, false, false, 0, 25, inventory));
+		assertSelection(15, true, false, select(40, 15, 15, false, 0, 25, inventory));
 	}
 
 	@Test
 	public void womenUseStandardBarWithoutCollarsAboveThirtyKg() {
 		PlatformEquipmentCalculator.Inventory inventory = inventory(true, true, false, false, false, 20);
 
-		assertSelection(15, false, false, select(35, 15, 15, false, false, 0, 25, inventory));
+		assertSelection(15, false, false, select(35, 15, 15, false, 0, 25, inventory));
 	}
 
 	private PlatformEquipmentCalculator.Selection select(int targetWeight, int standardBarWeight,
-			int maximumAllowedBarWeight, boolean useUsawCollars, boolean useNonStandardBar,
+			int maximumAllowedBarWeight, boolean useNonStandardBar,
 			int nonStandardBarWeight, int collarThreshold, PlatformEquipmentCalculator.Inventory inventory) {
-		return select(targetWeight, standardBarWeight, maximumAllowedBarWeight, useUsawCollars, false,
+		return select(targetWeight, standardBarWeight, maximumAllowedBarWeight, false,
 				useNonStandardBar, nonStandardBarWeight, collarThreshold, inventory);
 	}
 
 	private PlatformEquipmentCalculator.Selection select(int targetWeight, int standardBarWeight,
-			int maximumAllowedBarWeight, boolean useUsawCollars, boolean noCollars5kgBar,
+			int maximumAllowedBarWeight, boolean noCollars5kgBar,
 			boolean useNonStandardBar, int nonStandardBarWeight, int collarThreshold,
 			PlatformEquipmentCalculator.Inventory inventory) {
 		PlatformEquipmentCalculator.Request request = new PlatformEquipmentCalculator.Request(
-				targetWeight, standardBarWeight, maximumAllowedBarWeight, useUsawCollars, noCollars5kgBar,
+				targetWeight, standardBarWeight, maximumAllowedBarWeight, noCollars5kgBar,
 				useNonStandardBar, nonStandardBarWeight, collarThreshold, inventory);
 		return PlatformEquipmentCalculator.select(request);
 	}

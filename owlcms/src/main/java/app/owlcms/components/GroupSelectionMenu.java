@@ -74,15 +74,15 @@ public class GroupSelectionMenu extends MenuBar {
 				}
 			}
 		} else {
-			Group prevGroup = null;
-			List<Group> displayedGroups = mode != null ? mode.apply(groups) : groups;
-			for (Group g : displayedGroups) {
-				if (mode != null && mode.hasSeparator() && prevGroup != null
-				        && !Boolean.valueOf(prevGroup.isDone()).equals(g.isDone())) {
+			List<List<Group>> sections = mode != null ? mode.applySections(groups)
+			        : (groups.isEmpty() ? List.of() : List.of(groups));
+			for (int i = 0; i < sections.size(); i++) {
+				if (i > 0) {
 					addSeparator(subMenu);
 				}
-				addGroupItem(subMenu, item, curGroup, g, describedName(g), whenChecked, currentlyChecked);
-				prevGroup = g;
+				for (Group g : sections.get(i)) {
+					addGroupItem(subMenu, item, curGroup, g, describedName(g), whenChecked, currentlyChecked);
+				}
 			}
 		}
 		addSeparator(subMenu);
@@ -140,10 +140,13 @@ public class GroupSelectionMenu extends MenuBar {
 
 	private void addSeparator(SubMenu subMenu) {
 		Hr ruler = new Hr();
-		ruler.getElement().setAttribute("style", "width: 100%; height: 2px; color: black");
+		ruler.getElement().setAttribute("style",
+		        "width: calc(100% - 2em); height: 1px; margin: 0.35em 1em; "
+		                + "background: var(--lumo-contrast-30pct); border: 0;");
 		MenuItem separator = subMenu.addItem(ruler);
 		separator.getElement().setAttribute("style",
-		        "margin-top: -1em; margin-bottom: -1em; margin-left: -1em; margin-right: 0em; padding: 0px; padding-left: -1em; width: 100%");
+		        "margin: 0; padding: 0; width: 100%; pointer-events: none;");
+		separator.setCheckable(false);
 	}
 
 	private static Icon createUnselectedIcon() {

@@ -30,6 +30,7 @@ import app.owlcms.data.category.Category;
 import app.owlcms.data.category.Participation;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.data.group.Group;
+import app.owlcms.data.jpa.JPAService;
 import app.owlcms.spreadsheet.PAthlete;
 import ch.qos.logback.classic.Logger;
 
@@ -76,7 +77,8 @@ public class AthleteSorter implements Serializable {
 
 		BestAthleteRankSetter rankSetter = new BestAthleteRankSetter();
 		for (PAthlete athlete : athletes) {
-			rankSetter.assign(athlete, isEligibleForBestAthleteRanking(athlete),
+			rankSetter.assign(athlete,
+			        getEffectiveIndividualEligibilityStatus(athlete, athlete.getCategory()),
 			        Ranking.getRankingValue(athlete._getAthlete(), rankingType));
 		}
 	}
@@ -189,13 +191,6 @@ public class AthleteSorter implements Serializable {
 			curLifter.setLotNumber(lotNumber++);
 			curLifter.setStartNumber(0);
 		}
-	}
-
-	private static boolean isEligibleForBestAthleteRanking(Athlete athlete) {
-		if (athlete instanceof PAthlete) {
-			athlete = ((PAthlete) athlete)._getAthlete();
-		}
-		return athlete != null && athlete.isEligibleForIndividualRanking();
 	}
 
 	/**
@@ -341,6 +336,43 @@ public class AthleteSorter implements Serializable {
 		return shuffled;
 	}
 
+	/** Draws all competition lots, serialized with session allocations through commit. */
+	public static void drawLots() {
+		synchronized (Competition.getCurrent()) {
+			Objects.requireNonNull(JPAService.runInTransaction(em -> {
+				drawLots(AthleteRepository.doFindAll(em));
+				return Boolean.TRUE;
+			}), "Lot draw transaction failed");
+		}
+	}
+
+	/**
+	 * Randomizes the session's missing lots and appends them after the competition-wide maximum.
+	 * Existing lots and all start numbers are preserved; the missing list is re-read under the lock.
+	 */
+	public static int allocateMissingLotNumbers(Group group) {
+		Objects.requireNonNull(group, "Session");
+		Objects.requireNonNull(group.getId(), "Persisted session");
+		synchronized (Competition.getCurrent()) {
+			return JPAService.runInTransaction(em -> {
+				List<Athlete> missing = em.createQuery(
+				        "select a from Athlete a where a.group.id = :groupId "
+				                + "and (a.lotNumber is null or a.lotNumber <= 0)", Athlete.class)
+				        .setParameter("groupId", group.getId())
+				        .getResultList();
+				Integer maximum = em.createQuery("select max(a.lotNumber) from Athlete a", Integer.class)
+				        .getSingleResult();
+				int lotNumber = maximum == null ? 0 : Math.max(0, maximum);
+				Math.addExact(lotNumber, missing.size());
+				Collections.shuffle(missing);
+				for (Athlete athlete : missing) {
+					athlete.setLotNumber(++lotNumber);
+				}
+				return missing.size();
+			});
+		}
+	}
+
 	public static List<Athlete> fetchForCategoryRanks(EntityManager em, Group g) {
 		List<Athlete> impactedAthletes;
 		if (g != null) {
@@ -380,35 +412,42 @@ public class AthleteSorter implements Serializable {
 	 * <li><b>Base eligibility</b> ({@link Athlete#getEffectiveIndividualEligibilityStatus()}): whether the athlete is in
 	 * competition at all (ELIGIBLE) or out of competition / disqualified for an administrative, weight, age, invitation
 	 * or disciplinary reason. This is category-independent.</li>
-	 * <li><b>Qualifying-total requirement</b>: when a category captures a qualifying total
-	 * ({@link Category#getQualifyingTotal()} &gt; 0), an athlete who finishes below that total is
-	 * <em>out of competition for the total medal only</em>. This is reported as {@link
-	 * EligibleForIndividualRankingStatus#OOC_QUALIFICATION}.</li>
+	 * <li><b>Loss of total rank</b>: an athlete who had been eligible but can no longer produce a valid total is
+	 * reported as {@link EligibleForIndividualRankingStatus#DNF_NO_TOTAL}; an athlete who finishes above zero but
+	 * below a required qualifying total is reported as
+	 * {@link EligibleForIndividualRankingStatus#DNF_INSUFFICIENT_TOTAL}.</li>
 	 * </ol>
-	 * Under IMWA rules the qualifying total does <b>not</b> change eligibility: ranks and team points are kept, and only
-	 * the medal itself is withheld (see {@link #isMedalist(Athlete, Ranking)}). The {@code OOC_QUALIFICATION}
-	 * derivation below therefore applies only when IMWA is off.
+	 * The championship's medal and ranking policies are independent (see
+	 * {@link Championship#isQualifyingTotalRequiredForMedals()} and
+	 * {@link Championship#isQualifyingTotalRequiredForRanking()}).
 	 * <p>
-	 * Note that {@code OOC_QUALIFICATION} only suppresses the <em>total</em> (and total-derived score) ranking. The
-	 * individual snatch and clean&amp;jerk lift medals are still awarded; see {@link #isEligibleForLiftRanking(Athlete)}.
+	 * Note that DNF only suppresses the <em>total</em> (and total-derived score) ranking. The individual snatch and
+	 * clean&amp;jerk lift medals are still awarded; see {@link #isEligibleForLiftRanking(Athlete)}.
 	 *
 	 * @param athlete  the athlete
 	 * @param category the category in which eligibility is being evaluated
-	 * @return the effective status, possibly {@code OOC_QUALIFICATION} when below the category qualifying total
+	 * @return the effective participation status
 	 */
 	public static EligibleForIndividualRankingStatus getEffectiveIndividualEligibilityStatus(Athlete athlete, Category category) {
+		if (athlete instanceof PAthlete) {
+			athlete = ((PAthlete) athlete)._getAthlete();
+		}
 		EligibleForIndividualRankingStatus status = athlete.getEffectiveIndividualEligibilityStatus();
-		if (status == EligibleForIndividualRankingStatus.ELIGIBLE
-		        && !Competition.getCurrent().isEffectiveImwa()
-		        && isOutOfCompetitionForCategoryQualifyingTotal(athlete, category)) {
-			return EligibleForIndividualRankingStatus.OOC_QUALIFICATION;
+		if (status != EligibleForIndividualRankingStatus.ELIGIBLE) {
+			return status;
+		}
+		if (hasNoTotal(athlete)) {
+			return EligibleForIndividualRankingStatus.DNF_NO_TOTAL;
+		}
+		if (isQualifyingTotalRequiredForRanking(category)
+		        && hasInsufficientQualifyingTotal(athlete, category)) {
+			return EligibleForIndividualRankingStatus.DNF_INSUFFICIENT_TOTAL;
 		}
 		return status;
 	}
 
 	/**
-	 * Whether the athlete receives a medal (rank 1-3) for the given ranking. The only rule-specific exception is IMWA:
-	 * a total below the category qualifying total withholds the <b>Total</b> medal; ranking and team points are unaffected.
+	 * Whether the athlete receives a medal (rank 1-3) for the given ranking.
 	 *
 	 * @param athlete the athlete (for a {@code PAthlete}, ranks and category are those of the participation)
 	 * @param ranking the ranking for which the medal is considered
@@ -423,21 +462,19 @@ public class AthleteSorter implements Serializable {
 			return false;
 		}
 		if ((ranking == Ranking.TOTAL || ranking == Ranking.CATEGORY_SCORE)
-		        && isMedalWithheldByImwaQualifyingTotal(athlete)) {
+		        && isMedalWithheldByQualifyingTotal(athlete)) {
 			return false;
 		}
 		return true;
 	}
 
-	/**
-	 * IMWA only: total below the category qualifying total withholds the Total medal. Non-IMWA meets are handled upstream
-	 * by {@code OOC_QUALIFICATION}, which clears the rank.
-	 */
-	private static boolean isMedalWithheldByImwaQualifyingTotal(Athlete athlete) {
-		if (!Competition.getCurrent().isEffectiveImwa()) {
+	private static boolean isMedalWithheldByQualifyingTotal(Athlete athlete) {
+		Category category = athlete.getCategory();
+		Championship championship = category != null && category.getAgeGroup() != null
+		        ? category.getAgeGroup().getChampionship() : Championship.of(null);
+		if (!championship.isQualifyingTotalRequiredForMedals()) {
 			return false;
 		}
-		Category category = athlete.getCategory();
 		if (category == null || category.getQualifyingTotal() <= 0) {
 			return false;
 		}
@@ -445,22 +482,30 @@ public class AthleteSorter implements Serializable {
 		return total == null || total < category.getQualifyingTotal();
 	}
 
+	private static boolean isQualifyingTotalRequiredForRanking(Category category) {
+		Championship championship = category != null && category.getAgeGroup() != null
+		        ? category.getAgeGroup().getChampionship() : Championship.of(null);
+		return championship.isQualifyingTotalRequiredForRanking();
+	}
+
 	/**
-	 * Whether the athlete is eligible for the <b>total</b> ranking/medal in the given category. This is {@code false}
-	 * when the athlete is below the category qualifying total ({@code OOC_QUALIFICATION}), as well as for any base
-	 * out-of-competition or disqualification status.
+	 * Whether the athlete takes part in the <b>total</b> ranking in the given category. An athlete without a total
+	 * ({@link EligibleForIndividualRankingStatus#DNF_NO_TOTAL}) still takes part and is ranked 0, so a bomb-out in
+	 * the snatch is still counted as competing for the clean&amp;jerk.
 	 */
 	public static boolean isEligibleForIndividualRanking(Athlete athlete, Category category) {
-		return getEffectiveIndividualEligibilityStatus(athlete, category) == EligibleForIndividualRankingStatus.ELIGIBLE;
+		EligibleForIndividualRankingStatus status = getEffectiveIndividualEligibilityStatus(athlete, category);
+		return status == EligibleForIndividualRankingStatus.ELIGIBLE
+		        || status == EligibleForIndividualRankingStatus.DNF_NO_TOTAL;
 	}
 
 	/**
 	 * Whether the athlete is eligible for the individual <b>lift</b> medals (snatch and clean&amp;jerk).
 	 * <p>
 	 * Lift medals depend only on the athlete's base eligibility and are <em>deliberately independent of the qualifying
-	 * total</em>: failing to reach the category qualifying total ({@code OOC_QUALIFICATION}) denies the total medal but
-	 * not the snatch/clean&amp;jerk medals. This method therefore unwraps any {@link PAthlete} and consults the
-	 * underlying athlete's base status, bypassing the category-aware qualifying-total adjustment performed by
+	 * total</em>: failing to reach the category qualifying total may deny the total ranking or medal but not the
+	 * snatch/clean&amp;jerk medals. This method therefore unwraps any {@link PAthlete} and consults the underlying
+	 * athlete's base status, bypassing the category-aware qualifying-total adjustment performed by
 	 * {@link #getEffectiveIndividualEligibilityStatus(Athlete, Category)}.
 	 */
 	public static boolean isEligibleForLiftRanking(Athlete athlete) {
@@ -472,22 +517,20 @@ public class AthleteSorter implements Serializable {
 	}
 
 	/**
-	 * Whether the athlete is out of competition for the <b>total</b> medal because they did not reach the category
-	 * qualifying total.
+	 * Whether the athlete has a positive total below the category qualifying total.
 	 * <p>
 	 * This applies whenever a qualifying total has been captured for the category
-	 * ({@link Category#getQualifyingTotal()} &gt; 0) and IMWA is off; under IMWA the qualifying total only withholds the
-	 * medal, see {@link #isMedalist(Athlete, Ranking)}.
+	 * ({@link Category#getQualifyingTotal()} &gt; 0) and the championship requires it for ranking.
 	 * <p>
 	 * The check is only meaningful once the athlete has finished competing ({@link Athlete#isDone(Integer)}); before
-	 * that, a still-rising total below the qualifying total must not be treated as out of competition. A bomb-out
-	 * (total {@code 0} or {@code null}) counts as below the qualifying total.
+	 * that, a still-rising total below the qualifying total must not be treated as insufficient. A zero total is
+	 * handled separately as {@link EligibleForIndividualRankingStatus#DNF_NO_TOTAL}.
 	 *
 	 * @param athlete  the athlete
 	 * @param category the category whose qualifying total applies
 	 * @return {@code true} when a qualifying total is captured and the athlete finished below it
 	 */
-	private static boolean isOutOfCompetitionForCategoryQualifyingTotal(Athlete athlete, Category category) {
+	private static boolean hasInsufficientQualifyingTotal(Athlete athlete, Category category) {
 		if (athlete == null || category == null || category.getQualifyingTotal() <= 0) {
 			return false;
 		}
@@ -495,7 +538,17 @@ public class AthleteSorter implements Serializable {
 			return false;
 		}
 		Integer total = athlete.getTotal();
-		return total == null || total < category.getQualifyingTotal();
+		return total != null && total > 0 && total < category.getQualifyingTotal();
+	}
+
+	private static boolean hasNoTotal(Athlete athlete) {
+		if (athlete == null || athlete.getActuallyAttemptedLifts() <= 0) {
+			return false;
+		}
+		boolean snatchedOut = athlete.getSnatchAttemptsDone() >= 3
+		        && (athlete.getBestSnatch() == null || athlete.getBestSnatch() <= 0);
+		Integer total = athlete.getTotal();
+		return snatchedOut || (athlete.isDone(null) && (total == null || total <= 0));
 	}
 
 	/**
@@ -531,27 +584,7 @@ public class AthleteSorter implements Serializable {
 		return sorted;
 	}
 
-	/**
-	 * Sort athletes according to who lifted last.
-	 *
-	 * @param toBeSorted the to be sorted
-	 */
-	static public void liftTimeOrder(List<Athlete> toBeSorted) {
-		Collections.sort(toBeSorted, new LiftTimeStampComparator());
-	}
 
-	/**
-	 * Sort athletes according to who lifted last, creating a new list.
-	 *
-	 * @param toBeSorted the to be sorted
-	 * @return athletes, ordered according to their lifting order
-	 * @see #liftTimeOrder(List)
-	 */
-	static public List<Athlete> LiftTimeOrderCopy(List<Athlete> toBeSorted) {
-		List<Athlete> sorted = new ArrayList<>(toBeSorted);
-		liftTimeOrder(sorted);
-		return sorted;
-	}
 
 	public static int pointsFormula(Integer rank, Participation participation) {
 		return pointsFormula(rank, championshipFrom(participation));

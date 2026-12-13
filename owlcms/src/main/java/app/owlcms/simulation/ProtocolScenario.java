@@ -407,7 +407,7 @@ public class ProtocolScenario implements BreakController {
 					return;
 				}
 			}
-			AthleteRepository.saveNoMetadata(a, FopAudit.clockMillis(this.fop));
+			AthleteRepository.saveNoMetadata(a, FopAudit.clockSnapshot(this.fop));
 			post(new FOPEvent.WeightChange(this, a, false));
 		}
 		this.pacer.pause(this.settleMillis);
@@ -429,7 +429,7 @@ public class ProtocolScenario implements BreakController {
 				}
 			}
 			other.withdraw();
-			AthleteRepository.saveNoMetadata(other, FopAudit.clockMillis(this.fop));
+			AthleteRepository.saveNoMetadata(other, FopAudit.clockSnapshot(this.fop));
 			post(new FOPEvent.WeightChange(this, other, true));
 		}
 		this.pacer.pause(this.settleMillis);

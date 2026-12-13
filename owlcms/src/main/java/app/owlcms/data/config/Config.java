@@ -14,12 +14,14 @@ import java.nio.file.Path;
 import java.sql.Blob;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
 import java.util.TimeZone;
 
 import javax.persistence.Cacheable;
@@ -117,7 +119,6 @@ public class Config {
 		if (ConfigRepository.findAll().isEmpty()) {
 			Config config = new Config();
 			config.setMqttInternal(true);
-			config.setLocalDateTimeUtcNormalized(true);
 			ConfigRepository.create(config, AuditOrigin.system("startup"));
 		}
 		migrateCurrentFeatureSwitchesToJson();
@@ -294,12 +295,6 @@ public class Config {
 	private IConfig mqttConfig;
 	private String videoColorOverrides;
 	private Boolean enableColorOverrides;
-	/**
-	 * Indicates if LocalDateTime fields have been normalized to UTC timestamps
-	 */
-	@Column(columnDefinition = "boolean default false")
-	private boolean localDateTimeUtcNormalized = false;
-
 	/** Stale-save check: time of the last save of this row (epoch ms). Never exported. */
 	@JsonIgnore
 	private Long lastSavedAt;
@@ -756,20 +751,19 @@ public class Config {
 
 	@JsonIgnore
 	public List<ForwardingConnection> getEffectiveForwardingDestinations() {
-		List<ForwardingConnection> connections = getForwardingDestinations();
+		List<ForwardingConnection> connections = new ArrayList<>();
+		Set<String> managedUrls = new HashSet<>();
 		for (ForwardingConnection managed : runtimeEnvironmentConnections()) {
 			String managedUrl = normalizeForwardingUrl(managed.getUrl());
-			int existingIndex = -1;
-			for (int i = 0; i < connections.size(); i++) {
-				if (managedUrl.equals(normalizeForwardingUrl(connections.get(i).getUrl()))) {
-					existingIndex = i;
-					break;
-				}
+			if (managedUrl != null) {
+				managedUrls.add(managedUrl);
 			}
-			if (existingIndex >= 0) {
-				connections.set(existingIndex, managed);
-			} else {
-				connections.add(managed);
+			connections.add(managed);
+		}
+		for (ForwardingConnection persisted : getForwardingDestinations()) {
+			String persistedUrl = normalizeForwardingUrl(persisted.getUrl());
+			if (persistedUrl != null && !managedUrls.contains(persistedUrl)) {
+				connections.add(persisted);
 			}
 		}
 		return connections;
@@ -1356,6 +1350,15 @@ public class Config {
 	}
 
 	@JsonIgnore
+	public String getPublicStylesDirBase() {
+		String bd = getParamPublicStylesDir();
+		if (bd.startsWith("css/")) {
+			return bd.substring("css/".length());
+		}
+		return bd;
+	}
+
+	@JsonIgnore
 	public String getStylesDirBase() {
 		String bd = getParamStylesDir();
 		if (bd.startsWith("css/")) {
@@ -1677,12 +1680,11 @@ public class Config {
 
 	public void setStylesDirectory(String sd) {
 		// styles directory is stored with a leading "css/"
-		if (sd == null) {
+		if (sd == null || sd.isBlank()) {
 			this.stylesDirectory = "css/nogrid";
-		} else if (!sd.startsWith("css/")) {
-			this.stylesDirectory = "css/" + sd;
 		} else {
-			this.stylesDirectory = sd;
+			String trimmed = sd.trim();
+			this.stylesDirectory = trimmed.startsWith("css/") ? trimmed : "css/" + trimmed;
 		}
 		// this routine is called when reloading an export, during
 		// the process of recreating the config. Therefore we don't
@@ -1711,7 +1713,9 @@ public class Config {
 	}
 
 	public void setVideoStylesDirectory(String videoStylesDirectory) {
-		this.videoStylesDirectory = videoStylesDirectory;
+		this.videoStylesDirectory = videoStylesDirectory == null || videoStylesDirectory.isBlank()
+		        ? null
+		        : videoStylesDirectory.trim();
 	}
 
 	private boolean isPredefinedStyle(String param) {
@@ -1746,20 +1750,14 @@ public class Config {
 		this.enableColorOverrides = enableColorOverrides;
 	}
 
-	public boolean isLocalDateTimeUtcNormalized() {
-		return localDateTimeUtcNormalized;
-	}
-
-	public void setLocalDateTimeUtcNormalized(boolean normalized) {
-		this.localDateTimeUtcNormalized = normalized;
-	}
-
 	public String getPublicStylesDirectory() {
 		return publicStylesDirectory;
 	}
 
 	public void setPublicStylesDirectory(String publicStylesDirectory) {
-		this.publicStylesDirectory = publicStylesDirectory;
+		this.publicStylesDirectory = publicStylesDirectory == null || publicStylesDirectory.isBlank()
+		        ? null
+		        : publicStylesDirectory.trim();
 	}
 
 	public String getAppVersion() {

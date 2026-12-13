@@ -15,6 +15,7 @@ import app.owlcms.data.athlete.Athlete;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.category.CategoryRankingHolder;
 import app.owlcms.data.category.Participation;
+import app.owlcms.data.scoring.ScoreTarget;
 import ch.qos.logback.classic.Logger;
 
 public class MultiCategoryRankSetter {
@@ -119,7 +120,10 @@ public class MultiCategoryRankSetter {
 						break;
 					   case CATEGORY_SCORE: {
 						   CategoryRankingHolder curRankings = getCategoryRankings(curCat);
-						   double rankingValue = Ranking.getRankingValue(a, Ranking.CATEGORY_SCORE);
+						   Ranking categoryScoring = curCat.getAgeGroup() != null
+						           ? curCat.getAgeGroup().getComputedScoringSystem()
+						           : Ranking.TOTAL;
+						   double rankingValue = Ranking.getRankingValue(a, categoryScoring);
 						   boolean zeroValue = rankingValue <= 0;
 						   //logger.debug("[CATEGORY_SCORE] Athlete: {} | Category: {} | rankingValue: {} | eligible: {} | Participation ID: {}", a.getAbbreviatedName(), curCat.getCode(), rankingValue, eligible, System.identityHashCode(p));
 						   if (!zeroValue && eligible) {
@@ -127,9 +131,29 @@ public class MultiCategoryRankSetter {
 							   this.categoryScoreRank = this.categoryScoreRank + 1;
 							   p.setCategoryScoreRank(this.categoryScoreRank);
 							   curRankings.setCategoryScoreRank(this.categoryScoreRank);
+							   if (categoryScoring == Ranking.TOTAL) {
+								   p.setCategoryScoreKgDelta(0);
+								   p.setCategoryScoreKgTop(0);
+							   } else if (this.categoryScoreRank == 1) {
+								   p.setCategoryScoreKgDelta(0);
+								   p.setCategoryScoreKgTop(0);
+								   curRankings.setLeaderCategoryScore(rankingValue);
+							   } else if (curRankings.getLeaderCategoryScore() > 0.0D) {
+								   p.setCategoryScoreKgDelta(curRankings.getLastCategoryScore() > 0.0D
+								           ? ScoreTarget.kgDifference(a, curRankings.getLastCategoryScore(), categoryScoring)
+								           : 0);
+								   p.setCategoryScoreKgTop(ScoreTarget.kgDifference(
+								           a, curRankings.getLeaderCategoryScore(), categoryScoring));
+							   } else {
+								   p.setCategoryScoreKgDelta(0);
+								   p.setCategoryScoreKgTop(0);
+							   }
+							   curRankings.setLastCategoryScore(rankingValue);
 							   //logger.debug("[CATEGORY_SCORE] Assigned rank {} to athlete {} in category {} | Participation ID: {}", this.categoryScoreRank, a.getAbbreviatedName(), curCat.getCode(), System.identityHashCode(p));
 						   } else {
 							   p.setCategoryScoreRank(eligible ? 0 : -1);
+							   p.setCategoryScoreKgDelta(0);
+							   p.setCategoryScoreKgTop(0);
 							   //logger.debug("[CATEGORY_SCORE] Set rank {} for athlete {} in category {} (reason: {}{} ) | Participation ID: {}", (eligible ? 0 : -1), a.getAbbreviatedName(), curCat.getCode(), (!eligible ? "not eligible" : "zero value"), "", System.identityHashCode(p));
 						   }
 					   }

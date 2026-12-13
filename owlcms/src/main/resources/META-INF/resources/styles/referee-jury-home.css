@@ -1,4 +1,5 @@
 .referee-jury-home {
+    position: relative;
     width: 100%;
     max-width: 48rem;
     margin: 0 auto;
@@ -63,7 +64,7 @@
 }
 
 .mobile-scoreboards-group {
-    margin-top: 3rem;
+    margin-top: var(--lumo-space-l);
 }
 
 .mobile-scoreboards-primary-actions {
@@ -86,16 +87,47 @@
 
 .referee-jury-home-navigation {
     display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 3rem;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: var(--lumo-space-s);
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
-    margin-top: 3rem;
+    margin-top: var(--lumo-space-l);
+    padding-bottom: var(--lumo-space-xs);
 }
 
 .referee-jury-home-navigation > vaadin-button {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+}
+
+.mobile-launcher-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--lumo-space-s);
+    margin-top: var(--lumo-space-m);
+}
+
+.mobile-launcher-actions > vaadin-button {
+    min-height: 5.5rem;
+    height: auto;
+}
+
+.mobile-launcher-footer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: center;
+    padding: var(--lumo-space-s) var(--lumo-space-m)
+        calc(var(--lumo-space-s) + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+}
+
+.mobile-launcher-footer > vaadin-button {
     width: 100%;
 }
 
@@ -117,6 +149,18 @@
 }
 
 @media screen and (max-width: 599px) {
+    .referee-jury-home-navigation {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--lumo-space-xs) var(--lumo-space-s);
+        margin-top: var(--lumo-space-m);
+    }
+
+    .referee-jury-home-navigation > vaadin-button {
+        width: 100%;
+        min-height: 2.25rem;
+    }
+
     .referee-jury-home-referees {
         grid-template-columns: minmax(10rem, 1fr);
     }
@@ -146,6 +190,10 @@
 }
 
 @media screen and (orientation: landscape) {
+    .mobile-scoreboards-group {
+        margin-top: var(--lumo-space-m);
+    }
+
     .referee-jury-home-platform-selector,
     .referee-jury-home-single-action {
         max-width: 30rem;

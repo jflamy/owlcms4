@@ -7,6 +7,7 @@
 package app.owlcms.uievents;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -1176,6 +1177,25 @@ public class UIEvent {
 
 	}
 
+	static public class ExtraTimeChanged extends UIEvent {
+		private Long athleteId;
+		private boolean extraTime;
+
+		public ExtraTimeChanged(Long athleteId, boolean extraTime, Object origin, FieldOfPlay fop) {
+			super(origin, fop);
+			this.athleteId = athleteId;
+			this.extraTime = extraTime;
+		}
+
+		public Long getAthleteId() {
+			return this.athleteId;
+		}
+
+		public boolean isExtraTime() {
+			return this.extraTime;
+		}
+	}
+
 	/**
 	 * Class LiftingOrderUpdated.
 	 */
@@ -1414,7 +1434,14 @@ public class UIEvent {
 			if (getFopEventString() != null && !getFopEventString().isEmpty()) {
 				div.setText(FOPError.translateMessage(getNotificationString(), getFopEventString()) + close);
 			} else {
-				div.getElement().setProperty("innerHTML", Translator.translate(getNotificationString(), (Object[]) getInfos()) + close);
+				Object[] args = getInfos();
+				if ("RuleViolation.StartingWeightCurrent".equals(getNotificationString())
+				        && args != null && args.length >= 1) {
+					args = Arrays.copyOf(args, args.length);
+					args[0] = Translator.translate(String.valueOf(args[0]));
+				}
+				div.getElement().setProperty("innerHTML",
+				        Translator.translate(getNotificationString(), args) + close);
 			}
 			div.getStyle().set("font-size", "large");
 			n.add(div);

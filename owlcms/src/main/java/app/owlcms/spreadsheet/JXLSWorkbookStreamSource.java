@@ -55,6 +55,7 @@ import com.vaadin.flow.server.VaadinSession;
 
 import app.owlcms.data.agegroup.Championship;
 import app.owlcms.data.athlete.Athlete;
+import app.owlcms.data.athlete.AthleteRepository;
 import app.owlcms.data.athlete.Gender;
 import app.owlcms.data.athleteSort.Ranking;
 import app.owlcms.data.category.Category;
@@ -94,6 +95,7 @@ public abstract class JXLSWorkbookStreamSource implements StreamResourceWriter, 
 	final private static Logger tagLogger = (Logger) LoggerFactory.getLogger("net.sf.jxls.tag.ForEachTag");
 	private static ThreadLocal<Ranking> bestLifterRankingSystem = InheritableThreadLocal.withInitial(() -> null);
 	private static ThreadLocal<Boolean> noInterimScoresInResults = InheritableThreadLocal.withInitial(() -> null);
+	private static ThreadLocal<Boolean> includeScoresWithoutTotalSystem = InheritableThreadLocal.withInitial(() -> null);
 
 	static {
 		logger.setLevel(Level.INFO);
@@ -120,9 +122,22 @@ public abstract class JXLSWorkbookStreamSource implements StreamResourceWriter, 
 		bestLifterRankingSystem.set(bestLifterRankingValue);
 	}
 
-	protected static void setThreadLocalPresentationContext(Ranking bestLifterRankingValue, boolean hideInterimScoresInResults) {
+	/**
+	 * @return true if the best-athlete score of an athlete without a total is computed from the best lifts, false if it is 0
+	 */
+	public static boolean isIncludeScoresWithoutTotalThreadLocal() {
+		return Boolean.TRUE.equals(includeScoresWithoutTotalSystem.get());
+	}
+
+	protected static void setThreadLocalPresentationContext(Ranking bestLifterRankingValue, boolean hideInterimScoresInResults,
+	        boolean includeScoresWithoutTotal) {
 		setBestLifterRankingThreadLocal(bestLifterRankingValue);
+		includeScoresWithoutTotalSystem.set(includeScoresWithoutTotal);
 		setNoInterimScoresInResults(hideInterimScoresInResults);
+		if (hideInterimScoresInResults) {
+			// rank cells of categories still lifting are left blank; use the current list of such categories
+			AthleteRepository.allUnfinishedCategories();
+		}
 	}
 	protected static void clearThreadLocalPresentationContext() {
 		try {
@@ -131,6 +146,10 @@ public abstract class JXLSWorkbookStreamSource implements StreamResourceWriter, 
 		}
 		try {
 			noInterimScoresInResults.remove();
+		} catch (Throwable ignore) {
+		}
+		try {
+			includeScoresWithoutTotalSystem.remove();
 		} catch (Throwable ignore) {
 		}
 	}
@@ -162,6 +181,7 @@ public abstract class JXLSWorkbookStreamSource implements StreamResourceWriter, 
 	private Integer pageLength = null;
 	private Ranking bestLifterScoringSystem;
 	private boolean respectNoInterimScoresInResults;
+	private boolean includeScoresWithoutTotal;
 	private Integer lastLine;
 	private Integer firstMergeLine;
 	private List<Integer> mergeColumnList;
@@ -199,7 +219,8 @@ public abstract class JXLSWorkbookStreamSource implements StreamResourceWriter, 
 		try {
 			session.lock();
 			logger.debug("getting {}", getBestLifterScoringSystem());
-			setThreadLocalPresentationContext(getBestLifterScoringSystem(), shouldHideInterimScoresInResults());
+			setThreadLocalPresentationContext(getBestLifterScoringSystem(), shouldHideInterimScoresInResults(),
+			        this.includeScoresWithoutTotal);
 			Translator.callWithLocale(this.locale, () -> {
 				writeStream(stream);
 				return null;
@@ -224,7 +245,8 @@ public abstract class JXLSWorkbookStreamSource implements StreamResourceWriter, 
 		// invoke
 		// prepare() beforehand, so we keep this defensive initialization here as well.
 		try {
-			setThreadLocalPresentationContext(getBestLifterScoringSystem(), shouldHideInterimScoresInResults());
+			setThreadLocalPresentationContext(getBestLifterScoringSystem(), shouldHideInterimScoresInResults(),
+			        this.includeScoresWithoutTotal);
 			Translator.withLocale(this.locale, this::setReportingInfo);
 		} finally {
 			clearThreadLocalPresentationContext();
@@ -248,7 +270,8 @@ public abstract class JXLSWorkbookStreamSource implements StreamResourceWriter, 
 				// Propagate instance field values to ThreadLocal for cross-cutting concerns.
 				// The ThreadLocal is read by classes (e.g., Athlete.getBestLifterScore()) that
 				// don't have direct access to this JXLSWorkbookStreamSource instance.
-				setThreadLocalPresentationContext(this.bestLifterScoringSystem, this.shouldHideInterimScoresInResults());
+				setThreadLocalPresentationContext(this.bestLifterScoringSystem, this.shouldHideInterimScoresInResults(),
+				        this.includeScoresWithoutTotal);
 				Translator.callWithLocale(this.locale, () -> {
 					writeStream(out);
 					return null;
@@ -1039,6 +1062,14 @@ public abstract class JXLSWorkbookStreamSource implements StreamResourceWriter, 
 		this.bestLifterScoringSystem = bestLifterScoringSystem;
 	}
 
+	/**
+	 * @param includeScoresWithoutTotal true if the best-athlete score of an athlete without a total is computed from
+	 *                                  the best lifts; false (default) if that score is 0
+	 */
+	public void setIncludeScoresWithoutTotal(boolean includeScoresWithoutTotal) {
+		this.includeScoresWithoutTotal = includeScoresWithoutTotal;
+	}
+
 	public void setRespectNoInterimScoresInResults(boolean respectNoInterimScoresInResults) {
 		this.respectNoInterimScoresInResults = respectNoInterimScoresInResults;
 	}
@@ -1057,7 +1088,8 @@ public abstract class JXLSWorkbookStreamSource implements StreamResourceWriter, 
 	 */
 	public Optional<Exception> prepare() {
 		try {
-			setThreadLocalPresentationContext(getBestLifterScoringSystem(), shouldHideInterimScoresInResults());
+			setThreadLocalPresentationContext(getBestLifterScoringSystem(), shouldHideInterimScoresInResults(),
+			        this.includeScoresWithoutTotal);
 			try {
 				setReportingInfo();
 			} finally {

@@ -36,6 +36,7 @@ import app.owlcms.init.OwlcmsFactory;
 import app.owlcms.init.OwlcmsSession;
 import app.owlcms.servlet.StopProcessingException;
 import app.owlcms.utils.LoggerUtils;
+import app.owlcms.utils.StartupUtils;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
@@ -67,6 +68,11 @@ public class AppShell implements AppShellConfigurator, VaadinServiceInitListener
 		// content='"+getCurrentUserLanguage()+"'>", null);
 		settings.addLink("shortcut icon", "icons/owlcms.ico");
 		settings.addFavIcon("icon", "icons/owlcms.png", "96x96");
+		String autoVersion = StartupUtils.getAutoVersion();
+		String bigTitleCss = autoVersion.isEmpty()
+		        ? "local/fonts/bigtitle.css?v=" + System.currentTimeMillis()
+		        : "local/fonts/bigtitle" + autoVersion + ".css";
+		settings.addLink("stylesheet", bigTitleCss);
 	}
 
 	/**

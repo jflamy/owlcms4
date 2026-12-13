@@ -29,6 +29,7 @@ import java.util.stream.Collectors;
 import org.junit.After;
 import org.junit.Test;
 
+import app.owlcms.audit.AuditOrigin;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.Config;
 import app.owlcms.data.config.ConfigRepository;
@@ -103,7 +104,7 @@ public class RecordUpdateWorkflow {
 		assertFalse("No records were loaded from " + recordsDirectory, RecordRepository.findAllLoadedRecords().isEmpty());
 		RecordRepository.acceptProvisionalRecordsWithFilters(null, null, null, null, null, "PROVISIONAL", "HISTORY");
 
-		RecordRepository.recomputeNewRecords();
+		RecordRepository.recomputeNewRecords(AuditOrigin.system("record update workflow"));
 		Files.createDirectories(outputDirectory);
 		String timestamp = FILE_TIMESTAMP.format(ZonedDateTime.now());
 		exportByFederation(outputDirectory,

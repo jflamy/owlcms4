@@ -81,6 +81,7 @@ public class AthleteFacingDecisionBoardPage extends AbstractAttemptBoardPage {
 		board.getDecisions().setDisplaySize("x-large");
 		board.setPublicFacing(false);
 		board.setShowBarbell(false);
+		board.setHideJuryNotifications(true);
 		setSilenced(mqttDownSignal);
 		setDownSilenced(mqttDownSignal);
 		this.addComponent(board);

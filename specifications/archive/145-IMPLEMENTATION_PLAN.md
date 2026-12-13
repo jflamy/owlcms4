@@ -36,7 +36,7 @@ changes to tracker or tracker-core beyond a fixture test.
 
 ## Rules for this work
 
-- Read `AGENTS.md` and `.github/copilot-instructions.md`. In particular:
+- Read `AGENTS.md`. In particular:
   - Never run Maven while the dev server is up. Check with
     `curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://localhost:8080/`
     (000 means down). If it is up, ask the maintainer to stop it and wait.

@@ -53,7 +53,7 @@
 .waiting {
     font-size: 1rem;
     font-weight: 600;
-    font-family: 'Roboto Slab', 'Roboto', system-ui, 'Helvetica Neue', Arial, sans-serif;
+    font-family: 'BigTitle', Arial, sans-serif;
     background-color: var(--videoHeaderBackgroundColor);
     color: var(--videoHeaderTextColor);
     padding: 1rem;
@@ -70,7 +70,7 @@
 .video {
     font-size: 2rem;
     font-weight: 600;
-    font-family: 'Roboto Slab', 'Roboto', system-ui, 'Helvetica Neue', Arial, sans-serif;
+    font-family: 'BigTitle', Arial, sans-serif;
     background-color: var(--videoHeaderBackgroundColor);
     color: var(--videoHeaderTextColor);
     /* margin-bottom: 1.2rem; */
@@ -145,6 +145,10 @@ table.results {
     --sinclairVspacerVisibility: hidden;
     --medalScoreWidth: 0;
     --medalScoreVisibility: hidden;
+    --medalKgTopWidth: 0;
+    --medalKgTopVisibility: hidden;
+    --medalKgUpWidth: 0;
+    --medalKgUpVisibility: hidden;
     --sinclairWidth: 0;
     --sinclairVisibility: hidden;
     --sinclairRankWidth: 0;
@@ -442,7 +446,7 @@ table.results tr td.club div.clubName div.ellipsis {
 
 /* filler space above leaders */
 :host table.results tr td.filler {
-    background-color: var(--blockBackgroundColor);
+    background-color: transparent;
     grid-column: 1 / -1;
     align-content: stretch;
     border: none;
@@ -529,6 +533,8 @@ table {
         var(--spacerWidth)
         var(--totalWidth)
         var(--medalScoreWidth)
+        var(--medalKgTopWidth)
+        var(--medalKgUpWidth)
         /* one total rank per category */
         repeat(var(--nbRanks), var(--totalRankWidth))
         /* sinclair result */
@@ -567,27 +573,27 @@ td {
 :host .dark table.results tr.head th.vspacer,
 :host .dark table.results tr.head td.vspacer {
     width: var(--spacerWidth);
-    background-color: var(--blockBackgroundColor);
+    background-color: transparent;
     border: none;
 }
 :host .dark table.results tr th.vspacer,
 :host .dark table.results tr td.vspacer {
     width: var(--spacerWidth);
-    background-color: var(--blockBackgroundColor);
+    background-color: transparent;
     border: none;
 }
 
 :host .light table.results tr.head th.vspacer,
 :host .light table.results tr.head td.vspacer {
     width: var(--spacerWidth);
-    background-color: var(--blockBackgroundColor);
+    background-color: transparent;
     border: none;
 }
 
 :host .light table.results tr th.vspacer,
 :host .light table.results tr td.vspacer {
     width: var(--spacerWidth);
-    background-color: var(--blockBackgroundColor);
+    background-color: transparent;
     border: none;
 }
 
@@ -945,7 +951,7 @@ div.ellipsis {
 
 /* records structure */
 .recordRow {
-    grid-template-columns: repeat(var(--nbRecords), max-content) 1fr;
+    grid-template-columns: max-content repeat(var(--nbRecords), max-content) 1fr;
     grid-column-gap: 1em;
     display: grid;
     grid-auto-flow: column;
@@ -1009,7 +1015,7 @@ div.ellipsis {
 /* records light theme */
 :host .light .recordBox,
 :host .light .recordBoxPersonal {
-    outline: var(--RecordBoxBorderWidth);
+    outline-width: var(--RecordBoxBorderWidth);
     outline-color: var(--RecordBoxBorder);
     outline-style: solid;
     color: var(--RecordBoxText);
@@ -1058,11 +1064,15 @@ div.ellipsis {
     outline-width: var(--RecordCellBorderWidth);
     outline-color: var(--RecordBoxBorder);
     outline-style: solid;
+    background-color: var(--RecordLiftTypeBackground);
+    color: var(--RecordLiftTypeText);
 }
 :host .dark div.recordLiftType {
     outline-width: var(--RecordCellBorderWidth);
     outline-color: var(--RecordBoxBorder);
     outline-style: solid;
+    background-color: var(--RecordLiftTypeBackground);
+    color: var(--RecordLiftTypeText);
 }
 
 :host .light span.recordLiftType {
@@ -1110,14 +1120,14 @@ div.ellipsis {
 :host .light .recordCat {
     height: var(--recordValueCellHeight);
     line-height: var(--recordValueCellHeight);
-    background-color: var(--RecordBoxBackground);
-    color: var(--RecordBoxText);
+    background-color: var(--RecordCatBackground, var(--RecordBoxBackground));
+    color: var(--RecordCatText, var(--RecordBoxText));
 }
 :host .dark .recordCat {
     height: var(--recordValueCellHeight);
     line-height: var(--recordValueCellHeight);
-    background-color: var(--RecordBoxBackground);
-    color: var(--RecordBoxText);
+    background-color: var(--RecordCatBackground, var(--RecordBoxBackground));
+    color: var(--RecordCatText, var(--RecordBoxText));
 }
 
 :host .light .recordName {
@@ -1199,6 +1209,7 @@ div.ellipsis {
 
 .recordNotification.none {
     z-index: -10;
+    outline: none;
 }
 
 
@@ -1242,6 +1253,37 @@ table.results.medalScore {
 }
 table.results.nomedalScore td.medalScore,
 table.results.nomedalScore th.medalScore {
+    padding: 0;
+    overflow: hidden;
+}
+
+table.results.medalKgTop {
+    --medalKgTopWidth: min-content;
+    --medalKgTopVisibility: visible;
+}
+table.results.medalKgUp {
+    --medalKgUpWidth: min-content;
+    --medalKgUpVisibility: visible;
+}
+:host table.results tr td.medalKgTop,
+:host table.results tr td.medalKgUp {
+    background-color: var(--BackgroundColor);
+    color: var(--TextColor);
+}
+:host table.results tr td.medalKgTop,
+:host table.results tr th.medalKgTop {
+    visibility: var(--medalKgTopVisibility);
+    min-width: var(--medalKgTopWidth);
+}
+:host table.results tr td.medalKgUp,
+:host table.results tr th.medalKgUp {
+    visibility: var(--medalKgUpVisibility);
+    min-width: var(--medalKgUpWidth);
+}
+table.results.nomedalKgTop td.medalKgTop,
+table.results.nomedalKgTop th.medalKgTop,
+table.results.nomedalKgUp td.medalKgUp,
+table.results.nomedalKgUp th.medalKgUp {
     padding: 0;
     overflow: hidden;
 }

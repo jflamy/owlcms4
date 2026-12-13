@@ -29,7 +29,6 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.FlexLayout;
@@ -48,11 +47,13 @@ import com.vaadin.flow.router.Route;
 import app.owlcms.apputils.queryparameters.ResultsParametersReader;
 import app.owlcms.components.JXLSDownloader;
 import app.owlcms.data.agegroup.AgeGroup;
+import app.owlcms.data.agegroup.AgeGroupRepository;
 import app.owlcms.data.agegroup.Championship;
 import app.owlcms.data.athlete.Athlete;
 import app.owlcms.data.athlete.AthleteRepository;
 import app.owlcms.data.athlete.Gender;
 import app.owlcms.data.athlete.RegistrationTabPolicy.CardEntry;
+import app.owlcms.data.athleteSort.AthleteSorter;
 import app.owlcms.data.athleteSort.Ranking;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.category.Participation;
@@ -109,6 +110,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 	private Checkbox includeRecords;
 	private Checkbox includeUnfinishedCategories;
 	private ScoringSystemSelect rankingSelector;
+	private Checkbox includeScoresWithoutTotal;
 	private Ranking scoringSystem;
 	private boolean winnersOnly;
 
@@ -175,36 +177,38 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 	 * Called after readParams() has populated the field values.
 	 */
 	private void applyUrlFiltersToUI() {
-		Championship urlAD = getChampionship();
-		String urlAG = getAgeGroupPrefix();
-		Category urlCat = getCategory();
-		Gender urlGender = getGender();
+		runWithSuppressedRefresh(() -> {
+			Championship urlAD = getChampionship();
+			String urlAG = getAgeGroupPrefix();
+			Category urlCat = getCategory();
+			Gender urlGender = getGender();
 
-		// Apply championship filter
-		if (urlAD != null && getChampionshipFilter() != null) {
-			List<Championship> items = getChampionshipItems();
-			if (items != null && items.contains(urlAD)) {
-				getChampionshipFilter().setValue(urlAD);
+			// Apply championship filter
+			if (urlAD != null && getChampionshipFilter() != null) {
+				List<Championship> items = getChampionshipItems();
+				if (items != null && items.contains(urlAD)) {
+					getChampionshipFilter().setValue(urlAD);
+				}
 			}
-		}
-		
-		// Apply age group prefix filter
-		if (urlAG != null && getAgeGroupFilter() != null) {
-			List<String> prefixes = getChampionshipAgeGroupPrefixes();
-			if (prefixes != null && prefixes.contains(urlAG)) {
-				getAgeGroupFilter().setValue(urlAG);
+
+			// Apply age group prefix filter
+			if (urlAG != null && getAgeGroupFilter() != null) {
+				List<String> prefixes = getChampionshipAgeGroupPrefixes();
+				if (prefixes != null && prefixes.contains(urlAG)) {
+					getAgeGroupFilter().setValue(urlAG);
+				}
 			}
-		}
-		
-		// Apply category filter
-		if (urlCat != null && getCategoryFilter() != null) {
-			getCategoryFilter().setValue(urlCat);
-		}
-		
-		// Apply gender filter
-		if (urlGender != null && getGenderFilter() != null) {
-			getGenderFilter().setValue(urlGender);
-		}
+
+			// Apply category filter
+			if (urlCat != null && getCategoryFilter() != null) {
+				getCategoryFilter().setValue(urlCat);
+			}
+
+			// Apply gender filter
+			if (urlGender != null && getGenderFilter() != null) {
+				getGenderFilter().setValue(urlGender);
+			}
+		});
 	}
 
 	/**
@@ -251,19 +255,25 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 	 */
 	@Override
 	public Collection<Athlete> findAll() {
-		Competition competition = Competition.getCurrent();
-		HashMap<String, Object> beans = competition.computeReportingInfo(this.ageGroupPrefix, this.championship);
-
-		String key = "mwTot";
-		@SuppressWarnings("unchecked")
-		List<Athlete> ranked = (List<Athlete>) beans.get(key);
+		long t0 = System.currentTimeMillis();
+		List<Athlete> weighedIn = AgeGroupRepository
+		        .allWeighedInPAthletesForAgeGroupAgeDivision(this.ageGroupPrefix, this.championship)
+		        .stream()
+		        .filter(a -> a.getGroup() != null)
+		        .collect(Collectors.toList());
+		long t1 = System.currentTimeMillis();
+		List<Athlete> ranked = AthleteSorter.resultsOrderCopy(weighedIn, Ranking.TOTAL);
+		long t2 = System.currentTimeMillis();
 
 		boolean allCategories = Boolean.TRUE.equals(this.includeUnfinishedCategories.getValue());
 		// unfinished categories need to be computed using all relevant athletes, including not weighed-in yet
-		UnfinishedCategories unfinishedCategories = AthleteRepository.allUnfinishedCategories();
-		logger.info("unfinished categories {} {}", unfinishedCategories, LoggerUtils.whereFrom());
+		UnfinishedCategories unfinishedCategories = allCategories ? null : AthleteRepository.allUnfinishedCategories();
+		long t3 = System.currentTimeMillis();
+		logger.debug("unfinished categories {} {}", unfinishedCategories, LoggerUtils.whereFrom());
 
 		if (ranked == null || ranked.isEmpty()) {
+			logger.info("PackageContent.findAll empty fetch={}ms sort={}ms unfinished={}ms total={}ms",
+			        t1 - t0, t2 - t1, t3 - t2, t3 - t0);
 			return new ArrayList<>();
 		}
 
@@ -284,8 +294,10 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 		// r.getParticipations().get(0)))
 		;
 		List<Athlete> found = stream.collect(Collectors.toList());
-		logger.debug("{} PackageContent findAll", found.size());
 		updateURLLocations();
+		long t4 = System.currentTimeMillis();
+		logger.info("PackageContent.findAll count={} fetch={}ms sort={}ms unfinished={}ms filter={}ms total={}ms",
+		        found.size(), t1 - t0, t2 - t1, t3 - t2, t4 - t3, t4 - t0);
 		return found;
 	}
 
@@ -524,7 +536,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 	 */
 	@Override
 	protected AthleteCrudGrid createCrudGrid(OwlcmsCrudFormFactory<Athlete> crudFormFactory) {
-		Grid<Athlete> grid = SessionResultsContent.createResultGrid(this.getScoringSystem());
+		Grid<Athlete> grid = SessionResultsContent.createResultGrid(this.getScoringSystem(), isIncludeScoresWithoutTotal());
 
 		OwlcmsGridLayout gridLayout = new OwlcmsGridLayout(Athlete.class);
 		AthleteCrudGrid crudGrid = new AthleteCrudGrid(Athlete.class, gridLayout, crudFormFactory, grid) {
@@ -555,15 +567,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 	 */
 	@Override
 	protected Component createReset() {
-		this.reset = new Button(Translator.translate("RecomputeRanks"), new Icon(VaadinIcon.REFRESH),
-		        (e) -> {
-			        // resetRanks();
-			        Competition.recomputeAllAthleteRanks();
-			        refresh();
-		        });
-
-		this.reset.getElement().setAttribute("title", Translator.translate("RecomputeRanks"));
-		this.reset.getElement().setAttribute("theme", "secondary contrast small icon");
+		this.reset = RecomputeRanksButton.create(this, this::refresh);
 		return this.reset;
 	}
 
@@ -577,7 +581,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 		getCrudLayout(crud).addFilterComponent(this.includeRecords);
 		defineSelectionListeners();
 
-		this.includeUnfinishedCategories.addValueChangeListener(e -> crud.refreshGrid());
+		this.includeUnfinishedCategories.addValueChangeListener(e -> refreshGridIfNotSuppressed());
 
 		Checkbox winnersOnlyCheckbox = new Checkbox(Translator.translate("Results.WinnersOnly"));
 
@@ -585,6 +589,15 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 			ScoringSystemSelect scoringCombo = new ScoringSystemSelect(Translator.translate("Ranking.BestAthlete"));
 			this.setRankingSelector(scoringCombo);
 			getCrudLayout(crud).addFilterComponent(scoringCombo);
+			this.includeScoresWithoutTotal = new Checkbox(
+			        Translator.translate("Results.ComputeScoresFor", Translator.translate("Results.DNF")));
+			this.includeScoresWithoutTotal.addValueChangeListener(event -> {
+				if (!event.isFromClient()) {
+					return;
+				}
+				resetGrid();
+			});
+			getCrudLayout(crud).addFilterComponent(this.includeScoresWithoutTotal);
 			scoringCombo.addValueChangeListener(event -> {
 				if (!event.isFromClient()) {
 					return;
@@ -599,7 +612,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 				setScoringSystem(initialValue); // Set field on first initialization
 			}
 			if (initialValue != initialGridScoringSystem) {
-				getCrudGrid().replaceGrid(SessionResultsContent.createResultGrid(initialValue));
+				getCrudGrid().replaceGrid(SessionResultsContent.createResultGrid(initialValue, isIncludeScoresWithoutTotal()));
 			}
 
 			winnersOnlyCheckbox.setValue(this.winnersOnly);
@@ -614,12 +627,12 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 		}
 		
 		Button clearFilters = new Button((String) null, VaadinIcon.CLOSE.create());
-		clearFilters.addClickListener(event -> {
+		clearFilters.addClickListener(event -> runWithSuppressedRefresh(() -> {
 			clearFilters();
 			this.includeUnfinishedCategories.setValue(false);
 			this.includeRecords.setValue(false);
 			winnersOnlyCheckbox.setValue(false);
-		});
+		}));
 		
 		getCrudLayout(crud).addFilterComponent(clearFilters);
 
@@ -702,6 +715,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 		        Ranking computeScoringSystem = computeScoringSystem();
 			        logger.debug("setBestLifterScoringSystem {} {}", computeScoringSystem);
 			        rs.setBestLifterScoringSystem(computeScoringSystem);
+			        rs.setIncludeScoresWithoutTotal(isIncludeScoresWithoutTotal());
 
 			        List<Athlete> all = (List<Athlete>) findAll();
 			        rs.setSortedAthletes(all);
@@ -732,6 +746,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 					Ranking computeScoringSystem = computeScoringSystemForBook();
 					logger.debug("setBestLifterScoringSystem {} {}", computeScoringSystem);
 					rs.setBestLifterScoringSystem(computeScoringSystem);
+					rs.setIncludeScoresWithoutTotal(isIncludeScoresWithoutTotal());
 					return rs;
 				},
 				"/templates/competitionBook",
@@ -760,6 +775,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 
 			        Ranking computeScoringSystem = computeScoringSystem();
 			        rs.setBestLifterScoringSystem(computeScoringSystem);
+			        rs.setIncludeScoresWithoutTotal(isIncludeScoresWithoutTotal());
 			        return rs;
 		        },
 		        "/templates/competitionResults",
@@ -770,6 +786,10 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 		this.downloadDialog.setProcessingMessage(Translator.translate("LongProcessing"));
 		Button resultsButton = this.downloadDialog.createDownloadButton();
 		return resultsButton;
+	}
+
+	private boolean isIncludeScoresWithoutTotal() {
+		return this.includeScoresWithoutTotal != null && Boolean.TRUE.equals(this.includeScoresWithoutTotal.getValue());
 	}
 
 	private ScoringSystemSelect getRankingSelector() {
@@ -785,13 +805,13 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 		Ranking selectedScoringSystem = getRankingSelector() != null
 		        ? getRankingSelector().getRanking()
 		        : getScoringSystem();
-		Grid<Athlete> newGrid = SessionResultsContent.createResultGrid(selectedScoringSystem);
+		Grid<Athlete> newGrid = SessionResultsContent.createResultGrid(selectedScoringSystem, isIncludeScoresWithoutTotal());
 		
 		// Replace just the grid component, preserving all filters and layout
 		this.getCrudGrid().replaceGrid(newGrid);
 		
-		// Refresh data
-		this.getCrudGrid().refreshGrid();
+		// Refresh data (coalesced when called inside a filter cascade update)
+		refreshGridIfNotSuppressed();
 	}
 
 	@SuppressWarnings("unused")

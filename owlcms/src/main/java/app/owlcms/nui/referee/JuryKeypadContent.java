@@ -670,7 +670,8 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 		}
 
 		// --- Row 8: Action buttons ---
-		Button deliberate = createKeypadButton(Translator.translate("BreakButton.JuryDeliberation"), "primary contrast", this::startDeliberation);
+		Button deliberate = createKeypadButton(deliberationLabel(buildFop), "primary contrast",
+		        this::startDeliberation);
 		deliberate.getStyle().set("grid-column", "1").set("grid-row", "8")
 		        .set("background-color", "#FFC107").set("color", "#000000");
 		Button challenge = createKeypadButton(Translator.translate("BreakButton.CHALLENGE"), "primary contrast", this::startChallenge);
@@ -1642,9 +1643,18 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 		        .set("height", "calc(12vh * 0.55)");
 	}
 
+	private static String deliberationLabel(FieldOfPlay fop) {
+		return Translator.translate(fop != null && fop.isPanelProcedure()
+		        ? "PublicMsg.AdjudicationPanelReview"
+		        : "BreakButton.JuryDeliberation");
+	}
+
 	private void updateJuryDecisionActions(FieldOfPlay fop) {
 		boolean enabled = isJuryDecisionActive(fop);
 		setJuryDecisionActionsEnabled(enabled);
+		if (this.deliberationButton != null) {
+			this.deliberationButton.setText(deliberationLabel(fop));
+		}
 		if (this.panelMode) {
 			// during a review, the Jury Chair's No Lift and Good Lift replace Deliberation and Challenge; the box page
 			// keeps all the keys of the jury box

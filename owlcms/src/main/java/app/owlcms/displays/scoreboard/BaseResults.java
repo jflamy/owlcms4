@@ -54,6 +54,7 @@ import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.Config;
 import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.group.Group;
+import app.owlcms.data.records.PersonalRecords;
 import app.owlcms.data.team.Team;
 import app.owlcms.displays.video.StylesDirSelection;
 import app.owlcms.fieldofplay.FOPState;
@@ -124,12 +125,14 @@ public class BaseResults extends LitTemplate
 	private boolean video;
 	private boolean currentAttempt;
 	private boolean decisionSection;
+	private boolean showKgDelta = FeatureSwitch.SHOW_KG_DELTA.isEffective();
+	private boolean showKgLeader = FeatureSwitch.SHOW_KG_LEADER.isEffective();
 	private String showMedals = "auto";
 	private int topN = DisplayParameters.DEFAULT_TOP_N;
 	private boolean groupPinnedFromURL;
 	// captured on the UI thread; getAthleteJson runs in uiAccess closures on event-bus threads
 	// where OwlcmsSession.getLocale() is unreliable.
-	private Locale capturedLocale = Locale.ENGLISH;
+	protected Locale capturedLocale = Locale.ENGLISH;
 
 	public BaseResults() {
 		this.uiEventLogger.setLevel(Level.INFO);
@@ -307,6 +310,16 @@ public class BaseResults extends LitTemplate
 		return this.decisionSection;
 	}
 
+	@Override
+	public boolean isShowKgDelta() {
+		return this.showKgDelta;
+	}
+
+	@Override
+	public boolean isShowKgLeader() {
+		return this.showKgLeader;
+	}
+
 	protected void clearDecisionSectionDecisionAthlete() {
 		this.decisionSectionDecisionActive = false;
 		this.getElement().setProperty("decisionSectionDecisionActive", false);
@@ -350,7 +363,7 @@ public class BaseResults extends LitTemplate
 			return "";
 		}
 		String fullName = getScoreboardDisplayName(athlete);
-		if (!athlete.isEligibleForIndividualRanking() && !fullName.isBlank()) {
+		if (athlete.getParticipationStatus().isRestrictedParticipation() && !fullName.isBlank()) {
 			return Translator.translate("Scoreboard.Extra/Invited", fullName);
 		}
 		return fullName;
@@ -566,6 +579,28 @@ public class BaseResults extends LitTemplate
 	@Override
 	public void setDecisionSection(boolean b) {
 		this.decisionSection = b;
+	}
+
+	@Override
+	public void setShowKgDelta(boolean b) {
+		boolean changed = this.showKgDelta != b;
+		this.showKgDelta = b;
+		if (changed && isAttached()) {
+			refreshShowKgDelta();
+		}
+	}
+
+	@Override
+	public void setShowKgLeader(boolean b) {
+		boolean changed = this.showKgLeader != b;
+		this.showKgLeader = b;
+		if (changed && isAttached()) {
+			refreshShowKgDelta();
+		}
+	}
+
+	protected void refreshShowKgDelta() {
+		syncWithFOP();
 	}
 
 	@Override
@@ -810,6 +845,10 @@ public class BaseResults extends LitTemplate
 	}
 
 	protected void putRankData(Athlete athlete, ObjectNode json, boolean highlightMedals) {
+		ScoreboardRankData.fields(athlete, this.capturedLocale, highlightMedals).forEach(json::put);
+	}
+
+	protected void putRankData(Athlete athlete, ObjectNode json, boolean highlightMedals, Double leaderScore) {
 		ScoreboardRankData.fields(athlete, this.capturedLocale, highlightMedals).forEach(json::put);
 	}
 
@@ -1075,14 +1114,11 @@ public class BaseResults extends LitTemplate
 	}
 
 	protected String formatRank(Integer total) {
-		if (total == null || total == 0) {
-			return "&nbsp;";
-		} else if (total == -1) {
-			// invited lifter, not eligible.
-			return Translator.translate("Results.Extra/Invited");
-		} else {
-			return total.toString();
-		}
+		return formatRank(null, total, null, null);
+	}
+
+	protected String formatRank(Athlete athlete, Integer rank, Ranking ranking, Category category) {
+		return ScoreboardRankData.formatRank(athlete, rank, ranking, category, "&nbsp;", this.capturedLocale);
 	}
 
 	protected ArrayNode getAgeGroupNamesJson(LinkedHashMap<String, Participation> currentAthleteParticipations) {
@@ -1099,7 +1135,7 @@ public class BaseResults extends LitTemplate
 		String category;
 		category = curCat != null ? curCat.getDisplayName() : "";
 		String fullName = getScoreboardDisplayName(a);
-		if (!a.isEligibleForIndividualRanking() && !fullName.isBlank()) {
+		if (a.getParticipationStatus().isRestrictedParticipation() && !fullName.isBlank()) {
 			fullName = Translator.translate("Scoreboard.Extra/Invited", fullName);
 		}
 		ja.put("teamName", a.getTeam() != null ? a.getTeam() : "");
@@ -1115,9 +1151,9 @@ public class BaseResults extends LitTemplate
 		ja.put("total", formatInt(a.getTotal()));
 		Participation mainRankings = a.getMainRankings();
 		if (mainRankings != null) {
-			ja.put("snatchRank", formatRank(mainRankings.getSnatchRank()));
-			ja.put("cleanJerkRank", formatRank(mainRankings.getCleanJerkRank()));
-			ja.put("totalRank", formatRank(mainRankings.getTotalRank()));
+			ja.put("snatchRank", formatRank(a, mainRankings.getSnatchRank(), Ranking.SNATCH, mainRankings.getCategory()));
+			ja.put("cleanJerkRank", formatRank(a, mainRankings.getCleanJerkRank(), Ranking.CLEANJERK, mainRankings.getCategory()));
+			ja.put("totalRank", formatRank(a, mainRankings.getTotalRank(), Ranking.TOTAL, mainRankings.getCategory()));
 		} else {
 			this.logger.error("main rankings null for {}", a);
 		}
@@ -1153,7 +1189,7 @@ public class BaseResults extends LitTemplate
 			// add marker by using a unicode character defined in the translation file
 			fullName = Translator.translate("PreviousAthleteOnJuryScoreboard", fullName);
 		}
-		if (!a.isEligibleForIndividualRanking()) {
+		if (a.getParticipationStatus().isRestrictedParticipation()) {
 			highlight = highlight + " outOfCompetition";
 		}
 		ja.put("fullName", fullName);
@@ -1441,6 +1477,8 @@ public class BaseResults extends LitTemplate
 		        FeatureSwitch.NO_BEST_SCORE_RANK.isEffective(config)
 		                || FeatureSwitch.NO_SINCLAIR_RANK.isEffective(config));
 		getElement().setProperty("showMedalScore", columns.medalScore());
+		getElement().setProperty("showMedalKgTop", columns.medalScore() && isShowKgLeader());
+		getElement().setProperty("showMedalKgUp", columns.medalScore() && isShowKgDelta());
 		getElement().setProperty("showSinclair", columns.bestScore());
 		getElement().setProperty("showSinclairRank", columns.bestRank());
 		getElement().setProperty("showLiftRanks", columns.liftRanks());
@@ -1667,9 +1705,9 @@ public class BaseResults extends LitTemplate
 	}
 
 	private void spotlightRecords(FieldOfPlay fop) {
-		if (fop.getNewRecords() != null && !fop.getNewRecords().isEmpty()) {
+		if (!PersonalRecords.ordinaryOnly(fop.getNewRecords()).isEmpty()) {
 			spotlightNewRecord();
-		} else if (fop.getChallengedRecords() != null && !fop.getChallengedRecords().isEmpty()) {
+		} else if (!PersonalRecords.ordinaryOnly(fop.getChallengedRecords()).isEmpty()) {
 			spotlightRecordAttempt();
 		} else {
 			this.getElement().setProperty("recordKind", "none");
@@ -1735,23 +1773,23 @@ public class BaseResults extends LitTemplate
 	protected String getLogoSrc() {
 		try {
 			ResourceWalker.getFileOrResourcePath("logos/bottomLogo.svg");
-			return "../../../../local/logos/bottomLogo.svg";
+			return "local/logos/bottomLogo.svg";
 		} catch (FileNotFoundException e) {
 			try {
 				ResourceWalker.getFileOrResourcePath("logos/bottomLogo.png");
-				return "../../../../local/logos/bottomLogo.png";
+				return "local/logos/bottomLogo.png";
 			} catch (FileNotFoundException e2) {
 				try {
 					ResourceWalker.getFileOrResourcePath("logos/left.svg");
-					return "../../../../local/logos/left.svg";
+					return "local/logos/left.svg";
 				} catch (FileNotFoundException e3) {
 					try {
 						ResourceWalker.getFileOrResourcePath("logos/left.png");
-						return "../../../../local/logos/left.png";
+						return "local/logos/left.png";
 					} catch (FileNotFoundException e4) {
 						// nothing found; still point to bottomLogo.svg so the
 						// missing image location is obvious in the UI
-						return "../../../../local/logos/bottomLogo.svg";
+						return "local/logos/bottomLogo.svg";
 					}
 				}
 			}

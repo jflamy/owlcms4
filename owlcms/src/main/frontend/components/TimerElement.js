@@ -533,9 +533,9 @@ class TimerElement extends LitElement {
     this._formattedTime = "&nbsp;&nbsp;&nbsp;&nbsp;";
     this.initialWarningThresholdSeconds = -1;
     this.finalWarningThresholdSeconds = -1;
-    this.initialWarningSoundUrl = "../local/sounds/initialWarning.mp3";
-    this.finalWarningSoundUrl = "../local/sounds/finalWarning.mp3";
-    this.timeOverSoundUrl = "../local/sounds/timeOver.mp3";
+    this.initialWarningSoundUrl = "local/sounds/initialWarning.mp3";
+    this.finalWarningSoundUrl = "local/sounds/finalWarning.mp3";
+    this.timeOverSoundUrl = "local/sounds/timeOver.mp3";
     this.timerStatePayload = null;
     this.timerSettingsPayload = null;
     this.timerCommandPayload = null;

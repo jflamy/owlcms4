@@ -41,6 +41,7 @@ import app.owlcms.data.athlete.LiftDefinition.Stage;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.data.group.Group;
 import app.owlcms.data.records.RecordEvent;
+import app.owlcms.data.records.PersonalRecords;
 import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.i18n.Translator;
@@ -506,7 +507,7 @@ public class StreamingEventMonitor extends LitTemplate implements FOPParametersR
 		boolean significant[] = { false };
 		FieldOfPlay fop = getFop();
 		this.currentFOP = fop.getName();
-		boolean fopChallengedRecords = fop.getChallengedRecords() != null && !fop.getChallengedRecords().isEmpty();
+		boolean fopChallengedRecords = !PersonalRecords.ordinaryOnly(fop.getChallengedRecords()).isEmpty();
 		boolean newRecord = e instanceof UIEvent.JuryNotification && ((UIEvent.JuryNotification) e).getNewRecord();
 		boolean curChallengedRecords = this.history.get(0).challengedRecords;
 

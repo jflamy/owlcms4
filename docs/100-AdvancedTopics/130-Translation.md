@@ -60,13 +60,19 @@ If you see a string that starts with `\u`, it is a way to write down characters 
 
 ## Testing your screen and display translations
 
-5.  When ready to test, you need to download the translation file to your PC.  Use the `File` `Download` `Comma-separated values` option from the menu.![C_Download](img/130-Translation/C_Download.png)
+5. When ready to test, go to the bottom of the Language and System Settings page and select **Download local translation overrides**. OWLCMS uses the public sheet export and writes `local/i18n/translation4.csv` in the selected control panel version. Confirm that these overrides take precedence over the official version until they are removed.
 
-6. Use the `Show in folder` option on the downloaded file (or locate your Downloads folder) and <u>rename the file to `translation4.csv`</u>
+   If the number of rows has fallen by more than 100, OWLCMS asks for confirmation before replacing the current file. This allows for the occasional removal of unused translation keys while warning about an unexpectedly short download.
+
+   **Reload local translation overrides** reloads an existing local file. **Remove local translation overrides** deletes it so that the bundled official file is used again. The public download never changes the source-tree copy. The API response remains the authoritative copy used for releases; in a development source tree with `GOOGLE_SHEETS_API_KEY`, an additional **Update Development Translation File** button is shown.
+
+6. You can also download manually by using the `File` `Download` `Comma-separated values` option from the sheet.![C_Download](img/130-Translation/C_Download.png)
+
+7. For a manual download, use the `Show in folder` option on the downloaded file (or locate your Downloads folder) and <u>rename the file to `translation4.csv`</u>
 
    ![F_Rename](img/130-Translation/F_Rename.png)
 
-7.  Copy or move the file to your local installation
+8. Copy or move the file to your local installation
 
   - Under Windows, [open your installation directory](../010-RunningLocally/010-LocalControlPanel?id=menus) and locate the `local\i18n`  folder (which stands for "internationalization" -- the word has 18 letters between i and n)
    - Under Mac OS and Linux, open where you unzipped the file, and find the `local/i18n` directory
@@ -74,13 +80,15 @@ If you see a string that starts with `\u`, it is a way to write down characters 
 
 ![H_Replace](img/130-Translation/H_Replace.png)
 
-8. Start the program as usual for your local setup
+9. Start the program as usual for your local setup
 
   - > The files that you have in your `local` directory will have precedence over the files shipped with OWLCMS, so the translation file in `local -> i18n -> translation4.csv` will be used instead of the official one. 
 
   - Any string you have not translated will come out as `!xx: SomeCode`. This means that there is no value in the row `SomeCode` for the language `xx`.
 
 - **HINT**: If you update the file while the program is running, you can reload the file to see your changes by going to the bottom of the Languages and Settings page and using the reload translations button.
+
+- When upgrading with the control panel, `local/i18n/translation4.csv` is copied forward like other local customizations and is listed in the migration report. Use **Remove local translation overrides** to use the translations bundled with the new release, or download again to incorporate changes made after that release.
 
 - By default, OWLCMS obeys your browser settings.  So if your browser is set to have xx as the preferred language, and there are translations available for language `xx`, you will see the `xx` text you provided.
   - If you don't get the right language (for example, my browser is in English, but I need to see French when translating to French), see the [instructions for forcing the language](./140-Configuration)

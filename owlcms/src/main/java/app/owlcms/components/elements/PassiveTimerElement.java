@@ -24,9 +24,9 @@ public class PassiveTimerElement extends LitTemplate {
 
 	private double initialWarningThresholdSeconds = -1.0D;
 	private double finalWarningThresholdSeconds = -1.0D;
-	private String initialWarningSoundUrl = "../local/sounds/initialWarning.mp3";
-	private String finalWarningSoundUrl = "../local/sounds/finalWarning.mp3";
-	private String timeOverSoundUrl = "../local/sounds/timeOver.mp3";
+	private String initialWarningSoundUrl = "local/sounds/initialWarning.mp3";
+	private String finalWarningSoundUrl = "local/sounds/finalWarning.mp3";
+	private String timeOverSoundUrl = "local/sounds/timeOver.mp3";
 	private boolean silent = true;
 	private long commandSequence;
 	private long settingsSequence;
@@ -69,6 +69,11 @@ public class PassiveTimerElement extends LitTemplate {
 		this.initialWarningThresholdSeconds = initialWarningThresholdSeconds;
 		this.finalWarningThresholdSeconds = finalWarningThresholdSeconds;
 		syncSettings();
+	}
+
+	/** Sent with the next command: the initial warning depends on the clock set for the current athlete. */
+	public void setInitialWarningThreshold(double initialWarningThresholdSeconds) {
+		this.initialWarningThresholdSeconds = initialWarningThresholdSeconds;
 	}
 
 	public void start(Integer milliseconds) {

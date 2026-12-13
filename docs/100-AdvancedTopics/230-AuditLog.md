@@ -21,13 +21,13 @@ The page has two parts:
 The files are in the `logs/audit` directory of the OWLCMS installation. There is one stream per platform, plus a `competition` stream for actions not tied to a platform (application start, logins, exports).
 
 ```
-logs/audit/A_sealed_2026-11-16T23-02-45.786Z.log      platform A, readable columns + JSON, sealed
-logs/audit/A_plain_2026-11-16T23-02-45.786Z.log       platform A, readable columns only
-logs/audit/competition_sealed_2026-11-16T23-02-29.975Z.log
+logs/audit/A_full_2026-11-16T23-02-45.786Z.log        platform A, readable columns + JSON, sealed
+logs/audit/A_short_2026-11-16T23-02-45.786Z.log       platform A, readable columns only
+logs/audit/competition_full_2026-11-16T23-02-29.975Z.log
 ```
 
-- **Use the `_sealed_` file for analysis.** It is the only one with the JSON. The `_plain_` file has the same records without the JSON, and without the `audit.open` header line, for reading.
-- A new file is started at every OWLCMS start, and when a file reaches 10 MB. The time in the file name is UTC and sorts correctly, so `A_sealed_*.log` lists a platform's files in order.
+- **Use the `_full_` file for analysis.** It is the only one with the JSON. The `_short_` file has the same records without the JSON, and without the `audit.open` header line, for reading.
+- A new file is started at every OWLCMS start, and when a file reaches 10 MB. The time in the file name is UTC and sorts correctly, so `A_full_*.log` lists a platform's files in order.
 - The sequence number restarts at 1 in every file. Use the timestamp, not the sequence, to order records across files.
 
 ### Line format
@@ -114,7 +114,9 @@ Every record is self-contained:
 | `referee.decision` | `REFEREES` | full decision received from a device, `details.lights` |
 | `referee.down` | | down signal |
 | `clock.start`, `clock.stop` | `TIMEKEEPER` (or `ANNOUNCER`, `SUPERVISOR`) | athlete clock; `details.clockMillis` is the time remaining. `details.override` is true when the clock was started although the jury had not finished voting, and its incomplete votes were abandoned: **Start clock anyway**, or Start pressed again at least one second after the refused start (then `details.repeatedStart` is also true) |
-| `clock.set`, `clock.timeover` | | clock forced to a value, clock reached zero |
+| `clock.set`, `clock.timeover` | | clock forced to a value, clock reached zero. On `clock.set`, `details.requestedMillis` is the time requested (1:00 or 2:00) when the athlete's extra minute was added to it |
+
+When the athlete has an extra minute on the countdown, the clock records (`clock.start`, `clock.stop`, `clock.set`, `clock.timeover`), `lifting.start`, and attempt-level athlete saves (`athlete.change`, `athlete.lift`, `athlete.progression`) also have `details.allocation`: `EXTRA_SHORT` for the 1:00 clock extended to 2:00, which has no initial warning, or `EXTRA_LONG` for the 2:00 clock extended to 3:00. The field is absent for a normal clock.
 
 The `attempt` of an `athlete.lift` is the attempt that was decided. The `attempt` of an `athlete.progression` or weight request is the attempt the weight is for. For clock records and referee votes before the decision, it is the current athlete's attempt. Referee and jury records about a lift that has been decided (jury votes and decisions, votes during a review, a decision applied at once) name the athlete and attempt under review.
 
@@ -177,7 +179,7 @@ An action refused by the field of play (for example a clock start in the wrong s
 - **Lift results**: keep `athlete.lift` records whose `cause` starts with `decision ` (the referees' result) or equals `JuryDecision` (a jury reversal). This excludes withdrawals (`"0"` with cause `SwitchGroup`). The last one for an athlete and attempt is the final result.
 - **Good or no lift**: the sign of `change.after`. Weights are strings; convert with `tonumber`.
 - **Weight requests** for an attempt are the `athlete.change` records whose `change.field` ends in `.declaration`, `.change1` or `.change2`, grouped by `athlete.id` and `attempt`. Their timestamps give the time of each request. An athlete has at most one declaration and two changes per attempt.
-- **`details.clockMillis` on a weight request is the platform clock** when the change was saved. It belongs to the athlete who is currently lifting, which may be another athlete. A value of 60000 or 120000 usually means the clock was not running.
+- **`details.clockMillis` on a weight request is the platform clock** when the change was saved. It belongs to the athlete who is currently lifting, which may be another athlete. A value of 60000 or 120000 (or 180000 on an extra long clock) usually means the clock was not running. When the platform clock has an extra minute, `details.allocation` (`EXTRA_SHORT` or `EXTRA_LONG`) is included alongside `details.clockMillis` so the timing cutoff can be verified.
 - **Timestamps**: compute differences in milliseconds. `jq`'s `fromdateiso8601` does not accept milliseconds or offsets, so cut the string as in the `ms` helper below.
 - **Sessions**: group by the `session` field; never deduce the session from the order of the records. A jury decision on the last lift of a session can come after the next session was loaded, and it still carries its own session. See Session flow for where the snatch part, the break and the clean & jerk part start and end.
 - **Older files**: records with `schemaVersion` 1 have no `session` field and no session column.
@@ -191,13 +193,13 @@ The examples use [jq](https://jqlang.org). The first two steps prepare the data;
 Convert a sealed file into one JSON record per line (JSON Lines). All the following examples read `A.jsonl`:
 
 ```bash
-jq -cR 'select(test("^ *[0-9]+ \\| ")) | sub("^.*? \\| json="; "") | fromjson' A_sealed_*.log > A.jsonl
+jq -cR 'select(test("^ *[0-9]+ \\| ")) | sub("^.*? \\| json="; "") | fromjson' A_full_*.log > A.jsonl
 ```
 
 - `-R` reads each line as a string; `select(test(...))` keeps the record lines and skips the control lines;
 - `sub(...)` removes everything up to ` | json=`; `fromjson` parses the rest.
 
-A platform's log is usually split into several files: a new one is started at every OWLCMS start and when a file reaches 10 MB. Give them all at once, as above: the shell expands `A_sealed_*.log` in name order, which is time order, so `A.jsonl` holds the whole competition in order. The queries below do not use `sequence`, which restarts in every file.
+A platform's log is usually split into several files: a new one is started at every OWLCMS start and when a file reaches 10 MB. Give them all at once, as above: the shell expands `A_full_*.log` in name order, which is time order, so `A.jsonl` holds the whole competition in order. The queries below do not use `sequence`, which restarts in every file.
 
 ### Helper functions
 

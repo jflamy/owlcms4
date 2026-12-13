@@ -43,10 +43,12 @@ import app.owlcms.components.elements.DecisionElement;
 import app.owlcms.components.elements.PlatesElement;
 import app.owlcms.data.athlete.Athlete;
 import app.owlcms.data.athlete.AthleteRepository;
+import app.owlcms.data.athlete.EligibleForIndividualRankingStatus;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.group.Group;
+import app.owlcms.data.records.PersonalRecords;
 import app.owlcms.data.records.RecordEvent;
 import app.owlcms.data.team.Team;
 import app.owlcms.displays.DecisionDisplayRules;
@@ -115,6 +117,7 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 	private boolean groupDone;
 	private boolean publicFacing;
 	private boolean showBarbell;
+	private boolean hideJuryNotifications;
 	private boolean video;
 	private boolean publicDisplay;
 	private FieldOfPlay fop;
@@ -312,9 +315,6 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 		}
 		if (this.decisions != null) {
 			this.decisions.setFop(fop);
-			// Keep the down signal visible for 1.5 s before showing an IMMEDIATE decision
-			// so athletes and spectators can see the down signal.
-			this.decisions.setDownSignalHoldMs(DecisionElement.MINIMUM_DOWN_SIGNAL_VISIBLE_MS);
 			// with a jury, the board stays on the athlete under review while the announcer moves to the next athlete
 			this.decisions.getDecisionState().setHoldForReview(true);
 		}
@@ -509,9 +509,13 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 		});
 	}
 
+	public void setHideJuryNotifications(boolean hideJuryNotifications) {
+		this.hideJuryNotifications = hideJuryNotifications;
+	}
+
 	@Subscribe
 	public void slaveJuryNotification(UIEvent.JuryNotification e) {
-		if (e.isWaitForAnnouncer()) {
+		if (this.hideJuryNotifications || e.isWaitForAnnouncer()) {
 			return;
 		}
 		UIEventProcessor.uiAccess(this, this.uiEventBus, () -> {
@@ -812,10 +816,10 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 		if (this.teamFlags && team != null && !team.isBlank()) {
 			builder.teamFlagImg(Team.getImgTag(team, ""));
 		}
-		String membership = athlete.getMembership();
-		if (isAthletePictures() && membership != null) {
-			String athleteImg = URLUtils.getImgTag("pictures/", membership, ".jpg", "");
-			builder.athleteImg(athleteImg != null ? athleteImg : URLUtils.getImgTag("pictures/", membership, ".jpeg", ""));
+		String pictureKey = PersonalRecords.identityFor(athlete);
+		if (isAthletePictures() && pictureKey != null) {
+			String athleteImg = URLUtils.getImgTag("pictures/", pictureKey, ".jpg", "");
+			builder.athleteImg(athleteImg != null ? athleteImg : URLUtils.getImgTag("pictures/", pictureKey, ".jpeg", ""));
 		}
 		addRecordState(builder, fop);
 		setDone(false);
@@ -831,8 +835,10 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 		}
 
 		String firstName = athlete.getFirstName();
-		if (!athlete.isEligibleForIndividualRanking() && firstName != null && !firstName.isBlank()) {
-			firstName = Translator.translate("Attempt.Extra/Invited", firstName);
+		EligibleForIndividualRankingStatus participationStatus = athlete.getParticipationStatus();
+		if (participationStatus.isRestrictedParticipation()) {
+			firstName = Translator.translate("Attempt.NameWithCode", firstName != null ? firstName : "",
+			        participationStatus.getCode(getLocale())).trim();
 		}
 		builder.firstName(firstName)
 				.teamName(computeTeamName(athlete));

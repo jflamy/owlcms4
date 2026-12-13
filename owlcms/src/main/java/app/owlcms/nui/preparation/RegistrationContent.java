@@ -981,6 +981,7 @@ public class RegistrationContent extends BaseContent
 		for (String warning : warnings) {
 			Paragraph paragraph = new Paragraph(warning);
 			paragraph.setWidth("550px");
+			paragraph.getStyle().set("color", "var(--lumo-error-text-color)");
 			paragraph.getStyle().set("margin-top", "0");
 			paragraph.getStyle().set("margin-bottom", "0");
 			dialog.addBody(paragraph);
@@ -1067,15 +1068,7 @@ public class RegistrationContent extends BaseContent
 	}
 
 	private void drawLots() {
-		JPAService.runInTransaction(em -> {
-			List<Athlete> toBeShuffled = AthleteRepository.doFindAll(em);
-			AthleteSorter.drawLots(toBeShuffled);
-			for (Athlete a : toBeShuffled) {
-				em.merge(a);
-			}
-			em.flush();
-			return null;
-		});
+		AthleteSorter.drawLots();
 		refreshCrudGrid();
 	}
 

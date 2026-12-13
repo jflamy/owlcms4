@@ -424,9 +424,10 @@
 	color: var(--reviewAttemptWeightColor, grey);
 }
 
-/* .wrapper .branding {
-	display: none;
-} */
+.wrapper .branding {
+	font-size: max(10px, 1.8vh) !important;
+	line-height: 1.25em !important;
+}
 
 @media screen and (max-width: 1300px) {
 	.attemptBoard .weight {

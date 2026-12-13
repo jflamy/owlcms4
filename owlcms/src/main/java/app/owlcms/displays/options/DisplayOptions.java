@@ -121,7 +121,27 @@ public class DisplayOptions {
 			}
 		});
 
+		boolean showKgLeader = dp.isShowKgLeader();
+		boolean showKgDelta = dp.isShowKgDelta();
+		Checkbox showKgLeaderCheckbox = new Checkbox(Translator.translate("DisplayParameters.ShowKgLeader"));
+		Checkbox showKgDeltaCheckbox = new Checkbox(Translator.translate("DisplayParameters.ShowKgDelta"));
+		showKgLeaderCheckbox.setValue(showKgLeader);
+		showKgDeltaCheckbox.setValue(showKgDelta);
+		showKgLeaderCheckbox.addValueChangeListener(e -> {
+			if (e.isFromClient() && e.getSource() == showKgLeaderCheckbox) {
+				boolean enabled = Boolean.TRUE.equals(e.getValue());
+				dp.switchShowKgLeader(enabled, true);
+			}
+		});
+		showKgDeltaCheckbox.addValueChangeListener(e -> {
+			if (e.isFromClient() && e.getSource() == showKgDeltaCheckbox) {
+				boolean enabled = Boolean.TRUE.equals(e.getValue());
+				dp.switchShowKgDelta(enabled, true);
+			}
+		});
+
 		HorizontalLayout horizontalLayout = new HorizontalLayout();
+		horizontalLayout.getStyle().set("flex-wrap", "wrap");
 		horizontalLayout.add(leadersDisplayCheckbox);
 		if (recordsDisplayCheckbox != null) {
 			horizontalLayout.add(recordsDisplayCheckbox);
@@ -129,6 +149,8 @@ public class DisplayOptions {
 		horizontalLayout.add(abbreviatedCheckbox);
 		horizontalLayout.add(currentAttemptCheckbox);
 		horizontalLayout.add(decisionSectionCheckbox);
+		horizontalLayout.add(showKgLeaderCheckbox);
+		horizontalLayout.add(showKgDeltaCheckbox);
 
 		layout.add(label);
 		layout.add(horizontalLayout);

@@ -315,8 +315,10 @@ public class JPAService {
 				.add(TechnicalOfficial.class.getName())
 				.add(TechnicalOfficialsTimetable.class.getName())
 				.add(Coach.class.getName())
-				.add(RememberedLogin.class.getName())
+		        .add(RememberedLogin.class.getName())
 		        .add(UserAccount.class.getName())
+		        .add(LocalDateAttributeConverter.class.getName())
+		        .add(LocalDateTimeAttributeConverter.class.getName())
 		        .build();
 		return vals;
 	}
@@ -426,6 +428,9 @@ public class JPAService {
 		        .put(QUERY_STARTUP_CHECKING, false).put(GENERATE_STATISTICS, false)
 		        .put(USE_REFLECTION_OPTIMIZER, false).put(USE_SECOND_LEVEL_CACHE, true).put(USE_QUERY_CACHE, false)
 		        .put(USE_STRUCTURED_CACHE, false).put(STATEMENT_BATCH_SIZE, 20)
+		        .put("hibernate.default_batch_fetch_size", 64)
+		        .put("hibernate.order_updates", true)
+		        .put("hibernate.order_inserts", true)
 		        .put(CACHE_REGION_FACTORY, "org.hibernate.cache.jcache.JCacheRegionFactory")
 		        .put("hibernate.javax.cache.provider", "org.ehcache.jsr107.EhcacheCachingProvider")
 		        .put("hibernate.javax.cache.missing_cache_strategy", "create")

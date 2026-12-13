@@ -1374,7 +1374,8 @@ public class ChampionshipTest {
             List<String> lifts = BestAthleteRankingService.inputs(lifter).lifts();
             AthleteMetadata original = AthleteMetadata.from(lifter);
             AthleteMetadata excluded = new AthleteMetadata(original.firstName(), original.lastName(), original.team(),
-                    original.federationCodes(), false, EligibleForIndividualRankingStatus.OOC_INVITED);
+                    original.federationCodes(), false, EligibleForIndividualRankingStatus.OOC_INVITED,
+                    original.extraTime());
             AuditOrigin origin = AuditOrigin.system("metadata eligibility regression");
 
             var result = AthleteRepository.saveMetadata(lifter.getId(), excluded, lifter.getMetadataUpdatedAt(),

@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.vaadin.crudui.crud.impl.GridCrud;
 import org.vaadin.crudui.layout.CrudLayout;
 
+import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.combobox.ComboBox;
 
 import app.owlcms.data.agegroup.AgeGroupRepository;
@@ -34,12 +35,65 @@ import ch.qos.logback.classic.Logger;
 public interface IFilterCascade {
 
 	final static Logger logger = (Logger) LoggerFactory.getLogger(IFilterCascade.class);
+	String REFRESH_SUPPRESS_DEPTH_KEY = IFilterCascade.class.getName() + ".refreshSuppressDepth";
+	String REFRESH_PENDING_KEY = IFilterCascade.class.getName() + ".refreshPending";
+
+	default boolean isRefreshSuppressed() {
+		ComboBox<Championship> anchor = this.getChampionshipFilter();
+		if (anchor == null) {
+			return false;
+		}
+		Integer depth = (Integer) ComponentUtil.getData(anchor, REFRESH_SUPPRESS_DEPTH_KEY);
+		return depth != null && depth > 0;
+	}
+
+	default void refreshGridIfNotSuppressed() {
+		OwlcmsCrudGrid<Athlete> grid = this.getCrudGrid();
+		if (grid == null) {
+			return;
+		}
+		ComboBox<Championship> anchor = this.getChampionshipFilter();
+		if (anchor != null && isRefreshSuppressed()) {
+			ComponentUtil.setData(anchor, REFRESH_PENDING_KEY, Boolean.TRUE);
+			return;
+		}
+		grid.refreshGrid();
+	}
+
+	/**
+	 * Runs a sequence of cascading filter updates while coalescing any intermediate
+	 * {@link #refreshGridIfNotSuppressed()} calls into a single grid refresh at the end.
+	 */
+	default void runWithSuppressedRefresh(Runnable action) {
+		ComboBox<Championship> anchor = this.getChampionshipFilter();
+		if (anchor == null) {
+			action.run();
+			return;
+		}
+		Integer prev = (Integer) ComponentUtil.getData(anchor, REFRESH_SUPPRESS_DEPTH_KEY);
+		int depth = prev != null ? prev : 0;
+		ComponentUtil.setData(anchor, REFRESH_SUPPRESS_DEPTH_KEY, depth + 1);
+		try {
+			action.run();
+		} finally {
+			ComponentUtil.setData(anchor, REFRESH_SUPPRESS_DEPTH_KEY, depth);
+			if (depth == 0) {
+				Boolean pending = (Boolean) ComponentUtil.getData(anchor, REFRESH_PENDING_KEY);
+				ComponentUtil.setData(anchor, REFRESH_PENDING_KEY, Boolean.FALSE);
+				if (Boolean.TRUE.equals(pending) && this.getCrudGrid() != null) {
+					this.getCrudGrid().refreshGrid();
+				}
+			}
+		}
+	}
 
 	default public void clearFilters() {
-		this.getAgeGroupFilter().clear();
-		this.getChampionshipFilter().clear();
-		this.getCategoryFilter().clear();
-		this.getGenderFilter().clear();
+		runWithSuppressedRefresh(() -> {
+			this.getAgeGroupFilter().clear();
+			this.getChampionshipFilter().clear();
+			this.getCategoryFilter().clear();
+			this.getGenderFilter().clear();
+		});
 	}
 
 	/**
@@ -133,7 +187,7 @@ public interface IFilterCascade {
 			this.getGenderFilter().setValue(getGender());
 			this.getGenderFilter().addValueChangeListener(e -> {
 				this.setGender(e.getValue());
-				crud.refreshGrid();
+				refreshGridIfNotSuppressed();
 			});
 			this.getGenderFilter().setWidth(placeholderWidth(this.getGenderFilter().getPlaceholder(), 8));
 			fitOverlay(this.getGenderFilter(), List.of(Gender.M, Gender.F), 8);
@@ -142,40 +196,42 @@ public interface IFilterCascade {
 	}
 
 	default public void defineSelectionListeners() {
-		Championship urlAD = getChampionship();
-		String urlAG = getAgeGroupPrefix();
+		runWithSuppressedRefresh(() -> {
+			Championship urlAD = getChampionship();
+			String urlAG = getAgeGroupPrefix();
 
-		setChampionshipSelectionListener();
-		if (urlAD != null && this.getChampionshipItems().contains(urlAD)) {
-			this.getChampionshipFilter().setValue(urlAD);
-		} else if (this.getChampionshipItems() != null && this.getChampionshipItems().size() == 1) {
-			setChampionship(this.getChampionshipItems().get(0));
-			this.getChampionshipFilter().setItems(this.getChampionshipItems());
-			this.getChampionshipFilter().setValue(this.getChampionshipItems().get(0));
-		}
+			setChampionshipSelectionListener();
+			if (urlAD != null && this.getChampionshipItems().contains(urlAD)) {
+				this.getChampionshipFilter().setValue(urlAD);
+			} else if (this.getChampionshipItems() != null && this.getChampionshipItems().size() == 1) {
+				setChampionship(this.getChampionshipItems().get(0));
+				this.getChampionshipFilter().setItems(this.getChampionshipItems());
+				this.getChampionshipFilter().setValue(this.getChampionshipItems().get(0));
+			}
 
-		setAgeGroupSelectionListener();
-		if (urlAG != null && this.getChampionshipAgeGroupPrefixes().contains(urlAG)) {
-			this.getAgeGroupFilter().setValue(urlAG);
-		} else if (this.getChampionshipAgeGroupPrefixes() != null
-		        && this.getChampionshipAgeGroupPrefixes().size() == 1) {
-			setAgeGroupPrefix(this.getChampionshipAgeGroupPrefixes().get(0));
-			this.getAgeGroupFilter().setValue(this.getChampionshipAgeGroupPrefixes().get(0));
-		}
+			setAgeGroupSelectionListener();
+			if (urlAG != null && this.getChampionshipAgeGroupPrefixes().contains(urlAG)) {
+				this.getAgeGroupFilter().setValue(urlAG);
+			} else if (this.getChampionshipAgeGroupPrefixes() != null
+			        && this.getChampionshipAgeGroupPrefixes().size() == 1) {
+				setAgeGroupPrefix(this.getChampionshipAgeGroupPrefixes().get(0));
+				this.getAgeGroupFilter().setValue(this.getChampionshipAgeGroupPrefixes().get(0));
+			}
 
-		updateCategoryFilter(getChampionship(), getAgeGroupPrefix());
-		this.getCategoryFilter().addValueChangeListener(e -> {
-			setCategoryValue(e.getValue());
-			this.getCrudGrid().refreshGrid();
+			updateCategoryFilter(getChampionship(), getAgeGroupPrefix());
+			this.getCategoryFilter().addValueChangeListener(e -> {
+				setCategoryValue(e.getValue());
+				refreshGridIfNotSuppressed();
+			});
 		});
 	}
 
 	public default void doAgeGroupPrefixRefresh(String string) {
-		setAgeGroupPrefix(string);
-		updateCategoryFilter(getChampionship(), getAgeGroupPrefix());
-		if (this.getCrudGrid() != null) {
-			this.getCrudGrid().refreshGrid();
-		}
+		runWithSuppressedRefresh(() -> {
+			setAgeGroupPrefix(string);
+			updateCategoryFilter(getChampionship(), getAgeGroupPrefix());
+			refreshGridIfNotSuppressed();
+		});
 	}
 
 	public ComboBox<String> getAgeGroupFilter();
@@ -234,7 +290,7 @@ public interface IFilterCascade {
 	public void setChampionshipItems(List<Championship> championshipItems);
 
 	default public void setChampionshipSelectionListener() {
-		this.getChampionshipFilter().addValueChangeListener(e -> {
+		this.getChampionshipFilter().addValueChangeListener(e -> runWithSuppressedRefresh(() -> {
 			// logger.debug("championshipFilter {}",e.getValue());
 			// the name of the resulting file is set as an attribute on the <a href tag that
 			// surrounds the packageDownloadButton button.
@@ -253,7 +309,7 @@ public interface IFilterCascade {
 				this.getAgeGroupFilter().setItems(new ArrayList<>());
 				this.getAgeGroupFilter().setVisible(false);
 				this.getAgeGroupFilter().setValue(null);
-				this.getCrudGrid().refreshGrid();
+				refreshGridIfNotSuppressed();
 				return;
 			}
 
@@ -279,7 +335,8 @@ public interface IFilterCascade {
 					doAgeGroupPrefixRefresh(null);
 				}
 			}
-		});
+			refreshGridIfNotSuppressed();
+		}));
 	}
 
 	public void setGender(Gender value);
@@ -299,29 +356,31 @@ public interface IFilterCascade {
 	}
 
 	public default void updateCategoryFilter(Championship ageDivision2, String ageGroupPrefix2) {
+		long t0 = System.currentTimeMillis();
+		String prefix = this.getAgeGroupPrefix();
+		if (prefix == null || prefix.isBlank()) {
+			this.getCategoryFilter().setItems(new ArrayList<>());
+			logger.info("updateCategoryFilter skipped (no ageGroupPrefix) time={}ms", System.currentTimeMillis() - t0);
+			return;
+		}
 		List<Category> categories = CategoryRepository.findByGenderDivisionAgeBW(this.getGenderFilter().getValue(),
 		        getChampionship(), null, null);
-		if (getAgeGroupPrefix() != null && !getAgeGroupPrefix().isBlank()) {
-			categories = categories.stream().filter((c) -> c.getAgeGroup().getCode().equals(getAgeGroupPrefix()))
-			        .collect(Collectors.toList());
-		}
+		categories = categories.stream().filter((c) -> c.getAgeGroup().getCode().equals(prefix))
+		        .collect(Collectors.toList());
 
-		if (this.getAgeGroupPrefix() == null || this.getAgeGroupPrefix().isBlank()) {
-			this.getCategoryFilter().setItems(new ArrayList<>());
+		Category prevValue = this.getCategoryValue();
+		this.getCategoryFilter().setItems(categories);
+		fitOverlay(this.getCategoryFilter(), categories, 8);
+		// contains is not reliable for Categories, check codes
+		if (categories != null && prevValue != null) {
+			Optional<Category> cat = categories.stream()
+			        .filter(c -> c.getComputedCode().contentEquals(prevValue.getComputedCode())).findFirst();
+			Category value = cat.isPresent() ? cat.get() : null;
+			this.getCategoryFilter().setValue(value);
 		} else {
-			Category prevValue = this.getCategoryValue();
-			this.getCategoryFilter().setItems(categories);
-			fitOverlay(this.getCategoryFilter(), categories, 8);
-			// contains is not reliable for Categories, check codes
-			if (categories != null && prevValue != null) {
-				Optional<Category> cat = categories.stream()
-				        .filter(c -> c.getComputedCode().contentEquals(prevValue.getComputedCode())).findFirst();
-				Category value = cat.isPresent() ? cat.get() : null;
-				this.getCategoryFilter().setValue(value);
-			} else {
-				this.getCategoryFilter().setValue(null);
-			}
-
+			this.getCategoryFilter().setValue(null);
 		}
+		logger.info("updateCategoryFilter prefix={} count={} time={}ms", prefix, categories.size(),
+		        System.currentTimeMillis() - t0);
 	}
 }

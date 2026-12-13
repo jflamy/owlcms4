@@ -15,6 +15,7 @@ import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
@@ -30,6 +31,7 @@ import tools.jackson.databind.node.ObjectNode;
 import app.owlcms.data.agegroup.AgeGroup;
 import app.owlcms.data.agegroup.Championship;
 import app.owlcms.data.athlete.Athlete;
+import app.owlcms.data.athlete.EligibleForIndividualRankingStatus;
 import app.owlcms.data.athlete.LiftDefinition.Changes;
 import app.owlcms.data.athlete.LiftInfo;
 import app.owlcms.data.athlete.XAthlete;
@@ -41,8 +43,10 @@ import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.Config;
 import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.group.Group;
+import app.owlcms.data.records.PersonalRecords;
 import app.owlcms.data.platform.Platform;
 import app.owlcms.data.team.Team;
+import app.owlcms.fieldofplay.ClockAllocation;
 import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.fieldofplay.IBreakTimer;
@@ -971,7 +975,6 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 		        .anyMatch(c -> c != null && !c.isScoreMedalChampionship());
 		// Total/lift ranks are withdrawn only when every shown registration category medals by score.
 		boolean scoreOnly = hasScoreMedals && !hasTotalMedals;
-		setShowLiftRanks(true);
 		setShowTotalRank(!scoreOnly);
 
 		Config displayConfig = Config.getCurrent();
@@ -980,6 +983,7 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 		        FeatureSwitch.DISPLAY_BEST_SCORE_RANK.isEffective(displayConfig),
 		        FeatureSwitch.NO_BEST_SCORE_RANK.isEffective(displayConfig)
 		                || FeatureSwitch.NO_SINCLAIR_RANK.isEffective(displayConfig));
+		setShowLiftRanks(columns.liftRanks());
 		this.showMedalScore = columns.medalScore();
 		setShowSinclair(columns.bestScore());
 		setShowSinclairRank(columns.bestRank());
@@ -1146,10 +1150,10 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 
 	private void populateRecordInfo(Map<String, Object> sb) {
 		if (this.records != null) {
-			if (this.fop.getNewRecords() != null && !this.fop.getNewRecords().isEmpty()) {
+			if (!PersonalRecords.ordinaryOnly(this.fop.getNewRecords()).isEmpty()) {
 				mapPut(sb, "recordKind", "new");
 				mapPut(sb, "recordMessage", Translator.translate("Scoreboard.NewRecord"));
-			} else if (this.fop.getChallengedRecords() != null && !this.fop.getChallengedRecords().isEmpty()) {
+			} else if (!PersonalRecords.ordinaryOnly(this.fop.getChallengedRecords()).isEmpty()) {
 				mapPut(sb, "recordKind", "attempt");
 				mapPut(sb, "recordMessage",
 				        Translator.translate("Scoreboard.RecordAttempt"));
@@ -1286,13 +1290,8 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 	}
 
 	private Integer resolveAthleteInitialWarningMillis(Integer athleteTimeAllowed) {
-		if (athleteTimeAllowed == null || athleteTimeAllowed < 1) {
-			return null;
-		}
-		if (athleteTimeAllowed == Competition.athleteTimerOneMinute) {
-			return -1;
-		}
-		return Competition.athleteTimerInitialWarning <= athleteTimeAllowed ? Competition.athleteTimerInitialWarning : -1;
+		return ClockAllocation.initialWarningMillis(getFop() != null ? getFop().getClockAllocation() : null,
+		        athleteTimeAllowed);
 	}
 
 	private Integer resolveAthleteFinalWarningMillis(Integer athleteTimeAllowed) {
@@ -1493,6 +1492,10 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 		        Boolean.toString(FeatureSwitch.DECISION_SECTION_STOPWATCH.isEffective(switches)));
 		mapPut(sb, "decisionSectionShowAgeGroups",
 		        Boolean.toString(FeatureSwitch.DECISION_SECTION_SHOW_AGE_GROUPS.isEffective(switches)));
+		mapPut(sb, "showKgDelta",
+		        Boolean.toString(FeatureSwitch.SHOW_KG_DELTA.isEffective(switches)));
+		mapPut(sb, "showKgLeader",
+		        Boolean.toString(FeatureSwitch.SHOW_KG_LEADER.isEffective(switches)));
 
 		setBoardMode(computeBoardModeName(this.fop.getState(), this.fop.getBreakType(), this.fop.getCeremonyType()));
 		mapPut(sb, "mode", getBoardMode());
@@ -1689,9 +1692,15 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 		ja.put("total", formatInt(a.getTotal()));
 		Participation mainRankings = a.getMainRankings();
 		if (mainRankings != null) {
-			ja.put("snatchRank", formatInt(mainRankings.getSnatchRank()));
-			ja.put("cleanJerkRank", formatInt(mainRankings.getCleanJerkRank()));
-			ja.put("totalRank", formatInt(mainRankings.getTotalRank()));
+			Locale locale = Config.getCurrent().getDefaultLocale();
+			EligibleForIndividualRankingStatus status = AthleteSorter.getEffectiveIndividualEligibilityStatus(a,
+			        mainRankings.getCategory());
+			ja.put("snatchRank",
+			        ScoreboardRankData.formatRank(mainRankings.getSnatchRank(), status, false, locale));
+			ja.put("cleanJerkRank",
+			        ScoreboardRankData.formatRank(mainRankings.getCleanJerkRank(), status, false, locale));
+			ja.put("totalRank",
+			        ScoreboardRankData.formatRank(mainRankings.getTotalRank(), status, true, locale));
 		} else {
 			logger.error("main rankings null for {}", a);
 		}

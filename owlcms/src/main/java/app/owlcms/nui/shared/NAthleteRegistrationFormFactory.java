@@ -37,8 +37,11 @@ import com.vaadin.flow.component.HasValue.ValueChangeEvent;
 import com.vaadin.flow.component.HasValue.ValueChangeListener;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.checkbox.CheckboxGroup;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.formlayout.FormLayout.FormItem;
 import com.vaadin.flow.component.formlayout.FormLayout.ResponsiveStep;
@@ -58,6 +61,7 @@ import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.component.textfield.Autocomplete;
+import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.Binder.Binding;
@@ -134,11 +138,13 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 	private Group currentGroup;
 	private TextField custom1Field;
 	private TextField custom2Field;
+	private TextArea extraJsonField;
 	private Athlete editedAthlete = null;
 	private RegistrationEditCheck registrationEditCheck;
 	private FormSaveTask saveTask;
 	private ComponentEventListener<ClickEvent<Button>> cancelListener;
 	private CheckboxGroup<Category> eligibleField;
+	private Button clearEligibleCategoriesButton;
 	private CheckboxGroup<String> ageGroupTeamField;
 	private CheckboxGroup<String> mixedAgeGroupTeamField;
 	private Div mixedTeamSpacer;
@@ -169,6 +175,7 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 	private TextField wrappedBWTextField;
 	private LocalizedIntegerField yobField;
 	private ComboBox<EligibleForIndividualRankingStatus> individualEligibilityField;
+	private Checkbox extraTimeField;
 	private TextField subCategoryField;
 	private NextAthleteAble previousNext;
 	private CardEntry cardEntry = CardEntry.NONE;
@@ -1017,9 +1024,18 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 
 		        Athlete::setEligibleCategories);
 		this.eligibleField.setRenderer(new TextRenderer<>(this::eligibleCategoryLabel));
-		FormItem fi1 = layoutAddFormItem(layout, this.eligibleField,
+		this.clearEligibleCategoriesButton = new Button(Translator.translate("Clear"), event -> clearEligibleCategories());
+		this.clearEligibleCategoriesButton.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_PRIMARY);
+		VerticalLayout eligibleCategoriesLayout = new VerticalLayout(this.eligibleField,
+		        this.clearEligibleCategoriesButton);
+		eligibleCategoriesLayout.setWidthFull();
+		eligibleCategoriesLayout.setPadding(false);
+		eligibleCategoriesLayout.setSpacing(false);
+		eligibleCategoriesLayout.setAlignItems(Alignment.START);
+		FormItem fi1 = layoutAddFormItem(layout, eligibleCategoriesLayout,
 		        Translator.translate("Weighin.EligibleCategories"));
 		layout.setColspan(fi1, NB_COLUMNS - 1);
+		updateClearEligibleCategoriesButton();
 
 		this.subCategoryField = new TextField();
 		this.subCategoryField.setWidth("2.2em");
@@ -1064,12 +1080,18 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 		layout.setColspan(fi2, 2);
 
 		this.individualEligibilityField = new ComboBox<>();
-		this.individualEligibilityField.setItems(EligibleForIndividualRankingStatus.values());
+		this.individualEligibilityField.setItems(EligibleForIndividualRankingStatus.selectableValues());
 		this.individualEligibilityField.setItemLabelGenerator(s -> Translator.translate("Eligibility." + s.name()));
 		bindField(this.binder.forField(this.individualEligibilityField), this.individualEligibilityField,
 		        Athlete::getEffectiveIndividualEligibilityStatus, Athlete::setIndividualEligibilityStatus);
 		FormItem fi3 = layoutAddFormItem(layout, this.individualEligibilityField, Translator.translate("Eligibility.Status"));
 		layout.setColspan(fi3, NB_COLUMNS - 2);
+
+		this.extraTimeField = new Checkbox(Translator.translate("Athlete.ExtraTime"));
+		bindField(this.binder.forField(this.extraTimeField), this.extraTimeField, Athlete::isExtraTime,
+		        Athlete::setExtraTime);
+		FormItem fi5 = layoutAddFormItem(layout, this.extraTimeField, Translator.translate("Athlete.ExtraTimeShort"));
+		layout.setColspan(fi5, NB_COLUMNS - 1);
 
 		return layout;
 	}
@@ -1187,6 +1209,18 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 		this.custom2Field.setSizeFull();
 		layoutAddFormItem(layout, this.custom2Field, Translator.translate("Custom2.Title"));
 
+		this.extraJsonField = new TextArea();
+		this.extraJsonField.setWidthFull();
+		this.extraJsonField.setMinHeight("8em");
+		bindField(this.binder.forField(this.extraJsonField)
+		        .withValidator(Athlete::isValidExtraJson, Translator.translate("Athlete.Extra.InvalidJson")),
+		        this.extraJsonField, Athlete::getExtraJson, Athlete::setExtraJson);
+		Details extraDetails = new Details(Translator.translate("Athlete.Extra.Title"), this.extraJsonField);
+		extraDetails.setWidthFull();
+		extraDetails.setOpened(false);
+		layout.add(extraDetails);
+		layout.setColspan(extraDetails, NB_COLUMNS);
+
 		return layout;
 	}
 
@@ -1238,9 +1272,10 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 		Tab informationTab = new Tab(Translator.translate("Athlete.InformationTab"));
 		Tabs tabs = new Tabs(informationTab);
 		Div panels = new Div();
-		// Both panels contribute their natural size; switching tabs must not resize or stretch the Card.
-		panels.getStyle().set("display", "grid").set("grid-template-columns", "max-content")
-		        .set("margin-top", "var(--lumo-space-m)").set("overflow", "auto");
+		// Overlay both panels without allowing either one's intrinsic width to resize the dialog.
+		panels.getStyle().set("display", "grid").set("grid-template-columns", "minmax(0, 1fr)")
+		        .set("margin-top", "var(--lumo-space-m)");
+		panels.setWidthFull();
 		FlexLayout mainLayout = new FlexLayout(tabs, panels);
 		this.saveTask = new FormSaveTask(mainLayout);
 		Component information;
@@ -1255,7 +1290,7 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 		}
 		linkRestrictedPanel(informationTab, information);
 		if (layout.cardTab()) {
-			// Zero intrinsic width, then stretched: the Card alone sets the column width, so the panel never widens the dialog.
+			// Keep the inactive information panel from contributing an intrinsic width.
 			information.getStyle().set("width", "0").set("min-width", "100%");
 		} else {
 			information.getStyle().set("width", "auto").set("min-width", "40em");
@@ -1266,7 +1301,10 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 			Tab cardTab = new Tab(Translator.translate("Card"));
 			Div cardContent = new Div();
 			cardContent.setWidth("max-content");
+			cardContent.setMaxWidth("100%");
+			cardContent.getStyle().set("overflow-x", "auto");
 			linkRestrictedPanel(cardTab, cardContent);
+			cardContent.getStyle().set("justify-self", "center");
 			panels.add(cardContent);
 			tabs.add(cardTab);
 			this.cardSelected = layout.initialTab() == RegistrationTabPolicy.Tab.CARD;
@@ -1288,7 +1326,7 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 			card.get().setCardTabSelected(this.cardSelected);
 		}
 		mainLayout.setFlexDirection(FlexDirection.COLUMN);
-		mainLayout.setWidth("max-content");
+		mainLayout.setWidth("60rem");
 		mainLayout.setMaxWidth("95vw");
 		return mainLayout;
 	}
@@ -1351,13 +1389,14 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 	/**
 	 * The lifting card as a tab. It is an independent editor with its own buttons, saved through its own conflict
 	 * check: while it is shown, the buttons of the registration form are disabled, and "Update" never saves it. It is
-	 * retained across tab switches. Cancel reloads only this editor, not the registration draft.
+	 * retained across tab switches. Cancel closes the dialog, prompting if the other tab has unsaved changes.
 	 */
 	private void addCardTab(TabSheet ts, Component footer, RegistrationTabPolicy.Layout layout, Long athleteId,
 	        boolean readOnly) {
 		Div cardContent = new Div();
 		cardContent.setWidth("max-content");
 		cardContent.setMaxWidth("100%");
+		cardContent.getStyle().set("margin", "0 auto");
 		cardContent.getStyle().set("overflow-y", "auto");
 		AtomicReference<AthleteCardFormFactory> card = new AtomicReference<>();
 		Runnable load = () -> {
@@ -1454,7 +1493,7 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 			AthleteCardFormFactory cardFactory = new AthleteCardFormFactory(this.editor, page, Athlete.class, origin)
 			        .setSharedEditor(this.saveTask, saved, discard, closedByLifting, allowInProgress);
 			container.add(cardFactory.buildNewForm(CrudOperation.UPDATE, stored, readOnly,
-			        e -> discard.run(), e -> {}, null));
+			        e -> closeImplicitly(page), e -> {}, null));
 			return cardFactory;
 		} catch (RuntimeException e) {
 			NotificationUtils.unexpectedError(logger, e, null, athleteId);
@@ -1515,6 +1554,7 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 			this.teamField.setReadOnly(false);
 			this.federationCodesField.setReadOnly(false);
 			this.individualEligibilityField.setReadOnly(false);
+			this.extraTimeField.setReadOnly(false);
 		}
 	}
 
@@ -1527,7 +1567,8 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 			return;
 		}
 		AthleteMetadata values = AthleteMetadataEdit.fromForm(this.firstNameField.getValue(), this.lastNameField.getValue(),
-		        this.teamField.getValue(), this.federationCodesField.getValue(), this.individualEligibilityField.getValue());
+		        this.teamField.getValue(), this.federationCodesField.getValue(), this.individualEligibilityField.getValue(),
+		        this.extraTimeField.getValue());
 		this.saveTask.execute(() -> {
 			if (!this.metadataWritable) {
 				throw new SecurityException("Athlete metadata is read-only");
@@ -1822,6 +1863,7 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 		});
 
 		this.eligibleField.addValueChangeListener((vc) -> {
+			updateClearEligibleCategoriesButton();
 			if (!isChangeListenersEnabled()) {
 				return;
 			}
@@ -2502,8 +2544,28 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 	public void setEligibleField(Set<Category> newEligibles) {
 		//logger.debug("setEligibleField {} {}", newEligibles.size(), newEligibles.stream().map(v -> v.longDump()).collect(Collectors.toList()));
 		eligibleField.setValue(newEligibles);
+		updateClearEligibleCategoriesButton();
 		logger.debug("{}setEligibleField {} {}", FieldOfPlay.getLoggingName(null), codes(newEligibles), LoggerUtils.whereFrom());
 		revalidateEntryTotal();
+	}
+
+	private void clearEligibleCategories() {
+		Category registrationCategory = this.categoryField.getValue();
+		Set<Category> retainedCategories = new LinkedHashSet<>();
+		if (registrationCategory != null) {
+			this.eligibleField.getValue().stream()
+			        .filter(category -> Objects.equals(category.getCode(), registrationCategory.getCode()))
+			        .findFirst()
+			        .ifPresent(retainedCategories::add);
+		}
+		setEligibleField(retainedCategories);
+	}
+
+	private void updateClearEligibleCategoriesButton() {
+		if (this.clearEligibleCategoriesButton != null) {
+			this.clearEligibleCategoriesButton
+			        .setVisible(this.eligibleField != null && this.eligibleField.getValue().size() >= 5);
+		}
 	}
 
 	// the entry total validator also checks the qualified categories against their qualifying totals

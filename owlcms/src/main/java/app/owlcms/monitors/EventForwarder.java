@@ -58,6 +58,7 @@ import app.owlcms.data.athleteSort.ScoreboardRankData;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.category.Participation;
 import app.owlcms.data.competition.Competition;
+import app.owlcms.data.records.PersonalRecords;
 import app.owlcms.data.config.Config;
 import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.group.Group;
@@ -921,7 +922,6 @@ public class EventForwarder implements BreakDisplay, HasBoardMode, IUnregister {
 		        .anyMatch(c -> c != null && !c.isScoreMedalChampionship());
 		// Total/lift ranks are withdrawn only when every shown registration category medals by score.
 		boolean scoreOnly = hasScoreMedals && !hasTotalMedals;
-		setShowLiftRanks(true);
 		setShowTotalRank(!scoreOnly);
 
 		Config displayConfig = Config.getCurrent();
@@ -930,6 +930,7 @@ public class EventForwarder implements BreakDisplay, HasBoardMode, IUnregister {
 		        FeatureSwitch.DISPLAY_BEST_SCORE_RANK.isEffective(displayConfig),
 		        FeatureSwitch.NO_BEST_SCORE_RANK.isEffective(displayConfig)
 		                || FeatureSwitch.NO_SINCLAIR_RANK.isEffective(displayConfig));
+		setShowLiftRanks(columns.liftRanks());
 		this.showMedalScore = columns.medalScore();
 		setShowSinclair(columns.bestScore());
 		setShowSinclairRank(columns.bestRank());
@@ -1092,10 +1093,10 @@ public class EventForwarder implements BreakDisplay, HasBoardMode, IUnregister {
 
 	private void createRecord(Map<String, String> sb) {
 		if (this.records != null) {
-			if (this.fop.getNewRecords() != null && !this.fop.getNewRecords().isEmpty()) {
+			if (!PersonalRecords.ordinaryOnly(this.fop.getNewRecords()).isEmpty()) {
 				mapPut(sb, "recordKind", "new");
 				mapPut(sb, "recordMessage", Translator.translate("Scoreboard.NewRecord"));
-			} else if (this.fop.getChallengedRecords() != null && !this.fop.getChallengedRecords().isEmpty()) {
+			} else if (!PersonalRecords.ordinaryOnly(this.fop.getChallengedRecords()).isEmpty()) {
 				mapPut(sb, "recordKind", "attempt");
 				mapPut(sb, "recordMessage",
 				        Translator.translate("Scoreboard.RecordAttempt"));
@@ -1319,6 +1320,11 @@ public class EventForwarder implements BreakDisplay, HasBoardMode, IUnregister {
 		mapPut(sb, "showSinclair", Boolean.toString(isShowSinclair()));
 		mapPut(sb, "showSinclairRank", Boolean.toString(isShowSinclairRank()));
 		mapPut(sb, "showBodyWeight", Boolean.toString(FeatureSwitch.DISPLAY_BODY_WEIGHT.isEffective()));
+		Config switches = Config.getCurrent();
+		mapPut(sb, "showKgDelta",
+		        Boolean.toString(FeatureSwitch.SHOW_KG_DELTA.isEffective(switches)));
+		mapPut(sb, "showKgLeader",
+		        Boolean.toString(FeatureSwitch.SHOW_KG_LEADER.isEffective(switches)));
 
 		if (this.groupAthletes != null) {
 			mapPut(sb, "groupAthletes", this.groupAthletes.toString());

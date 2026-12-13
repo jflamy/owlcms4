@@ -272,6 +272,10 @@ public abstract class OwlcmsCrudFormFactory<T> extends DefaultCrudFormFactory<T>
 		return hasErrors;
 	}
 
+	public Component buildCaptionBadge(CrudOperation operation, T domainObject) {
+		return null;
+	}
+
 	/**
 	 * Utility method to avoid unreadable cast (Class<? extends HasValueAndElement<?, ?>>) when using WrappedTextField subclasses
 	 *

@@ -51,6 +51,10 @@ final class RecordGrid extends OwlcmsCrudGrid<RecordEvent> {
 		refreshGrid();
 	}
 
+	void refreshFromRepository() {
+		findAllButtonClicked();
+	}
+
 	@Override
 	public void refreshGrid() {
 		reloadGridData();

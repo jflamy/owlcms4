@@ -126,7 +126,8 @@ public class LiftingSessionStatusTest {
 		select(this.gA);
 		AthleteMetadata original = AthleteMetadata.from(draft);
 		AthleteMetadata corrected = new AthleteMetadata(original.firstName(), "Corrected", original.team(),
-		        original.federationCodes(), original.eligibleForIndividualRanking(), original.individualEligibilityStatus());
+		        original.federationCodes(), original.eligibleForIndividualRanking(), original.individualEligibilityStatus(),
+		        original.extraTime());
 		Long metadataStamp;
 		synchronized (this.fop) {
 			metadataStamp = AthleteRepository.saveMetadata(draft.getId(), corrected, draft.getMetadataUpdatedAt(),

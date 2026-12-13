@@ -120,6 +120,18 @@ public class NotificationUtils {
 	}
 
 	/**
+	 * Bottom-left toast that stays open until the caller closes it (for example when a background task finishes).
+	 * Call on the UI thread or from {@code ui.access}.
+	 */
+	public static Notification workingToast(String text) {
+		Notification n = new Notification(text);
+		n.setPosition(Position.BOTTOM_START);
+		n.setDuration(0);
+		n.open();
+		return n;
+	}
+
+	/**
 	 * A save refused because the same settings were saved after the page was opened. Nothing was written.
 	 *
 	 * @param savedBy who made that save; null or blank when unknown

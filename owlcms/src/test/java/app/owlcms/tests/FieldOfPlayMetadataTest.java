@@ -148,7 +148,7 @@ public class FieldOfPlayMetadataTest {
             fop.fopEventPost(new FOPEvent.TimeStarted(this));
             Opening opening = AthleteMetadataEdit.open(lifter.getId());
             AthleteMetadata values = AthleteMetadataEdit.fromForm("Fixed", "Corrected", "Other team", "EWF",
-                    EligibleForIndividualRankingStatus.ELIGIBLE);
+                    EligibleForIndividualRankingStatus.ELIGIBLE, false);
             long sequence = fop.getUiEventSequence();
             int remaining = this.athleteTimer.getTimeRemaining();
             FutureTask<MetadataSaveResult> save = new FutureTask<>(
@@ -254,7 +254,7 @@ public class FieldOfPlayMetadataTest {
 
         MetadataSaveResult first = fop.updateAthlete(lifter.getId(), corrected(stored, "IWF"), openedWith, origin);
         MetadataSaveResult second = fop.updateAthlete(lifter.getId(),
-                new AthleteMetadata("Other", "Person", "Elsewhere", "IWF", true, null), openedWith, origin);
+                new AthleteMetadata("Other", "Person", "Elsewhere", "IWF", true, null, false), openedWith, origin);
 
         assertTrue(first.saved());
         assertTrue(second.stale());
@@ -546,7 +546,7 @@ public class FieldOfPlayMetadataTest {
     private static AthleteMetadata corrected(Athlete stored, String federations, String firstName) {
         AthleteMetadata original = AthleteMetadata.from(stored);
         return new AthleteMetadata(firstName, "Corrected", "Other team", federations,
-                original.eligibleForIndividualRanking(), original.individualEligibilityStatus());
+                original.eligibleForIndividualRanking(), original.individualEligibilityStatus(), original.extraTime());
     }
 
     private static List<Long> ids(List<Athlete> list) {

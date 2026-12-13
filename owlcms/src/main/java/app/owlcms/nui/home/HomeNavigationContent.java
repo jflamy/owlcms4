@@ -608,8 +608,7 @@ public class HomeNavigationContent extends BaseNavigationContent implements Navi
 		// The default time zone has already been overridden if specified in the database or environment.
 		String tzId = TimeZone.getDefault().getID().replaceAll("/", "_");
 
-		// use numeric address to avoid possible issues with DNS caching
-		String usageStr = "http://143.110.208.71/?"
+		String usageStr = "https://usage.jflamy.dev/?"
 		        + "&version=" + this.currentVersionString
 		        + "&localdate=" + LocalDate.now().toString()
 		        + "&localtime=" + LocalTime.now().toString()

@@ -114,6 +114,14 @@ final class V2Mixins {
 		abstract int getCategoryScoreRank();
 
 		@JsonIgnore(false)
+		@JsonProperty
+		abstract int getCategoryScoreKgDelta();
+
+		@JsonIgnore(false)
+		@JsonProperty
+		abstract int getCategoryScoreKgTop();
+
+		@JsonIgnore(false)
 		@JsonProperty(access = JsonProperty.Access.READ_ONLY)
 		abstract Double getCategoryScore();
 
@@ -237,6 +245,13 @@ final class V2Mixins {
 	abstract static class ChampionshipMixin {
 		@JsonIgnore
 		Long id;
+
+		/** The qualifying total policies in force (IMWA rules replace the stored values); read back as stored values. */
+		@JsonProperty("qualifyingTotalRequiredForMedals")
+		abstract boolean isQualifyingTotalRequiredForMedals();
+
+		@JsonProperty("qualifyingTotalRequiredForRanking")
+		abstract boolean isQualifyingTotalRequiredForRanking();
 	}
 
 	abstract static class TimetableEntryMixin {
