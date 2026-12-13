@@ -19,6 +19,7 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.NativeLabel;
 import com.vaadin.flow.component.orderedlayout.FlexLayout;
@@ -44,6 +45,7 @@ import com.vaadin.flow.router.Route;
 import app.owlcms.apputils.queryparameters.SoundParameters;
 import app.owlcms.components.elements.PlatesElement;
 import app.owlcms.data.athlete.Athlete;
+import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.platform.Platform;
 import app.owlcms.data.platform.PlatformRepository;
 import app.owlcms.fieldofplay.FOPEvent;
@@ -206,6 +208,15 @@ public class TCContent extends AthleteGridContent implements HasDynamicTitle {
 		this.plates = new PlatesElement();
 		this.plates.setId("loadchart");
 		this.plates.getStyle().set("font-size", "150%");
+		boolean threeD = FeatureSwitch.THREE_D_ATTEMPT_BOARD.isEffective();
+		this.plates.getElement().getClassList().set("threeD", threeD);
+		// the 3D look sizes the plates from the enclosing .barbell container
+		Div barbell = new Div(this.plates);
+		barbell.addClassName("barbell");
+		if (threeD) {
+			barbell.setWidth("100%");
+			barbell.setHeight("50vh");
+		}
 
 		FormLayout largePlates = new FormLayout();
 		FormLayout smallPlates = new FormLayout();
@@ -338,7 +349,7 @@ public class TCContent extends AthleteGridContent implements HasDynamicTitle {
 		                : ValidationResult.ok())
 		        .bind(Platform::getNonStandardBarWeight, Platform::setNonStandardBarWeight);
 
-		VerticalLayout platesDisplay = new VerticalLayout(this.plates);
+		VerticalLayout platesDisplay = new VerticalLayout(barbell);
 		platesDisplay.setAlignItems(Alignment.CENTER);
 		Button applyButton = new Button(Translator.translate("Apply"));
 		applyButton.setThemeName("primary");
@@ -354,7 +365,7 @@ public class TCContent extends AthleteGridContent implements HasDynamicTitle {
 					// Notify other UIs that equipment changed
 					targetFop.fopEventPost(new FOPEvent.BarbellOrPlatesChanged(this));
 					this.plates.computeImageArea(targetFop, true);
-					platesDisplay.add(this.plates);
+					platesDisplay.add(barbell);
 				}
 			} catch (ValidationException e1) {
 			}

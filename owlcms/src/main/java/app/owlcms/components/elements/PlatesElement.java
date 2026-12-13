@@ -94,7 +94,7 @@ public class PlatesElement extends FlexLayout {
 				plate.getElement().getClassList().add("plate");
 			} else if (fop.isLightBarInUse() && (style.startsWith("bar"))) {
 				int barWeight = fop.getBarWeight();
-				if (outline) {
+				if (outline && !this.getClassNames().contains("threeD")) {
 					plate.getElement().getStyle().set("outline-color", "black");
 					plate.getElement().getStyle().set("outline-width", "thin");
 					plate.getElement().getStyle().set("outline-style", "solid");
