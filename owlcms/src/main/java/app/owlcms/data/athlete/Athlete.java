@@ -1612,7 +1612,7 @@ public class Athlete {
 			scoringSystem = ageGroup != null ? ageGroup.computedBestAthleteScoringSystem()
 					: Championship.of(null).getEffectiveBestAthleteScoringSystem();
 		}
-		return Ranking.getRankingValue(this, scoringSystem);
+		return Ranking.getRankingValue(this, scoringSystem, JXLSWorkbookStreamSource.isIncludeScoresWithoutTotalThreadLocal());
 	}
 
 	/**

@@ -249,7 +249,7 @@ public class PAthlete extends Athlete implements IRankHolder {
 		if (scoringSystem == null) {
 			scoringSystem = Championship.of(null).getEffectiveBestAthleteScoringSystem();
 		}
-		return Ranking.getRankingValue(this.a, scoringSystem);
+		return Ranking.getRankingValue(this.a, scoringSystem, JXLSWorkbookStreamSource.isIncludeScoresWithoutTotalThreadLocal());
 	}
 
 	@Override

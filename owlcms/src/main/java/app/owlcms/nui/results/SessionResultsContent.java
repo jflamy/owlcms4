@@ -96,7 +96,7 @@ public class SessionResultsContent extends AthleteGridContent implements HasDyna
 		jexlLogger.setLevel(Level.ERROR);
 	}
 
-	public static Grid<Athlete> createResultGrid(Ranking scoringSystem) {
+	public static Grid<Athlete> createResultGrid(Ranking scoringSystem, boolean includeScoresWithoutTotal) {
 		Grid<Athlete> grid = new Grid<>(Athlete.class, false);
 		grid.getThemeNames().add("row-stripes");
 		ThemeList themes = grid.getThemeNames();
@@ -135,7 +135,7 @@ public class SessionResultsContent extends AthleteGridContent implements HasDyna
 		// NumberRenderer<Athlete> renderer;
 		// renderer = new NumberRenderer<>(a -> Ranking.getRankingValue(a, scoringSystem), "%.2f", OwlcmsSession.getLocale(), "0000.00");
 		grid.addColumn(
-		        a -> computeScore(scoringSystem, a))
+		        a -> computeScore(scoringSystem, includeScoresWithoutTotal, a))
 		        //.setSortProperty("bestAthleteScore")
 		        .setHeader(
 		                // Translator.translate("Ranking." + scoringSystem
@@ -149,7 +149,7 @@ public class SessionResultsContent extends AthleteGridContent implements HasDyna
 		return grid;
 	}
 
-	public static String computeScore(Ranking scoringSystem, Athlete a) {
+	public static String computeScore(Ranking scoringSystem, boolean includeScoresWithoutTotal, Athlete a) {
 		var compSS = Championship.of(null).getEffectiveBestAthleteScoringSystem();
 		var registrationCategory = a.getRegistrationCategory();
 		var ageGroup = registrationCategory != null ? registrationCategory.getAgeGroup() : null;
@@ -165,7 +165,7 @@ public class SessionResultsContent extends AthleteGridContent implements HasDyna
 			// defensive
 			ss = compSS;
 		}
-		return Ranking.getScoringTitle(ss) + " " + String.format(OwlcmsSession.getLocale(), "%7.2f", Ranking.getRankingValue(a, ss));
+		return Ranking.getScoringTitle(ss) + " " + String.format(OwlcmsSession.getLocale(), "%7.2f", Ranking.getRankingValue(a, ss, includeScoresWithoutTotal));
 	}
 
 	public static String formatBlankRank(Integer total) {
@@ -196,6 +196,7 @@ public class SessionResultsContent extends AthleteGridContent implements HasDyna
 	private Checkbox includeRecords;
 	private Checkbox medalsOnly;
 	private ScoringSystemSelect rankingSelector;
+	private Checkbox includeScoresWithoutTotal;
 	private Ranking scoringSystem;
 
 	/**
@@ -213,7 +214,7 @@ public class SessionResultsContent extends AthleteGridContent implements HasDyna
 	 */
 	@Override
 	public AthleteCrudGrid createCrudGrid(OwlcmsCrudFormFactory<Athlete> crudFormFactory) {
-		Grid<Athlete> grid = SessionResultsContent.createResultGrid(this.getScoringSystem());
+		Grid<Athlete> grid = SessionResultsContent.createResultGrid(this.getScoringSystem(), isIncludeScoresWithoutTotal());
 
 		OwlcmsGridLayout gridLayout = new OwlcmsGridLayout(Athlete.class);
 		AthleteCrudGrid crudGrid = new AthleteCrudGrid(Athlete.class, gridLayout, crudFormFactory, grid) {
@@ -552,6 +553,15 @@ public class SessionResultsContent extends AthleteGridContent implements HasDyna
 			ScoringSystemSelect scoringCombo = new ScoringSystemSelect(Translator.translate("Ranking.BestAthlete"));
 			this.setRankingSelector(scoringCombo);
 			getCrudLayout(crud).addFilterComponent(scoringCombo);
+			this.includeScoresWithoutTotal = new Checkbox(
+			        Translator.translate("Results.ComputeScoresFor", Translator.translate("Results.DNF")));
+			this.includeScoresWithoutTotal.addValueChangeListener(event -> {
+				if (!event.isFromClient()) {
+					return;
+				}
+				resetGrid();
+			});
+			getCrudLayout(crud).addFilterComponent(this.includeScoresWithoutTotal);
 			scoringCombo.addValueChangeListener(event -> {
 				if (!event.isFromClient()) {
 					return;
@@ -595,6 +605,7 @@ public class SessionResultsContent extends AthleteGridContent implements HasDyna
 			        rs.setRespectNoInterimScoresInResults(true);
 			        Ranking computeScoringSystem = computeScoringSystem();
 			        rs.setBestLifterScoringSystem(computeScoringSystem);
+			        rs.setIncludeScoresWithoutTotal(isIncludeScoresWithoutTotal());
 			        rs.setIncludeRecords(Boolean.TRUE.equals(this.includeRecords.getValue()));
 			        // group may have been edited since the page was loaded
 			        rs.setGroup(this.getCurrentGroup() != null ? GroupRepository.getById(this.getCurrentGroup().getId()) : null);
@@ -615,6 +626,7 @@ public class SessionResultsContent extends AthleteGridContent implements HasDyna
 			        JXLSMedalsSheet rs = new JXLSMedalsSheet();
 			        Ranking computeScoringSystem = computeScoringSystem();
 			        rs.setBestLifterScoringSystem(computeScoringSystem);
+			        rs.setIncludeScoresWithoutTotal(isIncludeScoresWithoutTotal());
 			        // group may have been edited since the page was loaded
 			        rs.setGroup(this.getCurrentGroup() != null ? GroupRepository.getById(this.getCurrentGroup().getId()) : null);
 			        return rs;
@@ -634,6 +646,7 @@ public class SessionResultsContent extends AthleteGridContent implements HasDyna
 			        JXLSResultSheet rs = new JXLSResultSheet(false);
 			        Ranking computeScoringSystem = computeScoringSystem();
 			        rs.setBestLifterScoringSystem(computeScoringSystem);
+			        rs.setIncludeScoresWithoutTotal(isIncludeScoresWithoutTotal());
 			        // group may have been edited since the page was loaded
 			        rs.setGroup(this.getCurrentGroup() != null ? GroupRepository.getById(this.getCurrentGroup().getId()) : null);
 			        return rs;
@@ -672,6 +685,10 @@ public class SessionResultsContent extends AthleteGridContent implements HasDyna
 		return this.currentGroup;
 	}
 
+	private boolean isIncludeScoresWithoutTotal() {
+		return this.includeScoresWithoutTotal != null && Boolean.TRUE.equals(this.includeScoresWithoutTotal.getValue());
+	}
+
 	private ScoringSystemSelect getRankingSelector() {
 		return this.rankingSelector;
 	}
@@ -683,7 +700,7 @@ public class SessionResultsContent extends AthleteGridContent implements HasDyna
 	private void resetGrid() {
 		Ranking selectedScoringSystem = getRankingSelector() != null
 		        ? getRankingSelector().getRanking() : getScoringSystem();
-		Grid<Athlete> newGrid = SessionResultsContent.createResultGrid(selectedScoringSystem);
+		Grid<Athlete> newGrid = SessionResultsContent.createResultGrid(selectedScoringSystem, isIncludeScoresWithoutTotal());
 		this.getCrudGrid().replaceGrid(newGrid);
 		this.getCrudGrid().refreshGrid();
 	}

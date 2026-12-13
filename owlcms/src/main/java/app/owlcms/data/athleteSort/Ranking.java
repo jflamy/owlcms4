@@ -88,6 +88,20 @@ public enum Ranking {
 	}
 
 
+	/**
+	 * Ranking value for the best-athlete score column of the result documents.
+	 *
+	 * @param curLifter                the athlete
+	 * @param rankingType              the scoring system
+	 * @param includeScoresWithoutTotal if true, an athlete who finished without a total keeps the score computed
+	 *                                 from the best snatch and best clean and jerk; if false, that score is 0
+	 * @return the score
+	 */
+	public static double getRankingValue(Athlete curLifter, Ranking rankingType, boolean includeScoresWithoutTotal) {
+		return includeScoresWithoutTotal ? getRankingValueForDelta(curLifter, rankingType)
+		        : getRankingValue(curLifter, rankingType);
+	}
+
 	private static Ranking resolveRankingType(Athlete curLifter, Ranking rankingType) {
 		if (rankingType == CATEGORY_SCORE) {
 			return curLifter.getComputedScoringSystem();

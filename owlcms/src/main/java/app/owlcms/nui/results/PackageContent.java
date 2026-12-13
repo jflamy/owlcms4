@@ -110,6 +110,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 	private Checkbox includeRecords;
 	private Checkbox includeUnfinishedCategories;
 	private ScoringSystemSelect rankingSelector;
+	private Checkbox includeScoresWithoutTotal;
 	private Ranking scoringSystem;
 	private boolean winnersOnly;
 
@@ -535,7 +536,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 	 */
 	@Override
 	protected AthleteCrudGrid createCrudGrid(OwlcmsCrudFormFactory<Athlete> crudFormFactory) {
-		Grid<Athlete> grid = SessionResultsContent.createResultGrid(this.getScoringSystem());
+		Grid<Athlete> grid = SessionResultsContent.createResultGrid(this.getScoringSystem(), isIncludeScoresWithoutTotal());
 
 		OwlcmsGridLayout gridLayout = new OwlcmsGridLayout(Athlete.class);
 		AthleteCrudGrid crudGrid = new AthleteCrudGrid(Athlete.class, gridLayout, crudFormFactory, grid) {
@@ -588,6 +589,15 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 			ScoringSystemSelect scoringCombo = new ScoringSystemSelect(Translator.translate("Ranking.BestAthlete"));
 			this.setRankingSelector(scoringCombo);
 			getCrudLayout(crud).addFilterComponent(scoringCombo);
+			this.includeScoresWithoutTotal = new Checkbox(
+			        Translator.translate("Results.ComputeScoresFor", Translator.translate("Results.DNF")));
+			this.includeScoresWithoutTotal.addValueChangeListener(event -> {
+				if (!event.isFromClient()) {
+					return;
+				}
+				resetGrid();
+			});
+			getCrudLayout(crud).addFilterComponent(this.includeScoresWithoutTotal);
 			scoringCombo.addValueChangeListener(event -> {
 				if (!event.isFromClient()) {
 					return;
@@ -602,7 +612,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 				setScoringSystem(initialValue); // Set field on first initialization
 			}
 			if (initialValue != initialGridScoringSystem) {
-				getCrudGrid().replaceGrid(SessionResultsContent.createResultGrid(initialValue));
+				getCrudGrid().replaceGrid(SessionResultsContent.createResultGrid(initialValue, isIncludeScoresWithoutTotal()));
 			}
 
 			winnersOnlyCheckbox.setValue(this.winnersOnly);
@@ -705,6 +715,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 		        Ranking computeScoringSystem = computeScoringSystem();
 			        logger.debug("setBestLifterScoringSystem {} {}", computeScoringSystem);
 			        rs.setBestLifterScoringSystem(computeScoringSystem);
+			        rs.setIncludeScoresWithoutTotal(isIncludeScoresWithoutTotal());
 
 			        List<Athlete> all = (List<Athlete>) findAll();
 			        rs.setSortedAthletes(all);
@@ -735,6 +746,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 					Ranking computeScoringSystem = computeScoringSystemForBook();
 					logger.debug("setBestLifterScoringSystem {} {}", computeScoringSystem);
 					rs.setBestLifterScoringSystem(computeScoringSystem);
+					rs.setIncludeScoresWithoutTotal(isIncludeScoresWithoutTotal());
 					return rs;
 				},
 				"/templates/competitionBook",
@@ -763,6 +775,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 
 			        Ranking computeScoringSystem = computeScoringSystem();
 			        rs.setBestLifterScoringSystem(computeScoringSystem);
+			        rs.setIncludeScoresWithoutTotal(isIncludeScoresWithoutTotal());
 			        return rs;
 		        },
 		        "/templates/competitionResults",
@@ -773,6 +786,10 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 		this.downloadDialog.setProcessingMessage(Translator.translate("LongProcessing"));
 		Button resultsButton = this.downloadDialog.createDownloadButton();
 		return resultsButton;
+	}
+
+	private boolean isIncludeScoresWithoutTotal() {
+		return this.includeScoresWithoutTotal != null && Boolean.TRUE.equals(this.includeScoresWithoutTotal.getValue());
 	}
 
 	private ScoringSystemSelect getRankingSelector() {
@@ -788,7 +805,7 @@ public class PackageContent extends AthleteGridContent implements HasDynamicTitl
 		Ranking selectedScoringSystem = getRankingSelector() != null
 		        ? getRankingSelector().getRanking()
 		        : getScoringSystem();
-		Grid<Athlete> newGrid = SessionResultsContent.createResultGrid(selectedScoringSystem);
+		Grid<Athlete> newGrid = SessionResultsContent.createResultGrid(selectedScoringSystem, isIncludeScoresWithoutTotal());
 		
 		// Replace just the grid component, preserving all filters and layout
 		this.getCrudGrid().replaceGrid(newGrid);
