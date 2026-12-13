@@ -1087,7 +1087,7 @@ public class EventForwarder implements BreakDisplay, HasBoardMode, IUnregister {
 			mapPut(sb, "decisionEventType", det.name());
 		}
 
-		dumpMap("*** createJuryDecision", e.getTrace(), sb);
+		// dumpMap("*** createJuryDecision", e.getTrace(), sb);
 		return sb;
 	}
 

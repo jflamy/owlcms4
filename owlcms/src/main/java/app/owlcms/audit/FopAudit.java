@@ -7,6 +7,7 @@ import java.util.Map;
 
 import app.owlcms.data.athlete.Athlete;
 import app.owlcms.fieldofplay.ClockAllocation;
+import app.owlcms.fieldofplay.CountdownType;
 import app.owlcms.fieldofplay.FOPEvent;
 import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.fieldofplay.FieldOfPlay;
@@ -152,7 +153,9 @@ public final class FopAudit {
 		if (event instanceof FOPEvent.BreakStarted breakStarted) {
 			details.put("type", breakStarted.getBreakType());
 			details.put("countdown", breakStarted.getCountdownType());
-			details.put("remainingMillis", breakStarted.getTimeRemaining());
+			// a break without a countdown (jury, technical) has no time remaining, whatever the timer holds
+			details.put("remainingMillis", breakStarted.getCountdownType() == CountdownType.INDEFINITE ? null
+					: breakStarted.getTimeRemaining());
 			details.put("target", breakStarted.getTargetTime());
 		} else if (event instanceof FOPEvent.BreakPaused breakPaused) {
 			details.put("remainingMillis", breakPaused.getTimeRemaining());

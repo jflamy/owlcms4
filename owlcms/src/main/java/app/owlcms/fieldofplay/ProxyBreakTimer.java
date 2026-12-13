@@ -14,6 +14,7 @@ import java.util.TimerTask;
 import org.apache.commons.lang3.time.DurationFormatUtils;
 import org.slf4j.LoggerFactory;
 
+import app.owlcms.audit.AuditActor;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.uievents.BreakType;
 import app.owlcms.uievents.CeremonyType;
@@ -334,7 +335,10 @@ public class ProxyBreakTimer implements IProxyTimer, IBreakTimer {
 			// logger.debug("timeOver \n{}", LoggerUtils.whereFrom());
 			getFop().emitBreakTimeOver();
 			getFop().pushOutUIEvent(new UIEvent.BreakDone(origin, getFop().getBreakType(), getFop()));
-			getFop().fopEventPost(new FOPEvent.BreakDone(getFop().getBreakType(), origin));
+			// the break timer ran out: the end is the system's, whatever page started the break
+			FOPEvent.BreakDone breakDone = new FOPEvent.BreakDone(getFop().getBreakType(), origin);
+			breakDone.setAuditActor(AuditActor.system());
+			getFop().fopEventPost(breakDone);
 		}
 	}
 

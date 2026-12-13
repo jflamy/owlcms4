@@ -1144,7 +1144,7 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 		if (adjudication != null) {
 			sb.put("adjudicationDecision", adjudication);
 		}
-		dumpMap("*** createJuryDecision", e.getTrace(), sb);
+		// dumpMap("*** createJuryDecision", e.getTrace(), sb);
 		return sb;
 	}
 

@@ -12,7 +12,7 @@ import java.util.TimerTask;
 import org.apache.commons.lang3.time.DurationFormatUtils;
 import org.slf4j.LoggerFactory;
 
-
+import app.owlcms.audit.AuditActor;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.uievents.UIEvent;
 import app.owlcms.utils.LoggerUtils;
@@ -295,7 +295,10 @@ public class ProxyAthleteTimer implements IProxyTimer {
 			owner = this.serverTimer;
 			if (!getFop().isAthleteTimeoutEmitted()) {
 				getFop().emitTimeOver();
-				getFop().fopEventPost(new FOPEvent.TimeOver(origin));
+				// the clock ran out: the time-over is the system's, whatever page started the clock
+				FOPEvent.TimeOver timeOver = new FOPEvent.TimeOver(origin);
+				timeOver.setAuditActor(AuditActor.system());
+				getFop().fopEventPost(timeOver);
 			}
 		}
 		// Allow the buzzer to propagate without blocking FieldOfPlay commands.

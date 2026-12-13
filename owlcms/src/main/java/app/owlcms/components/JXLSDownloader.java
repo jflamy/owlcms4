@@ -50,7 +50,6 @@ import app.owlcms.utils.LoggerUtils;
 import app.owlcms.utils.Resource;
 import app.owlcms.utils.ResourceWalker;
 import app.owlcms.utils.TemplateResourceUtils;
-import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 
 public class JXLSDownloader {
@@ -89,7 +88,6 @@ public class JXLSDownloader {
 	        BiConsumer<Competition, String> templateNameSetter,
 	        String dialogTitle,
 	        String buttonLabel) {
-		this.logger.setLevel(Level.DEBUG);
 		this.streamSourceSupplier = streamSourceSupplier;
 		this.resourceDirectoryLocation = resourceDirectoryLocation;
 		this.templateNameGetter = templateNameGetter;
@@ -111,7 +109,6 @@ public class JXLSDownloader {
 	        String resourceDirectoryLocation,
 	        String templateName,
 	        String buttonLabel) {
-		this.logger.setLevel(Level.DEBUG);
 		this.streamSourceSupplier = streamSourceSupplier;
 		this.resourceDirectoryLocation = resourceDirectoryLocation;
 		this.templateNameGetter = c -> {
@@ -138,7 +135,6 @@ public class JXLSDownloader {
 	        String templateName,
 	        String buttonLabel,
 	        Predicate<String> nameFilter) {
-		this.logger.setLevel(Level.DEBUG);
 		this.streamSourceSupplier = streamSourceSupplier;
 		this.resourceDirectoryLocation = resourceDirectoryLocation;
 		this.templateNameGetter = c -> {

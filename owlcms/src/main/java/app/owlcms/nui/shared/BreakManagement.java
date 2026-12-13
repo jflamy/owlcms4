@@ -70,7 +70,6 @@ import app.owlcms.uievents.CeremonyType;
 import app.owlcms.uievents.UIEvent;
 import app.owlcms.utils.LoggerUtils;
 import app.owlcms.utils.URLUtils;
-import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 
 @SuppressWarnings("serial")
@@ -141,7 +140,6 @@ public class BreakManagement extends BaseContent implements BreakController {
 	BreakManagement(Principal principal, FieldOfPlay fop, BreakType requestedBreak,
 	        CountdownType requestedCountdownType, Integer countdownSecondsRemaining, Dialog parentDialog, Object origin) {
 		super(principal);
-		this.logger.setLevel(Level.DEBUG);
 		FieldOfPlay effectiveFop = Objects.requireNonNull(fop, "FieldOfPlay required");
 		if (this.logger.isDebugEnabled()) {
 			this.logger.debug("{}BreakManagement request {} {} {} {}",
@@ -160,7 +158,7 @@ public class BreakManagement extends BaseContent implements BreakController {
 		} else if (effectiveFop.getState() == FOPState.BREAK) {
 			this.requestedBreak = null;
 			this.requestedCountdownType = null;
-			initFromFOP(parentDialog);
+			initFromFOP(parentDialog, origin);
 			return;
 		} else if (requestedBreak == null && effectiveFop.getState() != FOPState.BREAK) {
 			this.requestedBreak = BreakType.TECHNICAL;
@@ -190,12 +188,11 @@ public class BreakManagement extends BaseContent implements BreakController {
 	 */
 	BreakManagement(Principal principal, FieldOfPlay fop, Dialog parentDialog, Object origin) {
 		super(principal);
-		this.logger.setLevel(Level.DEBUG);
 		this.requestedBreak = null;
 		this.requestedCountdownType = null;
 		this.fop = Objects.requireNonNull(fop, "FieldOfPlay required");
 		setFop(this.fop);
-		initFromFOP(parentDialog);
+		initFromFOP(parentDialog, origin);
 	}
     
 	private String logPrefix() {
@@ -820,7 +817,7 @@ public class BreakManagement extends BaseContent implements BreakController {
 		this.setCountdownType(CountdownType.DURATION);
 	}
 
-	private void initFromFOP(Dialog parentDialog) {
+	private void initFromFOP(Dialog parentDialog, Object origin) {
 		if (this.logger.isDebugEnabled()) {
 			this.logger.debug("{}BreakManagement FOP", logPrefix());
 		}
@@ -831,7 +828,7 @@ public class BreakManagement extends BaseContent implements BreakController {
 
 		CountdownType countdownType2 = this.fop.getCountdownType();
 		BreakType breakType2 = this.fop.getBreakType();
-		initState(this.origin,
+		initState(origin,
 		        breakType2 != null ? breakType2
 		                : (this.requestedBreak != null ? this.requestedBreak : BreakType.TECHNICAL),
 		        countdownType2 != null ? countdownType2 : mapBreakTypeToDurationValue(breakType2));

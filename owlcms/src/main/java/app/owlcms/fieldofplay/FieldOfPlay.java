@@ -1428,9 +1428,9 @@ public class FieldOfPlay implements IUnregister {
 					doPossiblySoloRefereeUpdate(e);
 				} else if (e instanceof WeightChange) {
 					// we need to defer the weight change event until the decision has been shown
-					this.logger.debug("{}weight change during down {} {} {}", FieldOfPlay.getLoggingName(this),
-							e.getAthlete(), this.getPreviousAthlete(),
-							this.getCurAthlete());
+					this.logger.debug("{}weight change during down deferred: athlete={} previous={} current={}",
+							FieldOfPlay.getLoggingName(this), shortName(e.getAthlete()), shortName(this.getPreviousAthlete()),
+							shortName(this.getCurAthlete()));
 					this.deferredWeightChanges.add((WeightChange) e);
 				} else if (e instanceof TimeStarted) {
 					// needed if decision has been given too early (e.g. bar did not reach the knees
@@ -1477,10 +1477,9 @@ public class FieldOfPlay implements IUnregister {
 					}
 				} else if (e instanceof WeightChange) {
 					// we need to defer the weight change event until the decision has been shown
-					this.logger.debug("{}weight change during decision visible {} {} {}",
-							FieldOfPlay.getLoggingName(this), e.getAthlete(),
-							this.getPreviousAthlete(),
-							this.getCurAthlete());
+					this.logger.debug("{}weight change during decision visible deferred: athlete={} previous={} current={}",
+							FieldOfPlay.getLoggingName(this), shortName(e.getAthlete()), shortName(this.getPreviousAthlete()),
+							shortName(this.getCurAthlete()));
 					this.deferredWeightChanges.add((WeightChange) e);
 				} else if (e instanceof DecisionReset) {
 					finishDecisionDisplay(e);
@@ -3591,7 +3590,6 @@ public class FieldOfPlay implements IUnregister {
 			}
 			switch (newBreak) {
 				case JURY:
-					logger.debug("{}Jury break notification", FieldOfPlay.getLoggingName(this));
 					if (this.panelReview) {
 						// Adjudication Panel Review: the jury votes are kept (they are cleared when the vote is
 						// called). The referees are not summoned here; Call for Votes (Summon All or Deliberation on
@@ -3906,8 +3904,6 @@ public class FieldOfPlay implements IUnregister {
 	 * @param refIndex
 	 */
 	private void processJuryMemberDecisions(Object origin, int refIndex) {
-		this.logger.debug("process jury member decisions {} {} {} {}", getJurySize(),
-				getJuryMemberDecision()[0], getJuryMemberDecision()[1], getJuryMemberDecision()[2]);
 		int jurySize = getJurySize();
 		showJuryMemberDecisionReceived(this, refIndex, getJuryMemberDecision(), jurySize);
 		int nbRed = 0;
@@ -3924,6 +3920,9 @@ public class FieldOfPlay implements IUnregister {
 				nbDecisions++;
 			}
 		}
+		this.logger.info("{}jury decisions processed: member={} jury={} red={} white={} total={}",
+				FieldOfPlay.getLoggingName(this), refIndex + 1,
+				Arrays.asList(Arrays.copyOf(getJuryMemberDecision(), jurySize)), nbRed, nbWhite, nbDecisions);
 		final int reds = nbRed;
 		final int whites = nbWhite;
 		// during the review vote, the jury votes are revealed with the referees' when all seven are in
@@ -5176,6 +5175,10 @@ public class FieldOfPlay implements IUnregister {
 		this.resultsOrder = resultsOrderCopy;
 	}
 
+	private static String shortName(Athlete athlete) {
+		return athlete == null ? null : athlete.getShortName();
+	}
+
 	/**
 	 * Don't interrupt break if official-induced break. Interrupt break if it is
 	 * simply "group done".
@@ -5186,8 +5189,6 @@ public class FieldOfPlay implements IUnregister {
 		if (this.state == INACTIVE) {
 			// remain in INACTIVE state (do nothing)
 		} else if (this.state == BREAK) {
-			this.logger.debug("{}Break {} {} newState={}", FieldOfPlay.getLoggingName(this), this.state, getBreakType(),
-					newState);
 			// if in a break, we don't stop break timer on a weight change.
 			if (getBreakType() == BreakType.GROUP_DONE) {
 				// weight change in state GROUP_DONE can happen if there is a loading error
@@ -5205,7 +5206,8 @@ public class FieldOfPlay implements IUnregister {
 				}
 				getBreakTimer().stop();
 			} else {
-				this.logger.debug("remaining in state {} {}", this.state, getBreakType());
+				this.logger.debug("{}remaining in BREAK {} instead of {}", FieldOfPlay.getLoggingName(this), getBreakType(),
+						newState);
 				// remain in break state
 				this.setBreakType(getBreakType());
 				this.setState(BREAK);

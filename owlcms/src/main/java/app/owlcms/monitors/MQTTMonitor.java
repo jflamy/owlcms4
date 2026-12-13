@@ -75,7 +75,6 @@ import app.owlcms.uievents.UIEvent.BreakStarted;
 import app.owlcms.uievents.UIEvent.GroupDone;
 import app.owlcms.utils.LoggerUtils;
 import app.owlcms.utils.StartupUtils;
-import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import io.moquette.broker.Server;
 
@@ -576,10 +575,6 @@ public class MQTTMonitor extends Thread implements IUnregister, SafeEventBusRegi
 	private static Map<String, MQTTMonitor> mqttMonitorByName = new HashMap<>();
 	private static Logger logger = (Logger) LoggerFactory.getLogger(MQTTMonitor.class);
 	private static final DateTimeFormatter MQTT_CLIENT_TIME = DateTimeFormatter.ofPattern("HHmmssSSS");
-
-	static {
-		logger.setLevel(Level.DEBUG);
-	}
 
 	public static MqttAsyncClient createMQTTClient(FieldOfPlay fop) throws MqttException {
 		return createMQTTClient(fop, buildMqttClientId(fop.getName(), false, startupTime()));
@@ -1107,7 +1102,7 @@ public class MQTTMonitor extends Thread implements IUnregister, SafeEventBusRegi
 			if (connectedBeforePublish) {
 				throw e;
 			}
-			logger.debug("{}MQTT publish failed while disconnected topic={}: {}",
+			logger./**/warn("{}MQTT publish failed while disconnected topic={}: {}",
 			        FieldOfPlay.getLoggingName(getFop()), topic, e.getMessage());
 		}
 	}
@@ -1467,6 +1462,7 @@ public class MQTTMonitor extends Thread implements IUnregister, SafeEventBusRegi
 		try {
 			publishMqttDownSignal();
 		} catch (MqttException e) {
+			logger./**/warn("{}MQTT down signal publish failed: {}", FieldOfPlay.getLoggingName(getFop()), e.getMessage());
 		}
 	}
 

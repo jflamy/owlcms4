@@ -15,10 +15,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import app.owlcms.fieldofplay.CountdownType;
 import app.owlcms.fieldofplay.FOPEvent;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.tests.MockCountdownTimer;
 import app.owlcms.tests.TestStartup;
+import app.owlcms.uievents.BreakType;
 import tools.jackson.databind.json.JsonMapper;
 
 public class AuditFormatTest {
@@ -201,6 +203,9 @@ public class AuditFormatTest {
 		FopAudit.write(fop, new FOPEvent.ExplicitDecision(null, null, false, true, false, null),
 				false, "DECISION", null);
 		FopAudit.write(fop, new FOPEvent.BreakPaused(null, null), false, "BREAK", null);
+		// the jury box starts its break with a zero time remaining
+		FopAudit.write(fop, new FOPEvent.BreakStarted(BreakType.JURY, CountdownType.INDEFINITE, 0, null, true, null),
+				false, "DECISION_VISIBLE", null);
 		FopAudit.write(fop, new FOPEvent.ForceTime(60_000, null), false, "TIME_STOPPED", 29_990);
 
 		Path log = AuditLog.openFiles().stream()
@@ -220,6 +225,10 @@ public class AuditFormatTest {
 		assertTrue(paused, paused.contains("remaining=indefinite"));
 		assertTrue(record(paused).details().containsKey("remainingMillis"));
 		assertEquals(null, record(paused).details().get("remainingMillis"));
+
+		String juryBreak = lines.stream().filter(line -> line.contains("break.start")).findFirst().orElseThrow();
+		assertTrue(juryBreak, juryBreak.contains("type=JURY,countdown=INDEFINITE,remaining=indefinite"));
+		assertEquals(null, record(juryBreak).details().get("remainingMillis"));
 
 		String forced = lines.stream().filter(line -> line.contains("clock.set")).findFirst().orElseThrow();
 		assertTrue(forced, forced.contains("clock 0:30 (29990ms) -> 1:00 (60000ms)"));
