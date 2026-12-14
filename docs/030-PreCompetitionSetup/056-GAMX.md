@@ -39,7 +39,7 @@ GAMX does not convert the total into kilograms. It tells where the result stands
 ### 1. Reference data
 
 - **Sinclair:** World records are one-off performances, and exceptional ones can disproportionately influence the fitted parameters. Some records may also reflect doping.
-- **GAMX:** Models the whole field at major championships rather than a single best performance per category. For the snatch and clean & jerk models, the data covers 2019 to 2025, the period in which the IWF has partnered with the International Testing Agency (ITA) for its anti-doping program. All athletes with anti-doping rule violations identified through IWF and ITA sanction records were excluded.
+- **GAMX:** Models the whole field at major championships rather than a single best performance per category. For the snatch and clean & jerk models, the data covers 2019 to 2025, the period in which the IWF has partnered with the International Testing Agency (ITA) for its anti-doping program. All athletes with anti-doping rule violations identified through IWF and ITA sanction records were excluded. The same approach was already used for Q-points, the predecessor of GAMX by the same lead author: all competition results of athletes with known doping violations were excluded from its 2017 to 2021 data.
 
 ### 2. Body weight bias
 
@@ -72,11 +72,13 @@ GAMX does not convert the total into kilograms. It tells where the result stands
 - **Snatch and clean & jerk (`GAMX-S`, `GAMX-J`)**: World Championship and Olympic results from 2019 to 2025, excluding athletes with anti-doping rule violations.
 - **Masters (`GAMX-M`, `GAMX-SM`, `GAMX-JM`)**: Separate coefficients based on World Masters Championships from 2018 to 2025, checked against 2000 to 2025. A Masters 1000 is the median for Masters athletes, so it is not equivalent to a senior 1000.
 
-<!-- TODO confirm whether the 2017-2023 total data set was also cleansed of anti-doping violations; only the 2019-2025 lift models are confirmed (Huebner & Lei 2026, section 2.1) -->
+<!-- TODO confirm whether the 2017-2023 total data set was also cleansed of anti-doping violations; confirmed for the 2019-2025 lift models (Huebner & Lei 2026, section 2.1) and for Q-points 2017-2021 (Huebner et al. 2023); Huebner & Cole 2024 abstract is silent and the full text is paywalled -->
 
 ## References
 
 - Huebner M, Lei R. *A Unified Ranking Model for Evaluating Snatch and Clean and Jerk Performances Across Body Mass and Sex.* Sports (Basel), 2026. [doi:10.3390/sports14070294](https://doi.org/10.3390/sports14070294)
-- Huebner M, Meltzer DE, Bjarnason Á, Perperoglou A. *Comparison of Olympic-Style Weightlifting Performances of Elite Athletes: Scaling Models Account for Body Mass.* Medicine & Science in Sports & Exercise, 2023. [doi:10.1249/mss.0000000000003252](https://doi.org/10.1249/mss.0000000000003252)
-- *Ranking performances of Olympic-style weightlifters adjusted for body mass on the same scale for both sexes: A novel approach.*
-<!-- TODO add authors, journal, year and DOI for the GAMX total paper -->
+- Huebner M, Meltzer DE, Bjarnason Á, Perperoglou A. *Comparison of Olympic-Style Weightlifting Performances of Elite Athletes: Scaling Models Account for Body Mass.* Medicine & Science in Sports & Exercise, 2023. [doi:10.1249/mss.0000000000003252](https://doi.org/10.1249/mss.0000000000003252) ([full text](https://www.ovid.com/jnls/acsm-msse/fulltext/10.1249/mss.0000000000003252~comparison-of-olympic-style-weightlifting-performances-of)). The Q-points paper.
+- Huebner M, Cole TJ. *Ranking performances of Olympic-style weightlifters adjusted for body mass on the same scale for both sexes: A novel approach.* Journal of Sports Sciences, 2024; 42: 2124–2130. [doi:10.1080/02640414.2024.2423138](https://doi.org/10.1080/02640414.2024.2423138). The GAMX total paper.
+- Huebner M, Lei R, Cole TJ. *Comparing Weightlifting Performances of Masters Athletes Across Age, Body Mass, and Sex From 2000 to 2025.* International Journal of Sports Physiology and Performance, 2026. [doi:10.1123/ijspp.2025-0580](https://doi.org/10.1123/ijspp.2025-0580). The GAMX Masters paper.
+- Inside the Games. [Weightlifting: the Q-points method](https://www.insidethegames.biz/articles/weightlifting-q-points-method).
+<!-- TODO replace with the article's exact title, author and date -->

@@ -174,7 +174,7 @@ The **Q** family adjusts an athlete's total using modern statistical modeling (t
 - **`Sinclair` — `Sinclair (Total, 15+, BW-Adjusted)`**: Derived from World Championship data (ages 15+), adjusting an athlete's total based on body weight. Coefficients are published on a 4-year cycle; OWLCMS lets you choose which cycle to use in [Competition Rules Reference](../100-AdvancedTopics/020-ReferenceCompetiionInformationAndRules.md).
 - **`SMHF` — `SMHF (Total, Masters, Age- and BW-Adjusted)`**: The traditional Masters age- and body-weight-adjusted Sinclair formula. Per Masters rules, SMHF always uses the 2020 Sinclair coefficients regardless of the Sinclair cycle selected for regular Sinclair.
 
-> **Important limitation:** Sinclair is an older formula with known statistical flaws. In particular, using Sinclair to judge best effort for children is methodologically broken—it is fitted to senior/15+ World Championship data and ignores youth physical development—even though some competitions still use it. For children, use `GAMX-U` or `QYouth`; for athletes 15+, prefer `GAMX` or `QPoints`.
+> **Important limitation:** Sinclair is an older formula with known statistical flaws. In particular, using Sinclair to judge best effort for children is methodologically broken—it is fitted to senior/15+ World Championship data and ignores youth physical development—even though some competitions still use it. For children, use `GAMX-U` or `QYouth`; for athletes 15+, prefer `GAMX` or `QPoints`. See [GAMX as a Replacement for Sinclair](056-GAMX.md) for a point-by-point comparison.
 
 ## Robi
 
