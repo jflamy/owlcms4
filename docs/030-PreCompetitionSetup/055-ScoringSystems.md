@@ -145,6 +145,8 @@ The details of each system are described below.
 
 **GAMX** is the official IWF ranking system. Rather than computing an adjusted total in kilograms, GAMX produces a score that positions an athlete relative to peers worldwide. World-elite performances score in the **1000** range.
 
+For how a GAMX score differs from a Sinclair total, and why GAMX replaces Sinclair, see [GAMX as a Replacement for Sinclair](056-GAMX.md).
+
 GAMX is designed to be equitable across men and women: a woman with a higher GAMX score ranks higher relative to her peers than a man with a lower GAMX score. This makes GAMX directly usable for mixed-gender rankings and mixed team scoring.
 
 - **`GAMX` — `GAMX (Total, 15+, BW-Adjusted)`**: Measures how strong an athlete's total is relative to lifters worldwide **at their actual body weight**.
