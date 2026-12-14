@@ -39,7 +39,7 @@ GAMX does not convert the total into kilograms. It tells where the result stands
 ### 1. Reference data
 
 - **Sinclair:** World records are one-off performances, and exceptional ones can disproportionately influence the fitted parameters. Some records may also reflect doping.
-- **GAMX:** Models the whole field at major championships rather than a single best performance per category. For the snatch and clean & jerk models, the data covers 2019 to 2025, the period in which the IWF has partnered with the International Testing Agency (ITA) for its anti-doping program. All athletes with anti-doping rule violations identified through IWF and ITA sanction records were excluded. The same approach was already used for Q-points, the predecessor of GAMX by the same lead author: all competition results of athletes with known doping violations were excluded from its 2017 to 2021 data.
+- **GAMX:** Models the whole field at major championships rather than a single best performance per category. Excluding doping cases goes back to Q-points, the predecessor of GAMX by the same lead author: all competition results of athletes with known doping violations were removed from its 2017 to 2021 data. The GAMX total follows the same approach on 2017 to 2023 data. The snatch and clean & jerk models go further: their data starts in 2019, when the IWF began partnering with the International Testing Agency (ITA) for its anti-doping program, and all athletes with anti-doping rule violations in IWF and ITA sanction records were excluded.
 
 ### 2. Body weight bias
 
