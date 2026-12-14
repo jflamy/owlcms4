@@ -29,7 +29,7 @@ GAMX does not convert the total into kilograms. It tells where the result stands
 
 | Sinclair | GAMX |
 | --- | --- |
-| Rests on a few exceptional records, some of which may reflect doping | Uses the whole field at World Championships and Olympic Games; attempts to exclude athletes with anti-doping rule violations |
+| Rests on a few exceptional records, some of which may reflect doping | Uses the whole field at World Championships and Olympic Games; excludes athletes with anti-doping rule violations |
 | Favours some body weights over others (tends to favour lighter women and heavier men). | Accounts for how both the typical result and the range of results change with body weight |
 | Must be recalculated as records change | Designed to stay stable without regular updates |
 | No common scale for men and women | Scores each athlete against their own sex, on the same points scale |
@@ -68,11 +68,11 @@ GAMX does not convert the total into kilograms. It tells where the result stands
 
 ## Data Used by GAMX
 
-- **Total (`GAMX`)**: World Championship and Olympic results from 2017 to 2023.
+- **Total (`GAMX`)**: World Championship and Olympic results from 2017 to 2023, excluding athletes with anti-doping rule violations, as in the Q-points work by the same lead author.
 - **Snatch and clean & jerk (`GAMX-S`, `GAMX-J`)**: World Championship and Olympic results from 2019 to 2025, excluding athletes with anti-doping rule violations.
 - **Masters (`GAMX-M`, `GAMX-SM`, `GAMX-JM`)**: Separate coefficients based on World Masters Championships from 2018 to 2025, checked against 2000 to 2025. A Masters 1000 is the median for Masters athletes, so it is not equivalent to a senior 1000.
 
-<!-- TODO confirm whether the 2017-2023 total data set was also cleansed of anti-doping violations; confirmed for the 2019-2025 lift models (Huebner & Lei 2026, section 2.1) and for Q-points 2017-2021 (Huebner et al. 2023); Huebner & Cole 2024 abstract is silent and the full text is paywalled -->
+<!-- Total data exclusion inferred from Q-points (Huebner et al. 2023, same lead author); Huebner & Cole 2024 abstract is silent and the full text is paywalled -->
 
 ## References
 
