@@ -11,8 +11,15 @@
 
 <!-- 69.1 -->
 
-**New in Release 69.1**
+**New in Release 69.1.1**
 
+- 69.1.1: Summoning the referees when there is no deliberation or challenge now starts a "Jury - Referee Discussion" pause instead of a jury deliberation.
+  - Resume Competition ends the pause without the "review vote is not finished" warning.
+  - Pressing Deliberation or Challenge during the pause starts the review as usual.
+
+- 69.1.1: Fix: On Jury Control, a decision entered by the announcer (flag decision) is shown as a single light with a check mark or X, as on the other pages
+
+**New in Release 69.1**
 
 - 69.1.0: Immediate referee decisions now show the down signal for 1 second by default instead of 1.5 seconds. The minimum down-signal duration can be adjusted in `timing.properties`.
 

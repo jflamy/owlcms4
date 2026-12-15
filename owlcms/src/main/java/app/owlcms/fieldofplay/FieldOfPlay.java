@@ -290,6 +290,8 @@ public class FieldOfPlay implements IUnregister {
 	 * lights (that lift can still be challenged and reviewed). Null while the live lights are that decision.
 	 */
 	private Boolean[] reviewedLiftRefereeDecision;
+	/** how {@link #reviewedLiftRefereeDecision} was entered (announcer, single referee or three referees) */
+	private InputKind reviewedLiftInputKind;
 	/** the result recorded for the lift of the athlete under review (the referees' decision) */
 	private Boolean reviewedLiftGoodLift;
 	/**
@@ -1752,18 +1754,40 @@ public class FieldOfPlay implements IUnregister {
 
 	/**
 	 * The Chair pressed Deliberation during a Challenge, or the reverse: the review takes the name of the button. The
-	 * votes, lights and vote in progress are unchanged.
+	 * votes, lights and vote in progress are unchanged. During a summon, Deliberation or Challenge starts the review
+	 * as if the Chair had pressed it first.
 	 */
 	private void relabelReview(FOPEvent.BreakStarted e) {
 		BreakType requested = e.getBreakType();
 		this.logger.info("{}{} renamed {}", FieldOfPlay.getLoggingName(this), getBreakType(), requested);
+		boolean fromSummon = this.summonBreak;
 		transitionToBreak(e, false);
+		if (fromSummon) {
+			startChairReview();
+		}
 		JuryNotification relabel = new UIEvent.JuryNotification(this.athleteUnderReview, this,
 		        requested == BreakType.CHALLENGE ? JuryDeliberationEventType.CHALLENGE
 		                : JuryDeliberationEventType.START_DELIBERATION,
 		        null, null, false, this, null);
 		relabel.setRelabel(true);
 		pushOutUIEvent(relabel);
+		if (fromSummon) {
+			openJuryVoteAtReviewStart();
+		}
+	}
+
+	/** a review started by the Chair: no automatic panel evaluation; the votes are kept or cleared for the vote */
+	private void startChairReview() {
+		endPanelVotePending(this);
+		if (isVoteCallExplicit()) {
+			// seven-person panel, or automatic stop option on: the votes on the lift stay displayed until the Chair
+			// calls for votes (the panel's referees are then re-armed)
+			capturePanelReviewInitialVotes();
+		} else {
+			// the jury lights are cleared and the jurors vote again at once
+			this.panelReviewInitialVotes = null;
+			resetJuryDecisions();
+		}
 	}
 
 	/**
@@ -2283,10 +2307,11 @@ public class FieldOfPlay implements IUnregister {
 
 	/**
 	 * @return true when the Jury Chair can call the review vote: four-member jury (with or without VPT), jury or
-	 *         challenge break, a lift under review
+	 *         challenge break, a lift under review. Not during a summon: there is no review until the Chair presses
+	 *         Deliberation or Challenge.
 	 */
 	public boolean isPanelVoteCallable() {
-		return hasJuryReviewVote() && this.state == BREAK && juryDeliberationInProgress()
+		return hasJuryReviewVote() && this.state == BREAK && juryDeliberationInProgress() && !this.summonBreak
 		        && this.athleteUnderReview != null;
 	}
 
@@ -3626,16 +3651,15 @@ public class FieldOfPlay implements IUnregister {
 						        JuryDeliberationEventType.START_DELIBERATION, null, null, false, this, null));
 						break;
 					}
-					// deliberation started by the Chair: no automatic panel evaluation
-					endPanelVotePending(this);
-					if (isVoteCallExplicit()) {
-						// seven-person panel, or automatic stop option on: the votes on the lift stay displayed until
-						// the Chair calls for votes (the panel's referees are then re-armed)
+					if (this.summonBreak) {
+						// the referees are summoned: a pause. The jury votes are kept and shown, and no vote opens
+						// until the Chair calls for votes, or presses Deliberation or Challenge (see relabelReview)
 						capturePanelReviewInitialVotes();
-					} else {
-						// the jury lights are cleared and the jurors vote again at once
-						resetJuryDecisions();
+						pushOutUIEvent(new UIEvent.JuryNotification(this.athleteUnderReview, this,
+						        JuryDeliberationEventType.START_DELIBERATION, null, null, false, this, null));
+						break;
 					}
+					startChairReview();
 					pushOutUIEvent(new UIEvent.JuryNotification(this.athleteUnderReview, this,
 							JuryDeliberationEventType.START_DELIBERATION, null, null, false, this, null));
 					openJuryVoteAtReviewStart();
@@ -4017,6 +4041,14 @@ public class FieldOfPlay implements IUnregister {
 	 */
 	public Boolean[] getReviewedLiftRefereeDecision() {
 		return this.reviewedLiftRefereeDecision != null ? this.reviewedLiftRefereeDecision.clone() : getRefereeDecision();
+	}
+
+	/**
+	 * @return how the decision of {@link #getReviewedLiftRefereeDecision()} was entered, still available after the next
+	 *         athlete's clock has cleared the lights
+	 */
+	public InputKind getReviewedLiftInputKind() {
+		return this.reviewedLiftRefereeDecision != null ? this.reviewedLiftInputKind : this.currentInputKind;
 	}
 
 	/** @return true during the review started automatically by the jury votes on the lift (not by a button) */
@@ -4888,6 +4920,7 @@ public class FieldOfPlay implements IUnregister {
 		if (getRefereeDecision() != null && refereeMajority(getRefereeDecision()) != null) {
 			// the lift of the athlete under review can still be challenged and reviewed
 			this.reviewedLiftRefereeDecision = getRefereeDecision().clone();
+			this.reviewedLiftInputKind = this.currentInputKind;
 		}
 		setRefereeDecision(new Boolean[3]);
 		resetJuryDecisions();
@@ -5491,6 +5524,7 @@ public class FieldOfPlay implements IUnregister {
 		this.liftReviewed = false;
 		// the live lights are the decision on the athlete under review until the next clock clears them
 		this.reviewedLiftRefereeDecision = null;
+		this.reviewedLiftInputKind = null;
 		this.reviewedLiftGoodLift = getGoodLift();
 		if (getCurAthlete() != null) {
 			this.setCjStarted((getCurAthlete().getAttemptsDone() > 3));

@@ -60,6 +60,7 @@ import app.owlcms.data.platform.PlatformRepository;
 import app.owlcms.fieldofplay.AdjudicationPanel;
 import app.owlcms.fieldofplay.CountdownType;
 import app.owlcms.fieldofplay.FOPEvent;
+import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.audit.AuditActor;
 import app.owlcms.audit.AuditFormat;
 import app.owlcms.audit.SettingsAudit;

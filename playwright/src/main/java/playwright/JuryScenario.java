@@ -2899,7 +2899,9 @@ public class JuryScenario {
 
 	private static String originalRefereesShown(String[] refs) {
 		return "(() => { const e = document.getElementById('originalRefereeDecisions'); return !!e && !e.hidden "
-		        + "&& e.offsetWidth > 0 && [...e.children].map(c => c.dataset.decision).join(',') === "
+		        + "&& e.offsetWidth > 0 && [...(e.querySelector('passive-decision-element')?.shadowRoot"
+		        + "?.querySelectorAll('.decision') ?? [])].map(c => c.classList.contains('white') ? 'good' "
+		        + ": c.classList.contains('red') ? 'bad' : '').join(',') === "
 		        + js(String.join(",", refs)) + " && e.getBoundingClientRect().right > window.innerWidth - 40 "
 		        + "&& ![...document.querySelectorAll('vaadin-combo-box, vaadin-select')].some(c => c.offsetWidth); })()";
 	}

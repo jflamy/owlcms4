@@ -53,6 +53,7 @@ import app.owlcms.apputils.NotificationUtils;
 import app.owlcms.apputils.queryparameters.BaseContent;
 import app.owlcms.apputils.queryparameters.FOPParametersReader;
 import app.owlcms.components.elements.JuryDisplayDecisionElement;
+import app.owlcms.components.elements.PassiveDecisionElement;
 import app.owlcms.components.elements.PassiveTimerElement;
 import app.owlcms.data.athlete.Athlete;
 import app.owlcms.data.competition.Competition;
@@ -102,6 +103,7 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 	private Div refDecisionHost;
 	/** seven-person panel: the original referee decision, shown in the toolbar once the review vote is revealed */
 	private Div originalRefereeDecisions;
+	private PassiveDecisionElement originalDecisionLights;
 	/** hidden while the original referee decision is shown in their place */
 	private ComboBox<FieldOfPlay> fopSelect;
 	private Select<Integer> jurySizeSelect;
@@ -998,8 +1000,15 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 		this.originalRefereeDecisions.setTitle(Translator.translate("RefereeDecisions"));
 		this.originalRefereeDecisions.getStyle()
 		        .set("display", "flex")
-		        .set("flex-shrink", "0")
-		        .set("gap", "0.5rem");
+		        .set("flex-shrink", "0");
+		// same lights as the announcer's top bar: three rectangles, or one circle for a single decision
+		this.originalDecisionLights = new PassiveDecisionElement();
+		this.originalDecisionLights.setDisplaySize("small");
+		this.originalDecisionLights.getStyle()
+		        .set("width", "11.5rem")
+		        .set("height", "2.2rem")
+		        .set("--solo-decision-size", "2.2rem");
+		this.originalRefereeDecisions.add(this.originalDecisionLights);
 		this.originalRefereeDecisions.setVisible(false);
 		return this.originalRefereeDecisions;
 	}
@@ -1017,22 +1026,19 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 			hideOriginalRefereeDecisions();
 			return;
 		}
-		this.originalRefereeDecisions.removeAll();
+		// an announcer or single-referee decision is stored as three identical votes, shown as one light
+		InputKind inputKind = fop.getReviewedLiftInputKind();
+		boolean singleRef = inputKind == InputKind.ANNOUNCER_ENTRY || inputKind == InputKind.SOLO_INPUT;
 		for (int i = 0; i < AdjudicationPanel.NB_REFEREES; i++) {
-			if (decisions[i] == null) {
+			if (decisions[i] == null && (!singleRef || i == 1)) {
 				hideOriginalRefereeDecisions();
 				return;
 			}
-			Div light = new Div();
-			light.getElement().setAttribute("data-decision", decisions[i] ? "good" : "bad");
-			light.getStyle()
-			        .set("width", "3.5rem")
-			        .set("height", "2.2rem")
-			        .set("border", "1px solid white")
-			        .set("border-radius", "0.2rem")
-			        .set("box-sizing", "border-box")
-			        .set("background", decisions[i] ? "white" : "red");
-			this.originalRefereeDecisions.add(light);
+		}
+		if (singleRef) {
+			this.originalDecisionLights.showDecision(decisions[1], null, decisions[1], null, true);
+		} else {
+			this.originalDecisionLights.showDecision(null, decisions[0], decisions[1], decisions[2], false);
 		}
 		setPlatformSelectorsVisible(false);
 		this.originalRefereeDecisions.setVisible(true);
@@ -1040,7 +1046,6 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 
 	private void hideOriginalRefereeDecisions() {
 		if (this.originalRefereeDecisions != null) {
-			this.originalRefereeDecisions.removeAll();
 			this.originalRefereeDecisions.setVisible(false);
 		}
 		setPlatformSelectorsVisible(true);

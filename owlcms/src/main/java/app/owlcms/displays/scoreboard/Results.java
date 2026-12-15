@@ -407,7 +407,7 @@ public class Results extends BaseResults implements DecisionBlockState.DecisionS
 		if (!hasDecision) {
 			return null;
 		}
-		InputKind inputKind = fop.getCurrentInputKind();
+		InputKind inputKind = review ? fop.getReviewedLiftInputKind() : fop.getCurrentInputKind();
 		boolean singleRef = inputKind == InputKind.ANNOUNCER_ENTRY || inputKind == InputKind.SOLO_INPUT;
 		Boolean ref1 = singleRef ? null : curRefDecisions[0];
 		Boolean ref2 = curRefDecisions[1];
