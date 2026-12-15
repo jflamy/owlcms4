@@ -891,6 +891,71 @@ public class SevenPersonAdjudicationTest {
 	}
 
 	@Test
+	public void juryResumeEndsADeliberation() {
+		this.fop.setJurySize(3);
+		lift(W, W, R);
+		juryVotes(W, W, W);
+		post(new FOPEvent.BreakStarted(BreakType.JURY, CountdownType.INDEFINITE, 0, null, true, new Object()));
+		assertEquals(BreakType.JURY, this.fop.getBreakType());
+		assertTrue("the vote opens at once", this.fop.isPanelVoteOpen());
+
+		post(new FOPEvent.JuryResume(new Object()));
+
+		assertTrue("lifting resumes", awaitCondition(() -> this.fop.getState() != FOPState.BREAK));
+		assertFalse("the unfinished vote is abandoned", this.fop.isPanelVoteOpen());
+		assertTrue(this.recorder.await(this.recorder.notifications,
+		        n -> n.getDeliberationEventType() == JuryDeliberationEventType.END_JURY_BREAK));
+	}
+
+	@Test
+	public void juryResumeWithNothingUnderWayClearsTheJuryLights() {
+		this.fop.setJurySize(3);
+		lift(R, R, W);
+		juryVotes(W, W, W);
+		assertEquals(FOPState.CURRENT_ATHLETE_DISPLAYED, this.fop.getState());
+		assertFalse(this.fop.isJuryVotesAwaited());
+		boolean challengeAllowed = this.fop.isChallengeAllowed();
+		long clockResets = clockResets();
+
+		post(new FOPEvent.JuryResume(new Object()));
+
+		assertTrue("the jury box and the jury displays are told",
+		        this.recorder.await(this.recorder.displayResets, r -> true));
+		assertEquals("lifting is unchanged", FOPState.CURRENT_ATHLETE_DISPLAYED, this.fop.getState());
+		assertEquals("referee lights cleared", Arrays.asList(null, null, null),
+		        Arrays.asList(this.fop.getRefereeDecision()));
+		assertNull("jury lights cleared", this.fop.getJuryMemberDecision()[0]);
+		assertFalse(this.fop.isJuryTopLineDecisionActive());
+		assertEquals("the lift keeps its decision", Arrays.asList(R, R, W),
+		        Arrays.asList(this.fop.getReviewedLiftRefereeDecision()));
+		assertEquals("a challenge is still possible", challengeAllowed, this.fop.isChallengeAllowed());
+		assertEquals("no clock reset: the scoreboards keep their own clearing", clockResets, clockResets());
+	}
+
+	private long clockResets() {
+		return this.recorder.all.stream().filter(ev -> ev instanceof UIEvent.ResetOnNewClock).count();
+	}
+
+	@Test
+	public void juryResumeDuringACountdownClearsTheLightsAndKeepsTheCountdown() {
+		this.fop.setJurySize(3);
+		lift(W, W, W);
+		juryVotes(W, W, W);
+		post(new FOPEvent.BreakStarted(BreakType.FIRST_CJ, CountdownType.DURATION, 600_000, null, true,
+		        new Object()));
+		assertEquals(BreakType.FIRST_CJ, this.fop.getBreakType());
+
+		post(new FOPEvent.JuryResume(new Object()));
+
+		assertTrue(this.recorder.await(this.recorder.displayResets, r -> true));
+		assertEquals("the countdown belongs to the announcer", FOPState.BREAK, this.fop.getState());
+		assertEquals(BreakType.FIRST_CJ, this.fop.getBreakType());
+		assertTrue("the countdown still runs", this.fop.getBreakTimer().isRunning());
+		assertEquals(Arrays.asList(null, null, null), Arrays.asList(this.fop.getRefereeDecision()));
+		assertNull(this.fop.getJuryMemberDecision()[0]);
+	}
+
+	@Test
 	public void juryResumeAbandonsPendingJuryVotesButKeepsTheDisplaysUntilTheNextClock() {
 		lift(W, W, W);
 		assertTrue(this.fop.isJuryVotesAwaited());
@@ -2567,7 +2632,7 @@ public class SevenPersonAdjudicationTest {
 
 	/**
 	 * One athlete, one lift judged good by the referees, four red jury votes, automatic Adjudication Panel Review,
-	 * Call for Votes, seven votes, decision, automatic resume, Resume. Checks every UI event the displays, consoles
+	 * Call for Votes, seven votes, decision, automatic resume, next clock. Checks every UI event the displays, consoles
 	 * and devices rely on, in order.
 	 */
 	@Test
@@ -2622,14 +2687,10 @@ public class SevenPersonAdjudicationTest {
 		assertGoodLift(good);
 		assertEquals("lifting resumes automatically", FOPState.CURRENT_ATHLETE_DISPLAYED, this.fop.getState());
 		this.fop.expireJuryDecisionCardForTests();
-		int boardResets = board.resets.get();
-		post(new FOPEvent.JuryResume(new Object()));
-		assertTrue("Resume does not clear the jury displays", this.recorder.displayResets.isEmpty());
-		assertEquals("Resume does not clear the attempt board", boardResets, board.resets.get());
 		Boolean[] retainedJuryVotes = this.fop.getJuryMemberDecision();
 		for (int i = 0; i < retainedJuryVotes.length; i++) {
 			if (i < juryReview.length) {
-				assertEquals("Resume keeps jury member " + (i + 1) + "'s vote",
+				assertEquals("jury member " + (i + 1) + "'s vote stays until the next clock",
 				        Boolean.valueOf(juryReview[i]), retainedJuryVotes[i]);
 			} else {
 				assertNull("unused jury slots stay empty", retainedJuryVotes[i]);

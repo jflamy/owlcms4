@@ -1513,6 +1513,13 @@ public class FieldOfPlay implements IUnregister {
 	 * Apply the common Resume-button behaviour for Jury Control and the physical jury box.
 	 */
 	private void doJuryResume(FOPEvent e) {
+		if (this.state == BREAK && getBreakType() != null && !getBreakType().isInterruption()) {
+			// countdowns and session breaks belong to the announcer: Resume only ends the decision cycle
+			endPanelVotePending(e.getOrigin());
+			this.juryDecisionCardVisibleUntil = 0;
+			clearDecisionLights(e);
+			return;
+		}
 		boolean normalBreak = this.state == BREAK;
 		boolean juryCycleActive = this.state == DECISION_VISIBLE || isJuryVotesAwaited()
 		        || this.panelVoteOpen || juryDeliberationInProgress() || isJuryDecisionCardShown();
@@ -1522,12 +1529,26 @@ public class FieldOfPlay implements IUnregister {
 			this.juryDecisionCardVisibleUntil = 0;
 			doHandleFOPEvent(startLiftingFor(e));
 		} else if (normalBreak) {
-			// Match BreakManagement.endBreak exactly: an ordinary break only needs StartLifting.
+			// Match BreakManagement.endBreak exactly: an interruption only needs StartLifting.
 			doHandleFOPEvent(startLiftingFor(e));
+		} else if (this.state == CURRENT_ATHLETE_DISPLAYED || this.state == INACTIVE) {
+			// the decision is still shown until the next clock: Resume clears it
+			clearDecisionLights(e);
 		} else {
-			// Outside a break, including after lifting resumed automatically, Resume is deliberately a no-op.
+			// During an attempt, Resume is deliberately a no-op.
 			return;
 		}
+	}
+
+	/**
+	 * Clear the referee and jury lights on the jury box and the jury displays, as the next clock start would, without
+	 * starting it. The scoreboards and attempt boards keep their own clearing. The lift can still be challenged.
+	 */
+	private void clearDecisionLights(FOPEvent e) {
+		this.logger.info("{}Resume clears the decision lights in state {}", FieldOfPlay.getLoggingName(this),
+		        this.state);
+		clearDecisions();
+		pushOutUIEvent(new UIEvent.JuryDisplayReset(e.getOrigin(), this));
 	}
 
 	/**
@@ -4914,6 +4935,14 @@ public class FieldOfPlay implements IUnregister {
 	private void resetDecisions() {
 		// this.logger.trace("{}resetting all decisions on new clock",
 		// FieldOfPlay.getLoggingName(this));
+		clearDecisions();
+		pushOutUIEvent(new UIEvent.ResetOnNewClock(this.clockOwner, this, this));
+	}
+
+	/**
+	 * Clear the referee and jury decisions; the decision on the lift is kept for a challenge or review.
+	 */
+	private void clearDecisions() {
 		this.juryTopLineDecisionActive = false;
 		this.lastShownRefereeDecision = null;
 		this.lastShownGoodLift = null;
@@ -4927,7 +4956,6 @@ public class FieldOfPlay implements IUnregister {
 		endPanelVotePending(this);
 		setRefereeTime(new Long[3]);
 		this.currentInputKind = null;
-		pushOutUIEvent(new UIEvent.ResetOnNewClock(this.clockOwner, this, this));
 	}
 
 	private void resetEmittedFlags() {

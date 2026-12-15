@@ -295,7 +295,12 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 		UIEventProcessor.uiAccess(this, this.uiEventBus, () -> {
 			resetJuryVoting();
 			// Vote cancellation, a Chair override and Resume clear the vote indicators. The reviewed athlete and
-			// original referee decisions stay in the top line until the next clock starts.
+			// original referee decisions stay in the top line until the next clock starts, or until Resume clears
+			// the lights when nothing is under way.
+			FieldOfPlay fop = getFop();
+			if (fop != null && !fop.isJuryTopLineDecisionActive()) {
+				hideOriginalRefereeDecisions();
+			}
 			updateJuryDecisionActions(getFop());
 			syncJuryDialogs(getFop());
 		});
