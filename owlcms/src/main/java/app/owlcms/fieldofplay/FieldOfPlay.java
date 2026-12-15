@@ -244,6 +244,8 @@ public class FieldOfPlay implements IUnregister {
 	private boolean panelReview;
 	/** without the seven-person panel: the current JURY break was started automatically by a jury against the referees */
 	private boolean juryReview;
+	/** JURY.Summon: the current JURY break was started by summoning the referees (jury discussion with the referees) */
+	private boolean summonBreak;
 	/** Phase B: the review vote of the seven officials is open (Call for Votes) */
 	private boolean panelVoteOpen;
 	/**
@@ -1050,13 +1052,16 @@ public class FieldOfPlay implements IUnregister {
 				doSummonReferee(e2);
 				return;
 			} else if (this.state != DECISION_VISIBLE && this.state != DOWN_SIGNAL_VISIBLE) {
-				// Summoning a referee must trigger a break if not already in a break
-				if (getBreakType() != null) {
+				// Summoning a referee starts the jury discussion with the referees (JURY.Summon break), also from a
+				// technical or marshal interruption. A review is already a discussion; a countdown keeps its timer.
+				BreakType current = getBreakType();
+				if (current != null && current != BreakType.TECHNICAL && current != BreakType.MARSHAL) {
 					doSummonReferee(e2);
 				} else {
-					transitionToBreak(
-							new FOPEvent.BreakStarted(BreakType.JURY, CountdownType.INDEFINITE, null, null, true,
-									e.getOrigin()));
+					FOPEvent.BreakStarted summonBreak = new FOPEvent.BreakStarted(BreakType.JURY,
+							CountdownType.INDEFINITE, null, null, true, e.getOrigin());
+					summonBreak.setSummon(true);
+					transitionToBreak(summonBreak);
 					doSummonReferee(e2);
 				}
 				return;
@@ -1087,6 +1092,7 @@ public class FieldOfPlay implements IUnregister {
 			this.panelReviewInitialVotes = null;
 			this.panelReview = false;
 			this.juryReview = false;
+			this.summonBreak = false;
 			this.juryRuleRequested = false;
 			if (this.state == BREAK && (this.breakType == BreakType.JURY || this.breakType == BreakType.CHALLENGE)) {
 				// the jury has dealt with the lift: its votes are no longer awaited
@@ -1713,7 +1719,8 @@ public class FieldOfPlay implements IUnregister {
 				ignoreReviewButton(requested, "an automatic review is in progress");
 				return true;
 			}
-			if (requested == getBreakType()) {
+			// during a JURY.Summon break, Deliberation turns the discussion into a deliberation (relabel below)
+			if (requested == getBreakType() && !this.summonBreak) {
 				this.logger.info("{}{} pressed again, the review continues", FieldOfPlay.getLoggingName(this),
 				        requested);
 				return true;
@@ -2226,6 +2233,14 @@ public class FieldOfPlay implements IUnregister {
 	 */
 	public boolean isJuryReview() {
 		return this.juryReview;
+	}
+
+	/**
+	 * @return true during a JURY.Summon break: the JURY break was started by summoning the referees, and is shown as
+	 *         the jury discussion with the referees. It is a jury break in every respect; only its label differs.
+	 */
+	public boolean isSummonBreak() {
+		return this.summonBreak;
 	}
 
 	/**
@@ -5652,6 +5667,8 @@ public class FieldOfPlay implements IUnregister {
 			return;
 		}
 
+		// set before the notifications, which take their label from it; any other break, or a relabel, clears it
+		this.summonBreak = e.isSummon();
 		if (notify) {
 			doTONotifications(newBreak);
 		}

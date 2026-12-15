@@ -243,6 +243,8 @@ public class ForwarderDecisionState implements DecisionElementState.IDecisionRen
 		map.put("reviewVoteOpen", this.fop != null && this.fop.isPanelVoteOpen());
 		// review label stages (ReviewLabels): automatic jury review, vote called by the Chair, seven-person panel
 		map.put("juryReview", this.fop != null && this.fop.isJuryReview());
+		// JURY.Summon: the jury break started by summoning the referees, shown as the jury discussion with the referees
+		map.put("summonBreak", this.fop != null && this.fop.isSummonBreak());
 		map.put("reviewVoteCalled", this.fop != null && this.fop.isReviewVoteCalled());
 		map.put("panelProcedure", this.fop != null && this.fop.isPanelProcedure());
 		if (!"none".equals(review) && this.fop != null) {

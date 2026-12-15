@@ -291,13 +291,23 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 			switch (et) {
 				case CALL_REFEREES:
 					text = Translator.translate("JuryNotification." + et.name());
-					if (!this.deliberationNotificationSent) {
-						doStoppageDialog(text, style);
+					if (!this.deliberationNotificationSent && !isSummonBreak()) {
+						doStoppageDialog(text, style, isInterruptionBreak());
 					}
 					this.summonNotificationSent = true;
 					return;
 				case START_DELIBERATION:
 				case CHALLENGE:
+					if (e.isRelabel()) {
+						// the break keeps its type: the button takes the new label
+						busyBreakButton();
+					}
+					if (e.isSummonBreak()) {
+						// JURY.Summon: nothing to decide yet. Not a deliberation: a deliberation that follows opens the
+						// decision dialog
+						doStoppageDialog(Translator.translate(e.getDeliberationStartedKey()), style, true);
+						return;
+					}
 					// every review of a lift (automatic, Challenge, Deliberation) waits for the decision: it may come
 					// from the jury, or be relayed by the Technical Controller and entered by the Speaker
 					if (!this.deliberationNotificationSent) {
@@ -305,7 +315,7 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 						if (e.getAthlete() != null || (fop != null && fop.getAthleteUnderReview() != null)) {
 							juryDecisionDialog(e, null);
 						} else {
-							doStoppageDialog(Translator.translate(e.getDeliberationStartedKey()), style);
+							doStoppageDialog(Translator.translate(e.getDeliberationStartedKey()), style, true);
 						}
 					}
 					this.deliberationNotificationSent = true;
@@ -332,7 +342,7 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 					break;
 				case CALL_TECHNICAL_CONTROLLER:
 					text = Translator.translate("JuryNotification.CallTechnicalController");
-					doStoppageDialog(text, style);
+					doStoppageDialog(text, style, isInterruptionBreak());
 					break;
 				case LOADING_ERROR:
 					text = Translator.translate("JuryNotification.LoadingError");
@@ -345,11 +355,11 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 				break;
 				case TECHNICAL_PAUSE:
 					text = Translator.translate("BreakType.TECHNICAL");
-					doStoppageDialog(text, style);
+					doStoppageDialog(text, style, true);
 					return;
 				case MARSHALL:
 					text = Translator.translate("BreakType.MARSHAL");
-					doStoppageDialog(text, style);
+					doStoppageDialog(text, style, true);
 					return;
 				default:
 					break;
@@ -375,7 +385,17 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 		        null, null, endBreak).open();
 	}
 
-	private void doStoppageDialog(String text, String style) {
+	/** @return true during an interruption (technical, marshal, jury): Resume ends it, whereas a countdown must go on */
+	private boolean isInterruptionBreak() {
+		FieldOfPlay fop = getFop();
+		return fop != null && fop.getState() == FOPState.BREAK && fop.getBreakType() != null
+		        && fop.getBreakType().isInterruption();
+	}
+
+	/**
+	 * @param resume true to offer Resume competition, which ends the break: only during an interruption
+	 */
+	private void doStoppageDialog(String text, String style, boolean resume) {
 
 		if (this.stoppageAckNotification != null) {
 			this.stoppageAckNotification.close();
@@ -419,7 +439,9 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 		this.stoppageAckNotification.setDuration(0);
 		this.stoppageAckNotification.add(label);
 		this.stoppageAckNotification.add(ackButton);
-		this.stoppageAckNotification.add(resumeButton);
+		if (resume) {
+			this.stoppageAckNotification.add(resumeButton);
+		}
 		this.stoppageAckNotification.open();
 	}
 

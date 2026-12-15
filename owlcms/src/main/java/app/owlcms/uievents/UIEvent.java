@@ -795,14 +795,18 @@ public class UIEvent {
 		}
 
 		/**
-		 * @return the translation key announcing this START_DELIBERATION / CHALLENGE: the automatic Adjudication Panel
-		 *         Review, a deliberation by the panel (four-member jury with VPT) or by the jury
+		 * @return the translation key announcing this START_DELIBERATION / CHALLENGE: the jury discussion with the
+		 *         referees (JURY.Summon), the automatic Adjudication Panel Review, a deliberation by the panel (four-member
+		 *         jury with VPT) or by the jury
 		 */
 		public String getDeliberationStartedKey() {
 			if (this.deliberationEventType == null) {
 				return "JuryNotification.START_DELIBERATION";
 			}
 			if (this.deliberationEventType == JuryDeliberationEventType.START_DELIBERATION) {
+				if (isSummonBreak()) {
+					return ReviewLabels.JURY_DISCUSSION;
+				}
 				if (this.panelReview) {
 					return "JuryNotification.PanelReview";
 				}
@@ -811,6 +815,12 @@ public class UIEvent {
 				}
 			}
 			return "JuryNotification." + this.deliberationEventType.name();
+		}
+
+		/** @return true when this START_DELIBERATION announces a JURY.Summon break, started by summoning the referees */
+		public boolean isSummonBreak() {
+			return this.deliberationEventType == JuryDeliberationEventType.START_DELIBERATION && getFop() != null
+			        && getFop().isSummonBreak();
 		}
 
 		/**

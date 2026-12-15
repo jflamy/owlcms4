@@ -60,7 +60,6 @@ import app.owlcms.data.platform.PlatformRepository;
 import app.owlcms.fieldofplay.AdjudicationPanel;
 import app.owlcms.fieldofplay.CountdownType;
 import app.owlcms.fieldofplay.FOPEvent;
-import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.audit.AuditActor;
 import app.owlcms.audit.AuditFormat;
 import app.owlcms.audit.SettingsAudit;
@@ -490,12 +489,9 @@ public class MQTTMonitor extends Thread implements IUnregister, SafeEventBusRegi
 				} else {
 					refIndex = Integer.parseInt(parts[0]);
 				}
-				// do the actual summoning
+				// as on Jury Control, the field of play decides from the situation at the time of the press: Summon All
+				// during a running review is a call for votes, otherwise the referees are summoned and lifting stops
 				if (MQTTMonitor.this.getFop() != null) {
-					if (MQTTMonitor.this.getFop().getState() != FOPState.BREAK && refIndex != 4) {
-						postDeviceEvent(new FOPEvent.BreakStarted(BreakType.JURY, CountdownType.INDEFINITE, 0,
-								null, true, this), "JURY_BOX", null, "jurybox");
-					}
 					postDeviceEvent(new FOPEvent.SummonReferee(this, refIndex), "JURY_BOX", null, "jurybox");
 				}
 			} catch (NumberFormatException e) {

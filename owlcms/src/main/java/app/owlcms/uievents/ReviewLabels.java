@@ -13,7 +13,9 @@ import app.owlcms.fieldofplay.FieldOfPlay;
  * procedure, a JURY review is a Panel Review whether started automatically or by the Chair; for other juries, an
  * automatic stop is a Jury Review while a review started by the Chair keeps Jury Deliberation. A Challenge keeps
  * Challenge until the Chair calls the vote, at which point the label becomes the Vote of the panel or of the jury; a
- * vote that opens by itself when the Chair starts the review does not change the label.
+ * vote that opens by itself when the Chair starts the review does not change the label. A JURY.Summon break, started
+ * by summoning the referees, is the jury discussion with the referees until the jury calls the vote, or the Chair
+ * presses Deliberation or Challenge.
  */
 public final class ReviewLabels {
 
@@ -23,6 +25,7 @@ public final class ReviewLabels {
 	public static final String PANEL_VOTE = "PublicMsg.AdjudicationPanelVote";
 	public static final String JURY_REVIEW = "PublicMsg.JuryReview";
 	public static final String JURY_VOTE = "PublicMsg.JuryVote";
+	public static final String JURY_DISCUSSION = "PublicMsg.JuryRefereeDiscussion";
 
 	private ReviewLabels() {
 	}
@@ -41,6 +44,9 @@ public final class ReviewLabels {
 		}
 		if (breakType == BreakType.CHALLENGE) {
 			return CHALLENGE;
+		}
+		if (fop != null && fop.isSummonBreak()) {
+			return JURY_DISCUSSION;
 		}
 		if (fop != null && fop.isPanelReviewing()) {
 			return PANEL_REVIEW;

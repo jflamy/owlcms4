@@ -94,6 +94,7 @@ public class FOPEvent {
 		private LocalDateTime targetTime;
 		private Integer timeRemaining;
 		private Boolean wait;
+		private boolean summon;
 
 		public BreakStarted(BreakType bType, CountdownType cType, Integer timeRemaining, LocalDateTime targetTime,
 		        Boolean wait,
@@ -117,7 +118,8 @@ public class FOPEvent {
 			BreakStarted other = (BreakStarted) obj;
 			return getBreakType() == other.getBreakType() && this.countdownType == other.countdownType
 			        && Objects.equals(this.targetTime, other.targetTime)
-			        && Objects.equals(this.timeRemaining, other.timeRemaining) && Objects.equals(this.wait, other.wait);
+			        && Objects.equals(this.timeRemaining, other.timeRemaining) && Objects.equals(this.wait, other.wait)
+			        && this.summon == other.summon;
 		}
 
 		public BreakType getBreakType() {
@@ -145,7 +147,8 @@ public class FOPEvent {
 			final int prime = 31;
 			int result = super.hashCode();
 			result = prime * result
-			        + Objects.hash(getBreakType(), this.countdownType, this.targetTime, this.timeRemaining, this.wait);
+			        + Objects.hash(getBreakType(), this.countdownType, this.targetTime, this.timeRemaining, this.wait,
+			                this.summon);
 			return result;
 		}
 
@@ -160,12 +163,21 @@ public class FOPEvent {
 			}
 		}
 
+		/** @return true for a JURY.Summon break: the jury break started by summoning the referees */
+		public boolean isSummon() {
+			return this.summon;
+		}
+
 		public void setBreakType(BreakType breakType) {
 			this.breakType = breakType;
 		}
 
 		public void setCountdownType(CountdownType countdownType) {
 			this.countdownType = countdownType;
+		}
+
+		public void setSummon(boolean summon) {
+			this.summon = summon;
 		}
 
 		public void setTargetTime(LocalDateTime targetTime) {
@@ -184,7 +196,8 @@ public class FOPEvent {
 		public String toString() {
 			return "BreakStarted [breakType=" + getBreakType() + ", countdownType=" + this.countdownType
 			        + ", timeRemaining="
-			        + this.timeRemaining + ", targetTime=" + this.targetTime + ", wait=" + this.wait + "]";
+			        + this.timeRemaining + ", targetTime=" + this.targetTime + ", wait=" + this.wait
+			        + (this.summon ? ", summon" : "") + "]";
 		}
 
 	}

@@ -1361,6 +1361,156 @@ public class SevenPersonAdjudicationTest {
 	}
 
 	@Test
+	public void summonDuringLiftingStartsAJurySummonBreak() {
+		lift(W, W, W);
+		juryVotes(W, W, W, W);
+		post(new FOPEvent.SummonReferee(new Object(), 2));
+		assertTrue("the referee is summoned", this.recorder.await(this.recorder.summons, r -> r.ref == 2));
+		assertEquals("a jury break", BreakType.JURY, this.fop.getBreakType());
+		assertTrue("JURY.Summon", this.fop.isSummonBreak());
+		assertReviewLabel(ReviewLabels.JURY_DISCUSSION);
+		UIEvent.JuryNotification started = awaitDeliberationStarted();
+		assertTrue(started.isSummonBreak());
+		assertEquals(ReviewLabels.JURY_DISCUSSION, started.getDeliberationStartedKey());
+	}
+
+	@Test
+	public void summonAllDuringLiftingStartsAJurySummonBreak() {
+		lift(W, W, W);
+		juryVotes(W, W, W, W);
+		post(new FOPEvent.SummonReferee(new Object(), 0));
+		assertTrue("the referees are summoned", this.recorder.await(this.recorder.summons, r -> r.ref == 0));
+		assertTrue("JURY.Summon", this.fop.isSummonBreak());
+		assertReviewLabel(ReviewLabels.JURY_DISCUSSION);
+		assertTrue("no vote call", this.recorder.voteCalls.isEmpty());
+
+		// the jury break is now running: Summon All calls for votes
+		post(new FOPEvent.SummonReferee(new Object(), 0));
+		assertTrue("the vote is called", awaitCondition(() -> this.fop.isPanelVoteOpen()));
+		assertReviewLabel(ReviewLabels.PANEL_VOTE);
+	}
+
+	@Test
+	public void summonDuringATechnicalBreakSwitchesToAJurySummonBreak() {
+		lift(W, W, W);
+		juryVotes(W, W, W, W);
+		post(new FOPEvent.BreakStarted(BreakType.TECHNICAL, CountdownType.INDEFINITE, 0, null, true, new Object()));
+		assertEquals(BreakType.TECHNICAL, this.fop.getBreakType());
+		post(new FOPEvent.SummonReferee(new Object(), 1));
+		assertTrue("the referee is summoned", this.recorder.await(this.recorder.summons, r -> r.ref == 1));
+		assertEquals("a jury break", BreakType.JURY, this.fop.getBreakType());
+		assertTrue("JURY.Summon", this.fop.isSummonBreak());
+		assertReviewLabel(ReviewLabels.JURY_DISCUSSION);
+	}
+
+	@Test
+	public void summonDuringAMarshalBreakSwitchesToAJurySummonBreak() {
+		lift(W, W, W);
+		juryVotes(W, W, W, W);
+		post(new FOPEvent.BreakStarted(BreakType.MARSHAL, CountdownType.INDEFINITE, 0, null, true, new Object()));
+		post(new FOPEvent.SummonReferee(new Object(), 0));
+		assertTrue("the referees are summoned", this.recorder.await(this.recorder.summons, r -> r.ref == 0));
+		assertEquals(BreakType.JURY, this.fop.getBreakType());
+		assertTrue("JURY.Summon", this.fop.isSummonBreak());
+	}
+
+	@Test
+	public void summonDuringACountdownKeepsTheCountdown() {
+		lift(W, W, W);
+		juryVotes(W, W, W, W);
+		post(new FOPEvent.BreakStarted(BreakType.FIRST_CJ, CountdownType.DURATION, 600_000, null, true,
+		        new Object()));
+		assertEquals(BreakType.FIRST_CJ, this.fop.getBreakType());
+		assertTrue("the countdown runs", this.fop.getBreakTimer().isRunning());
+		post(new FOPEvent.SummonReferee(new Object(), 1));
+		assertTrue("the referee is summoned", this.recorder.await(this.recorder.summons, r -> r.ref == 1));
+		assertEquals("the countdown goes on", BreakType.FIRST_CJ, this.fop.getBreakType());
+		assertTrue("the countdown still runs", this.fop.getBreakTimer().isRunning());
+		assertFalse("not JURY.Summon", this.fop.isSummonBreak());
+	}
+
+	@Test
+	public void deliberationDuringAJurySummonBreakRelabelsIt() {
+		lift(W, W, W);
+		juryVotes(W, W, W, W);
+		post(new FOPEvent.SummonReferee(new Object(), 1));
+		assertReviewLabel(ReviewLabels.JURY_DISCUSSION);
+		post(new FOPEvent.BreakStarted(BreakType.JURY, CountdownType.INDEFINITE, 0, null, true, new Object()));
+		assertTrue("renamed", this.recorder.await(this.recorder.notifications,
+		        n -> n.isRelabel() && n.getDeliberationEventType() == JuryDeliberationEventType.START_DELIBERATION));
+		assertEquals("still a jury break", BreakType.JURY, this.fop.getBreakType());
+		assertFalse("no longer JURY.Summon", this.fop.isSummonBreak());
+		assertReviewLabel(ReviewLabels.PANEL_REVIEW);
+		UIEvent.JuryNotification relabel = this.recorder.notifications.stream()
+		        .filter(UIEvent.JuryNotification::isRelabel).findFirst().orElseThrow();
+		assertEquals("JuryNotification.PanelDeliberationStarted", relabel.getDeliberationStartedKey());
+	}
+
+	@Test
+	public void challengeDuringAJurySummonBreakEndsIt() {
+		lift(R, R, W);
+		juryVotes(R, R, R, R);
+		post(new FOPEvent.SummonReferee(new Object(), 1));
+		assertTrue("JURY.Summon", this.fop.isSummonBreak());
+		post(new FOPEvent.BreakStarted(BreakType.CHALLENGE, CountdownType.INDEFINITE, 0, null, true, new Object()));
+		assertEquals(BreakType.CHALLENGE, this.fop.getBreakType());
+		assertFalse(this.fop.isSummonBreak());
+		assertReviewLabel(ReviewLabels.CHALLENGE);
+	}
+
+	@Test
+	public void callForVotesDuringAJurySummonBreakShowsTheVote() {
+		lift(W, W, W);
+		juryVotes(W, W, W, W);
+		post(new FOPEvent.SummonReferee(new Object(), 3));
+		assertReviewLabel(ReviewLabels.JURY_DISCUSSION);
+		callForVotes();
+		assertTrue(awaitCondition(() -> this.fop.isPanelVoteOpen()));
+		assertReviewLabel(ReviewLabels.PANEL_VOTE);
+	}
+
+	@Test
+	public void resumeEndsTheJurySummonBreak() {
+		lift(W, W, W);
+		juryVotes(W, W, W, W);
+		post(new FOPEvent.SummonReferee(new Object(), 1));
+		post(new FOPEvent.JuryResume(new Object()));
+		assertTrue("lifting resumes", awaitCondition(() -> this.fop.getState() != FOPState.BREAK));
+		assertFalse(this.fop.isSummonBreak());
+		assertTrue("a jury break ends as usual", this.recorder.await(this.recorder.notifications,
+		        n -> n.getDeliberationEventType() == JuryDeliberationEventType.END_JURY_BREAK));
+	}
+
+	@Test
+	public void summonDuringADeliberationKeepsTheDeliberation() {
+		lift(W, W, W);
+		juryVotes(W, W, W, W);
+		post(new FOPEvent.BreakStarted(BreakType.JURY, CountdownType.INDEFINITE, 0, null, true, new Object()));
+		post(new FOPEvent.SummonReferee(new Object(), 1));
+		assertTrue("the referee is summoned", this.recorder.await(this.recorder.summons, r -> r.ref == 1));
+		assertFalse("not JURY.Summon", this.fop.isSummonBreak());
+		assertReviewLabel(ReviewLabels.PANEL_REVIEW);
+	}
+
+	@Test
+	public void summoningTheTechnicalControllerIsNotABreak() {
+		lift(W, W, W);
+		juryVotes(W, W, W, W);
+		post(new FOPEvent.SummonReferee(new Object(), 4));
+		assertTrue("the TC is summoned", this.recorder.await(this.recorder.summons, r -> r.ref == 4));
+		assertEquals(FOPState.CURRENT_ATHLETE_DISPLAYED, this.fop.getState());
+		assertFalse(this.fop.isSummonBreak());
+	}
+
+	private UIEvent.JuryNotification awaitDeliberationStarted() {
+		assertTrue(this.recorder.await(this.recorder.notifications,
+		        n -> n.getDeliberationEventType() == JuryDeliberationEventType.START_DELIBERATION));
+		return this.recorder.notifications.stream()
+		        .filter(n -> n.getDeliberationEventType() == JuryDeliberationEventType.START_DELIBERATION)
+		        .findFirst().orElseThrow();
+	}
+
+	@Test
 	public void deliberationIsIgnoredAfterAnAutomaticStopWithoutVideo() {
 		Competition.getCurrent().setVideoPlaybackTechnology(false);
 		setSwitch(FeatureSwitch.AUTOMATIC_BREAK_NO_VPT, true);

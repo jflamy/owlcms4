@@ -108,6 +108,7 @@ import app.owlcms.uievents.BreakDisplay;
 import app.owlcms.uievents.BreakType;
 import app.owlcms.uievents.JuryDeliberationEventType;
 import app.owlcms.uievents.JuryRejectionReasons;
+import app.owlcms.uievents.ReviewLabels;
 import app.owlcms.uievents.UIEvent;
 import app.owlcms.utils.DelayTimer;
 import app.owlcms.utils.IdUtils;
@@ -761,7 +762,18 @@ public abstract class AthleteGridContent extends BaseContent
 
 	}
 
+	/**
+	 * @return true during a JURY.Summon break: its own notification already says that the referees are called
+	 */
+	protected boolean isSummonBreak() {
+		FieldOfPlay fop = getFop();
+		return fop != null && fop.isSummonBreak();
+	}
+
 	private String breakButtonLabel(BreakType breakType, FieldOfPlay breakFop) {
+		if (breakType == BreakType.JURY && breakFop != null && breakFop.isSummonBreak()) {
+			return Translator.translate(ReviewLabels.JURY_DISCUSSION);
+		}
 		if (breakType == BreakType.JURY && breakFop != null && breakFop.isPanelReview()) {
 			return Translator.translate("JuryKeypad.AdjudicationPanel");
 		}
@@ -1136,17 +1148,24 @@ public abstract class AthleteGridContent extends BaseContent
 			switch (et) {
 				case CALL_REFEREES:
 					text = Translator.translate("JuryNotification." + et.name());
-					if (!this.summonNotificationSent) {
+					if (!this.summonNotificationSent && !isSummonBreak()) {
 						doNotification(text, style, "jury[" + et.name() + "]");
 					}
 					this.summonNotificationSent = true;
 					return;
 				case START_DELIBERATION:
+					if (e.isRelabel()) {
+						// the break keeps its type: the button takes the new label
+						busyBreakButton();
+					}
 					text = Translator.translate(e.getDeliberationStartedKey());
 					if (!this.deliberationNotificationSent) {
 						doNotification(text, style, "jury[" + et.name() + "]");
 					}
-					this.deliberationNotificationSent = true;
+					// JURY.Summon is not a deliberation: a deliberation that follows is announced
+					if (!e.isSummonBreak()) {
+						this.deliberationNotificationSent = true;
+					}
 					return;
 				case CHALLENGE:
 					text = Translator.translate("JuryNotification." + et.name());
