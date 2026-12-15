@@ -56,6 +56,19 @@ public class TestData {
         logger.setLevel(Level.INFO);
     }
 
+    /**
+     * Same order as CompetitionRepository.doRemoveAll, but the configuration (created once per test class) and the
+     * records (loaded by some tests beforehand) are kept.
+     */
+    private static void deleteCompetitionData(EntityManager em) {
+        for (String entity : new String[] { "Participation", "Athlete", "Coach", "TechnicalOfficialsTimetable",
+                "CompetitionGroup", "Category", "AgeGroup", "Platform", "Competition" }) {
+            em.createQuery("DELETE FROM " + entity).executeUpdate();
+        }
+        em.flush();
+        em.clear();
+    }
+
     public static void deleteAllLifters(EntityManager em) {
         List<Athlete> athletes = AthleteRepository.doFindAll(em);
         for (Athlete a : athletes) {
@@ -64,12 +77,17 @@ public class TestData {
     }
 
     /**
-     * Insert initial data if the database is empty.
+     * Replace the competition data with a fresh competition, age groups, sessions, platforms and athletes. The data of
+     * a previous call is removed first; otherwise every test adds rows and the following setups get slower.
      *
      * @param nbAthletes how many athletes
      * @param testMode   true if creating dummy data
      */
     public static void insertInitialData(int nbAthletes, boolean testMode) {
+        JPAService.runInTransaction(em -> {
+            deleteCompetitionData(em);
+            return null;
+        });
         JPAService.runInTransaction(em -> {
         	EnumSet<ChampionshipType> divisions = EnumSet.of(ChampionshipType.DEFAULT);
             Competition competition = createDefaultCompetition(divisions);
