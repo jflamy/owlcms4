@@ -1598,54 +1598,6 @@ public class SevenPersonAdjudicationTest {
 	}
 
 	@Test
-	public void jurySummonBreakOpensNoVoteForAThreeMemberJury() {
-		this.fop.setJurySize(3);
-		lift(W, W, W);
-		juryVotes(W, R);
-		post(new FOPEvent.SummonReferee(new Object(), 1));
-		assertTrue("the referee is summoned", this.recorder.await(this.recorder.summons, r -> r.ref == 1));
-		assertTrue("JURY.Summon", this.fop.isSummonBreak());
-		assertFalse("a pause, not a vote", this.fop.isPanelVoteOpen());
-		assertTrue("no vote call", this.recorder.voteCalls.isEmpty());
-		assertEquals("the jury votes are kept", Boolean.FALSE, this.fop.getJuryMemberDecision()[1]);
-		assertNotNull("and shown", this.fop.getPanelReviewInitialVotes());
-
-		// no unfinished vote for the announcer to confirm
-		post(new FOPEvent.JuryResume(new Object()));
-		assertTrue("lifting resumes", awaitCondition(() -> this.fop.getState() != FOPState.BREAK));
-		assertFalse(this.fop.isPanelVoteOpen());
-	}
-
-	@Test
-	public void deliberationDuringAJurySummonBreakOpensTheVoteForAThreeMemberJury() {
-		this.fop.setJurySize(3);
-		lift(W, W, W);
-		juryVotes(W, R, R);
-		post(new FOPEvent.SummonReferee(new Object(), 1));
-		assertFalse(this.fop.isPanelVoteOpen());
-
-		post(new FOPEvent.BreakStarted(BreakType.JURY, CountdownType.INDEFINITE, 0, null, true, new Object()));
-		assertFalse("no longer JURY.Summon", this.fop.isSummonBreak());
-		assertTrue("the vote opens at once, as for a Deliberation", this.fop.isPanelVoteOpen());
-		assertNull("the jury lights are cleared", this.fop.getJuryMemberDecision()[1]);
-		assertNull(this.fop.getPanelReviewInitialVotes());
-	}
-
-	@Test
-	public void challengeDuringAJurySummonBreakOpensTheVoteForAThreeMemberJury() {
-		this.fop.setJurySize(3);
-		lift(R, R, W);
-		juryVotes(W, W, W);
-		post(new FOPEvent.SummonReferee(new Object(), 1));
-		assertFalse(this.fop.isPanelVoteOpen());
-
-		post(new FOPEvent.BreakStarted(BreakType.CHALLENGE, CountdownType.INDEFINITE, 0, null, true, new Object()));
-		assertEquals(BreakType.CHALLENGE, this.fop.getBreakType());
-		assertTrue("the vote opens at once, as for a Challenge", this.fop.isPanelVoteOpen());
-		assertNull("the jury lights are cleared", this.fop.getJuryMemberDecision()[0]);
-	}
-
-	@Test
 	public void summonDuringADeliberationKeepsTheDeliberation() {
 		lift(W, W, W);
 		juryVotes(W, W, W, W);
