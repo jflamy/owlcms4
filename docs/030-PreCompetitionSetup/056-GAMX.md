@@ -1,6 +1,6 @@
 # GAMX as a Replacement for Sinclair
 
-GAMX has been the official IWF ranking system since May 2026. This page explains how a GAMX score differs from a Sinclair total, and why GAMX replaces Sinclair. For the list of GAMX variants available in OWLCMS and where to select them, see [Scoring Systems](055-ScoringSystems.md).
+GAMX has been an official IWF ranking system since May 2026. This page explains how a GAMX score differs from a Sinclair total, and why GAMX replaces Sinclair. For the list of GAMX variants available in OWLCMS and where to select them, see [Scoring Systems](055-ScoringSystems.md).
 
 ## An Adjusted Total vs a Score
 
@@ -39,32 +39,39 @@ GAMX does not convert the total into kilograms. It tells where the result stands
 ### 1. Reference data
 
 - **Sinclair:** World records are one-off performances, and exceptional ones can disproportionately influence the fitted parameters. Some records may also reflect doping.
-- **GAMX:** Models the whole field at major championships rather than a single best performance per category. Excluding doping cases goes back to Q-points, the predecessor of GAMX by the same lead author: all competition results of athletes with known doping violations were removed from its 2017 to 2021 data. The GAMX total follows the same approach on 2017 to 2023 data. The snatch and clean & jerk models go further: their data starts in 2019, when the IWF began partnering with the International Testing Agency (ITA) for its anti-doping program, and all athletes with anti-doping rule violations in IWF and ITA sanction records were excluded.
+- **GAMX:** Models the whole field at major championships rather than a single best performance per category. The GAMX data exclude all known and suspected doping cases from 2017 to 2023. The snatch and clean & jerk models start in 2019, when the IWF began partnering with the International Testing Agency (ITA) for its anti-doping program, and also exclude all athletes with anti-doping rule violations in IWF and ITA sanction records.
 
 ### 2. Body weight bias
 
-- **Sinclair:** Tends to favour lighter women and heavier men. The literature is not fully consistent: the Q-points analysis of medalists found overvaluation at low body weight for both sexes, and in 1997 Batterham and George rated Sinclair the best model for men, but biased for women. Sinclair adjusts only a central curve.
-- **GAMX:** Uses a GAMLSS model (Box-Cox Cole-Green distribution) in which body weight affects the median, the spread and the skewness of results.
+- **Sinclair:** Tends to favour lighter women and heavier men. Some analyses go further and claim that lighter categories are favoured for both genders.  Sinclair adjusts only a central curve.
+- **GAMX:** Scores how exceptional a performance is among elite lifters of the same sex and body weight. By comparing like with like, GAMX minimizes body weight bias. It uses a GAMLSS model (Box-Cox Cole-Green distribution) to account for differences in the median, spread and asymmetry of performances at each body weight.
 
 ### 3. Stability over time
 
 - **Sinclair:** Coefficients are re-estimated every Olympic cycle to follow new world records, so the same performance scores differently from one cycle to the next.
-- **GAMX:** The authors applied the scoring to results going back to 2000. For seniors (total, 2000 to 2023), the average score stayed within a 100-point band since 2000, and within a 40-point band since 2010, with only a slight narrowing in the spread of scores. Masters scores were similarly checked on 2000 to 2025. The authors expect no need for regular updates, but new results should continue to be monitored, especially for the lightest and heaviest athletes.
+- **GAMX:** The authors applied the scoring to results going back to 2000. For seniors (total, 2000 to 2023), the average score stayed within a 100-point band since 2000, and within a 40-point band since 2010, with only a slight narrowing in the spread of scores. Masters scores were similarly checked from 2000 to 2025. The authors do not expect a need for regular updates, but will continue to monitor new results, especially for the lightest and heaviest athletes.
 
 ### 4. Men and women
 
-- **Sinclair:** Has separate coefficients for men and women, but a woman's Sinclair total cannot be compared with a man's. Q-points has the same limitation.
-- **GAMX:** Models each sex separately, then converts the result to points = 1000 + 100 × z-score. Both sexes end up on the same scale.
+- **Sinclair:** Has separate coefficients for men and women, but a woman's Sinclair total cannot be compared with a man's.
+- **GAMX:** The GAMX tables estimate how exceptional a performance is relative to a reference group of elite lifters of the same sex and body weight. GAMX reports that relative standing in points on the same scale for men and women (points = 1000 + 100 × z-score).
 
-### 5. Individual lifts
+### 5. Age
+
+- **Sinclair:** The standard formula adjusts for body weight but not for age.
+  - **Masters:** The Masters formula assumes that performance declines with age by the same percentage at every body weight. Yet 60-year-old men typically lift about 24% less than 40-year-olds at 60 kg and 28% less at 100 kg. QMasters has the same limitation.
+  - **Youth:** Some federations use the Sinclair formula for young lifters. But senior world records are a questionable benchmark for children and teenagers who are still growing. In addition, a 12-year-old and a 16-year-old can weigh the same but have very different muscle mass, so both age and body weight must be considered. The [youth scoring tables based on USA Weightlifting results](https://osf.io/685b3/wiki) accounted for both age and weight but were not used outside the United States.
+- **GAMX:** Models age and body weight together, allowing the effect of age to vary with body weight. These models evaluate how exceptional a total is among lifters of the same sex, age and body weight. Three versions use this approach:
+  - `GAMX-U` for young lifters aged 7–20,
+  - `GAMX-A` for lifters aged 13–40 and
+  - `GAMX-M` for Masters.
+
+### 6. Individual lifts
 
 - **Sinclair:** Applies only to the total, as does Q-points.
-- **GAMX:** Has separate snatch and clean & jerk models (`GAMX-S`, `GAMX-J`, and the Masters versions `GAMX-SM`, `GAMX-JM`).
-
-### 6. Age
-
-- **Sinclair:** For Masters, an age factor multiplies the Sinclair score (SMHF). This ignores that body weight may matter differently at different ages.
-- **GAMX:** The Masters version, `GAMX-M`, models age, body weight and their interaction.
+- **GAMX:** Evaluates how exceptional an individual lift is by comparing it with performances in the same lift by athletes of the same sex and body weight.
+  - `GAMX-S` for the snatch and `GAMX-J` for the clean & jerk.
+  - `GAMX-SM` and `GAMX-JM` for Masters, taking age into account as well.
 
 ## Data Used by GAMX
 
