@@ -20,7 +20,6 @@
 - 69.1.1: Fix: On Jury Control, a decision entered by the announcer (flag decision) is shown as a single light with a check mark or X, as on the other pages
 
 - 69.1.1: Fix: On the jury box and Jury Control, Resume Competition again clears the referee and jury lights when no deliberation, challenge or referee discussion is under way.
-  - During a break countdown, Resume clears the lights and leaves the countdown running; the countdown is managed by the announcer.
 
 **New in Release 69.1**
 
