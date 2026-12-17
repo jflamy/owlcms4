@@ -3,7 +3,7 @@
 OWLCMS display themes are CSS files stored in `local/css`. Each theme is a folder, such as `grid`, `nogrid`, `public`, or `transparent`. You can work with a coding agent to create a theme that inherits the standard layout and changes only the colors or other styles you choose.
 
 In this example, we installed the ChatGPT *application* on our computer.  We are NOT using the browser, because the agent (ChatGPT) needs to be
-able to edit files on our behalf.  ChagGPT happens to have a free tier that uses the Luna agent which is sufficient for simple theme editing.
+able to edit files on our behalf.  ChatGPT happens to have a free tier that uses the Luna agent, and this is sufficient for simple theme editing.
 You can use any agent application you are comfortable with (Claude Code, or Github Copilot) -- remember that
 we need the local agent versions, not the browser.
 
@@ -69,11 +69,11 @@ We got this behaviour
 
 ![image-20261217105249862](img/080-Styles/image-20261217105249862.png)
 
-If we have the scoreboard already opened, and we refresh the page, it is likely that we don't see the changes because the browsers keep a cached copy of the styles.  So we use the `F12` key to open the "developer mode" page, and we go to the `Network` tab to select `Disable Cache`
+If we have the scoreboard already opened, and we refresh the page, it is likely that we don't see the changes because the browsers keep a cached copy of the styles.  So we use the `F12` key to open the "developer mode" page, and we go to the `Network` tab to select `Disable Cache`.  
 
 ![image-20261217110437147](img/080-Styles/image-20261217110437147.png)
 
-We can then refresh the page and see what the agent did
+We leave that window open and switch back to the browser.  We can then refresh the page and see what the agent did
 
 ![image-20261217105325289](img/080-Styles/image-20261217105325289.png)
 
