@@ -47,7 +47,7 @@ public final class StartupImportSource {
 		if (setting == null || setting.isBlank()) {
 			return Optional.empty();
 		}
-		Path path = Path.of(unquote(setting.trim()));
+		Path path = Path.of(shellUnquote(setting));
 		if (Files.isDirectory(path)) {
 			return Optional.of(latest(path)
 			        .orElseThrow(() -> new IllegalStateException("No .json or .zip file found in folder " + path)));
@@ -94,11 +94,24 @@ public final class StartupImportSource {
 		}
 	}
 
-	/** Paths are often pasted with the quotes added by a file manager. */
-	private static String unquote(String value) {
-		if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
-			return value.substring(1, value.length() - 1);
+	/** Removes shell quoting and escapes from paths pasted from a file manager or terminal. */
+	static String shellUnquote(String s) {
+		StringBuilder out = new StringBuilder();
+		char quote = 0; // 0 = outside quotes
+		s = s.strip();
+		for (int i = 0; i < s.length(); i++) {
+			char c = s.charAt(i);
+			if (c == quote) {
+				quote = 0;
+			} else if (quote == 0 && (c == '\'' || c == '"')) {
+				quote = c;
+			} else if (c == '\\' && quote != '\'' && i + 1 < s.length()
+			        && (quote == 0 || "\"\\$`".indexOf(s.charAt(i + 1)) >= 0)) {
+				out.append(s.charAt(++i));
+			} else {
+				out.append(c);
+			}
 		}
-		return value;
+		return out.toString();
 	}
 }
