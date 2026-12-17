@@ -7,7 +7,7 @@ able to edit files on our behalf.  ChatGPT happens to have a free tier that uses
 You can use any agent application you are comfortable with (Claude Code, or Github Copilot) -- remember that
 we need the local agent versions, not the browser.
 
-## User preparation
+## Preparation
 
 Do these steps before asking the local agent to edit the theme:
 
