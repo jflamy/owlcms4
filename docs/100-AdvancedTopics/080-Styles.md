@@ -46,7 +46,7 @@ The agent will create this structure alongside the original theme:
 ```text
 local/css/
 ├── nogrid/
-└── comp/
+└── mytheme/
 ```
 
 Keep `nogrid` as the reference theme. The agent copies it to `comp` and makes changes only in `comp`, leaving the original theme intact. If a `comp` folder already exists, the agent should inspect it and ask before replacing or merging its contents.
