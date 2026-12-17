@@ -1,4 +1,4 @@
-# Editing OWLCMS styles with a coding agent
+# Editing OWLCMS styles with an AI coding agent
 
 OWLCMS display themes are CSS files stored in `local/css`. Each theme is a folder, such as `grid`, `nogrid`, `public`, or `transparent`. You can work with a coding agent to create a theme that inherits the standard layout and changes only the colors or other styles you choose.
 
