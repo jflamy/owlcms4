@@ -12,13 +12,15 @@ we need the local agent versions, not the browser.
 Do these steps before asking the local agent to edit the theme:
 
 1. In the OWLCMS Control Panel, install the latest OWLCMS version as a new version. Do not update the existing version for this exercise.
-2. Click **Import** and select the first entry, **Import from Distribution**. This extracts the distribution files that we will customize.
+2. Click **Import** and select the first entry, **Extract  from Distribution**. This extracts the distribution files that we will customize.
 
-The extracted files should include the installed themes, such as `nogrid` and `public`. The agent prompt below will locate them.
+   ![image-20261217111507979](img/080-Styles/image-20261217111507979.png)
+
+   The extracted files will include the installed themes, such as `nogrid` and `public`. The agent prompt below will locate them.
 
 ## First prompt for the local agent
 
-After completing the user preparation steps, paste this prompt into the ChatGPT desktop app or another local coding agent. It asks which theme to copy and what to name the new theme, then locates the files extracted by the Control Panel and copies the theme:
+After completing the user preparation steps, copy and paste this prompt into the ChatGPT desktop app or your local coding agent. It asks which theme to copy and what to name the new theme, then locates the files extracted by the Control Panel and copies the theme:
 
 ```text
 I want to create a custom OWLCMS CSS theme using the files installed on this computer. First ask me:
@@ -85,3 +87,8 @@ Since we still have the cache disabled, we can refresh and see that the change w
 
 ![image-20261217110639017](img/080-Styles/image-20261217110639017.png)
 
+## Updating OWLCMS
+
+When you use the Update button, or the Import button, the control panel compares your existing files with the new distribution. It will keep the new themes you created, and erase all the files that were not edited.  So on the next update, if you look at the folders, you will only see your changes, and they will propagate up.
+
+If in the future your changes become incompatible with how OWLCMS evolved, you will need to install a new version, do the extraction, and copy your CSS folders, before asking the AI agent to spot and fix the gaps.
