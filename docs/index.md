@@ -153,7 +153,7 @@ The following list is a sampling of the many features available.  <u>*Click on t
 
 - [**Multiple languages**](./030-PreCompetitionSetup/030-LanguageAndSystemSettings). Currently 29 languages: English (default, US, Canada), Spanish (default, Latin America, Spain, El Salvador, Ecuador), French (default, Canada, France), Portuguese, Russian, German, Swedish, Danish, Finnish, Norwegian, Faroese, Hungarian, Romanian, Polish, Armenian, Hebrew, Arabic, Greek, Japanese, Traditional Chinese, and Estonian.
 
-- **[Color and Visual Styling Customization](./100-AdvancedTopics/080-Styles)**  The colors of the displays are controlled by Web-standard CSS stylesheets, the format used by web designers world wide. A tutorial is given for the common case of adjusting the color scheme to local preferences.
+- **[Scoreboard Styling with a Coding Agent](./100-AdvancedTopics/080-Styles)**  Create a local theme by copying the standard CSS files, inheriting the `nogrid` layout, and changing selected colors with an AI coding agent.
 
     ![image-20261112124205971](img/index/image-20261112124205971.png)
 

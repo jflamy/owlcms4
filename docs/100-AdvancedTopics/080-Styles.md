@@ -1,91 +1,87 @@
-The colors and formatting of the scoreboard and attempt board are controlled by Web-standard style sheets ("CSS style sheets").  Each "theme" is defined by a folder in the `local/css` subfolder.  For example the `grid` and `nogrid` folders define two different looks. 
+# Editing OWLCMS styles with a coding agent
 
-Inside a theme, the colors are defined in a file called `colors.css` . Most of the formatting of the scoreboards is inside `resultsCustomization.css` for most of the settings you are likely to change, and in `results.css` for those that you would rather not change -- the settings in `results.css` are tied to the way owlcms work and may change without notice. If you change those, you have to be ready to adjust occasionally when a release comes out.
+OWLCMS display themes are CSS files stored in `local/css`. Each theme is a folder, such as `grid`, `nogrid`, `public`, or `transparent`. You can work with a coding agent to create a theme that inherits the standard layout and changes only the colors or other styles you choose.
 
-> [!NOTE]
->
-> You are therefore encouraged to change your colors in `colors.css`  Should you find a color or scoreboard area that was omitted, please report it so it can be made configurable like the rest.
+In this example, we installed the ChatGPT *application* on our computer.  We are NOT using the browser, because the agent (ChatGPT) needs to be
+able to edit files on our behalf.  ChagGPT happens to have a free tier that uses the Luna agent which is sufficient for simple theme editing.
+You can use any agent application you are comfortable with (Claude Code, or Github Copilot) -- remember that
+we need the local agent versions, not the browser.
 
-### Working with Browser Caches
+## User preparation
 
-One of the challenges in editing style sheets is the fact that browsers keep a copy to avoid fetching it over and over.
+Do these steps before asking the local agent to edit the theme:
 
-By default, owlcms arranges for the css and image files to be fetched again, once, after each server restart.  It does this by adding a time-based suffix to the file name that fools the browser into thinking it needs a new copy.  That suffix is understood and processed correctly by the owlcms server.  This technique is known as "autoversioning"
+1. In the OWLCMS Control Panel, install the latest OWLCMS version as a new version. Do not update the existing version for this exercise.
+2. Click **Import** and select the first entry, **Import from Distribution**. This extracts the distribution files that we will customize.
 
-However, when we are editing the files using the browser developer mode, we want the files to be named exactly as they are on the disk. This is done by using a configuration variable.  To turn off autoversioning and use the developer mode features:
+The extracted files should include the installed themes, such as `nogrid` and `public`. The agent prompt below will locate them.
 
-- If running on Windows, use Notepad to add `-DcssEdit=true` on a line at the top  the `owlcms.l4j.ini` file in the installation directory (you may see the file named as `owlcms.l4j` depending on your Windows settings.)
-- On Linux, Raspberry or MacOS, use `java -DcssEdit=true -jar owlcms.jar` to launch the program.
+## First prompt for the local agent
 
-After fixing your css files, you should undo your changes and put the value back to false, and restart the server.  This will ensure you get the recent copy for you normal tests.  When the variable is missing or false, the css files are refreshed after each server restart.
+After completing the user preparation steps, paste this prompt into the ChatGPT desktop app or another local coding agent. It asks which theme to copy and what to name the new theme, then locates the files extracted by the Control Panel and copies the theme:
 
-### Using the Browser Developer Mode
+```text
+I want to create a custom OWLCMS CSS theme using the files installed on this computer. First ask me:
+1. Which existing theme should be the source? Usually `nogrid`, but it could be `public` or another installed theme.
+2. What should the new theme folder be called? For example, `comp`.
 
-One way to edit the CSS files is to use the developer mode in your browser.  This allows you to immediately see the impact of your changes.  The examples below use Edge but the process is the same with Chrome.
+After I answer, locate the OWLCMS files extracted by the Control Panel's **Import from Distribution** action. Check `OWLCMS_INSTALLDIR` first. If it is not set, start with the default OWLCMS version root for this operating system:
+- macOS: ~/Library/Application Support/owlcms
+- Windows: %APPDATA%\owlcms
+- Linux: ~/.local/share/owlcms
 
-1. First, open the scoreboard you want to edit.  The color scheme is shared across scoreboards, so we usually use the "scoreboard + leaders".  
-2. Use Ctrl-F5 to reload the page clearing the previous caches. 
-3. Then start the Developer mode for your browser.  You can do this in several ways.  The most common is to use F12 or Control-Shift-I on Windows.
-4. **Important**: Make sure that on the "Network" tab the option to `Disable Cache` is **selected**.  We do NOT want the cache to be active.
-5. Tell the developer mode to synchronize with your files, 
-   1. Go to the Source section
-   2. Select Filesystem
-   3. Locate the folder where your style files are found (inside your installation directory).  If editing the video files, make sure to select the `styles/video` folder and not the parent styles folder.
-   4. Select and answer the prompts to confirm that you allow the developer mode to access and update the files.
+Each installed version is a subfolder of that root. Search for `local/css` folders containing the requested theme and files such as `colors.css`; the imported files may be in the new version folder or another folder chosen by the Control Panel. Use the location that contains the newly imported distribution files. If there are multiple plausible locations, show me their paths and ask which one to use. If you cannot find the extracted theme files, stop and ask me where the Control Panel imported them; do not try to extract `owlcms.jar` yourself.
 
-![styles01](img/080-Styles/styles01.png)
+Once the source theme, new theme name, and version folder are clear, copy the entire source theme folder to a sibling folder with the new name under local/css. Do not modify the source folder. If the destination already exists, stop and ask before replacing or merging it. Report the source and destination paths and which files were copied. Then update every CSS file in the new theme to reference the corresponding file in the original theme. All files should reference the original theme; we will use CSS precedence and ordering to override the reference theme.
+```
 
-You should now see the style files, including results.css and colors.css;
+This would look like this in ChatGPT
 
-![styles02](img/080-Styles/styles02.png)
+![image-20261217103751694](img/080-Styles/image-20261217103751694.png)
 
-### Locating the color definitions to change
+The agent will create this structure alongside the original theme:
 
-Go back to the "Elements" tab in the developer window.  Select the Icon to the left, and move your cursor to the area you want to customize.  In this example, we move to the header of the record box and select.
+```text
+local/css/
+├── nogrid/
+└── comp/
+```
 
-The "Styles" section on the left shows all the applicable elements from the style sheet. What we are looking for is the "background-color" and "color" settings.
+Keep `nogrid` as the reference theme. The agent copies it to `comp` and makes changes only in `comp`, leaving the original theme intact. If a `comp` folder already exists, the agent should inspect it and ask before replacing or merging its contents.
 
-![styles03](img/080-Styles/styles03.png)
+## Change OWLCMS Settings to use the new theme
 
-### Picking the colors
+In OWLCMS, load some data that allows you to check scoreboards and attempt boards.
 
-The following trick will be used:
+Set the visual style of the scoreboard to the new theme.
 
-1. We will edit the color directly in the Styles pane, but *we will not save it* because this would modify results.css. We will use "Escape" to revert to the original value.
-2. We will copy the color we want to the colors.css file.
+![image-20261217105027752](img/080-Styles/image-20261217105027752.png)
 
-So we go ahead and click on the black colored square next to background-color.  We then pick a color we like.  This is immediately reflected in the title of the record box. Then
+## Ask for Modifications
 
-1. We **Copy** the color with # in the color picker
-2. We remember the `--` name of the color we will want to change.
-3. We get out of the color picker by typing "Escape"
-4. We are back to the value before editing.
+For example, try this prompt
 
-![style04](img/080-Styles/style04.png)
+```text
+The light variation of nogrid uses a black text yellow background and an orange background for the current and next athlete names.  Can we adapt nogrid's dark version to do the same
+```
 
-### Updating the colors
+We got this behaviour
 
-We then go back to the Source section at the top of the developer window, and we select the colors.css tab. 
+![image-20261217105249862](img/080-Styles/image-20261217105249862.png)
 
-We locate the color name, in this example --lightRecordBoxBackground, and change the color to what we want.  In this example, we typed "red" instead of pasting a color number.  The change is immediately reflected in the windows.
+If we have the scoreboard already opened, and we refresh the page, it is likely that we don't see the changes because the browsers keep a cached copy of the styles.  So we use the `F12` key to open the "developer mode" page, and we go to the `Network` tab to select `Disable Cache`
 
-![style05](img/080-Styles/style05.png)
+![image-20261217110437147](img/080-Styles/image-20261217110437147.png)
 
-### Saving the colors
+We can then refresh the page and see what the agent did
 
-Typing "Ctrl-S" in the colors.css file should save it. You can also do a "Save As"
+![image-20261217105325289](img/080-Styles/image-20261217105325289.png)
 
-![style06](img/080-Styles/style06.png)
+We then ask for a second adjustment, removing the blinking on the start number.
 
-### Other tips
+![image-20261217110058527](img/080-Styles/image-20261217110058527.png)
 
-- If the files in the Filesystem section no longer show the circle icon, this means that they have become unsynchronized. Normally, doing a Ctrl-F5 to force the browser to reload will resynchronize things.
-- the file `resultsCustomization.css` contains the settings to hide/show columns.  To hide a column you set the width to 0, and you set the visibility to `hidden`.  To show a column you pick a width (ideally using a `var` formula, and you set the visibility to `visible`.
-- You can actually `results.css` to change things like the font-weight (to go bold, for example), or to edit border styles.  But remember that you may have to redo these changes if the program updates results.css (which happens occasionally)
+Since we still have the cache disabled, we can refresh and see that the change was made.
 
-### Hiding Notifications
-
-Notifications of record attempts and new records are shown on the scoreboard and attempt board.
-
-If you prefer showing record notifications by using [OBS scene switching](../090-Video/040-OBSSceneSwitching), you can hide them using a CSS variable. Set `--zIndexRecordNotifications` in `colors.css` to a positive value (ex: 10) to enable the notifications, and a negative value (ex: -10) to always hide them.
+![image-20261217110639017](img/080-Styles/image-20261217110639017.png)
 
