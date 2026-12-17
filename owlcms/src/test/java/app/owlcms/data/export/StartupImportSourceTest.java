@@ -50,6 +50,36 @@ public class StartupImportSourceTest {
 	}
 
 	@Test
+	public void singleQuotesAreRemoved() throws IOException {
+		Path export = file("competition.json", 1000);
+		assertEquals(export, StartupImportSource.resolve("'" + export + "'").orElseThrow());
+	}
+
+	@Test
+	public void surroundingWhitespaceIsIgnored() throws IOException {
+		Path export = file("competition.json", 1000);
+		assertEquals(export, StartupImportSource.resolve("  \"" + export + "\"  ").orElseThrow());
+	}
+
+	@Test
+	public void shellUnquoteHandlesQuotesAndEscapes() {
+		assertEquals("/a/b c/d.json", StartupImportSource.shellUnquote("/a/b\\ c/d.json"));
+		assertEquals("/a/b c/d.json", StartupImportSource.shellUnquote("\"/a/b c/d.json\""));
+		assertEquals("/a/b c/d.json", StartupImportSource.shellUnquote("'/a/b c/d.json'"));
+		assertEquals("/a/b c/d.json", StartupImportSource.shellUnquote("/a/'b c'/d.json"));
+		// backslash is literal inside single quotes
+		assertEquals("C:\\dir\\f.json", StartupImportSource.shellUnquote("'C:\\dir\\f.json'"));
+		// inside double quotes only " \ $ ` can be escaped
+		assertEquals("a\"b", StartupImportSource.shellUnquote("\"a\\\"b\""));
+		assertEquals("a\\nb", StartupImportSource.shellUnquote("\"a\\nb\""));
+		// the other quote character is literal inside a quoted section
+		assertEquals("it's", StartupImportSource.shellUnquote("\"it's\""));
+		assertEquals("plain", StartupImportSource.shellUnquote("plain"));
+		// trailing lone backslash is kept
+		assertEquals("a\\", StartupImportSource.shellUnquote("a\\"));
+	}
+
+	@Test
 	public void folderUsesTheMostRecentJsonOrZip() throws IOException {
 		file("old.json", 1000);
 		Path newest = file("checkpoint_2.ZIP", 3000);
