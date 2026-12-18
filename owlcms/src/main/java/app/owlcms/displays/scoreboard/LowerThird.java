@@ -20,6 +20,7 @@ import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.fieldofplay.InputKind;
+import app.owlcms.i18n.Translator;
 import app.owlcms.nui.lifting.UIEventProcessor;
 import app.owlcms.uievents.JuryDeliberationEventType;
 import app.owlcms.uievents.UIEvent;
@@ -60,6 +61,9 @@ public abstract class LowerThird extends Results {
 	private ArrayNode juryLights = JsonUtils.array();
 	private String juryLabel = "";
 	private Boolean juryVerdict;
+	private String verdictRule;
+	private String verdictStatusKey;
+	private boolean verdictNewRecord;
 	private boolean publishPending;
 	/** a deliberation or challenge is shown; a verdict alone does not set it */
 	private boolean reviewStarted;
@@ -133,6 +137,48 @@ public abstract class LowerThird extends Results {
 
 	protected String getJuryLabel() {
 		return this.juryLabel;
+	}
+
+	/** @return the review status as on the attempt board: the review or vote, then confirmation or reversal */
+	protected String getReviewStatus() {
+		if (this.juryVerdict == null) {
+			return this.juryLabel;
+		}
+		return this.verdictStatusKey != null ? Translator.translate(this.verdictStatusKey) : "";
+	}
+
+	/** @return the jury verdict, null until it is given */
+	protected Boolean getJuryVerdict() {
+		return this.juryVerdict;
+	}
+
+	/** @return the verdict as worded on the attempt board card, empty until it is given */
+	protected String getVerdictText() {
+		if (this.juryVerdict == null) {
+			return "";
+		}
+		if (this.juryVerdict && this.verdictNewRecord) {
+			return Translator.translate("Scoreboard.NewRecord");
+		}
+		return Translator.translate(this.juryVerdict ? "JuryDialog.GoodLiftLabel" : "JuryDialog.BadLiftLabel");
+	}
+
+	/** @return the reason for the verdict, empty when none is shown */
+	protected String getVerdictRule() {
+		return this.juryVerdict != null && this.verdictRule != null ? this.verdictRule : "";
+	}
+
+	/** Keep the confirmation or reversal status, which the decision section does not carry. */
+	@Override
+	protected void afterSlaveJuryNotification(UIEvent.JuryNotification e) {
+		JuryDeliberationEventType type = e.getDeliberationEventType();
+		if (!e.isWaitForAnnouncer()
+		        && (type == JuryDeliberationEventType.GOOD_LIFT || type == JuryDeliberationEventType.BAD_LIFT)) {
+			this.verdictStatusKey = e.getReversalStatusKey();
+			this.verdictNewRecord = e.getNewRecord();
+			requestPublish();
+		}
+		super.afterSlaveJuryNotification(e);
 	}
 
 	/** @return the outcome of the reviewed lift: the jury verdict when given, else the referees' decision */
@@ -333,6 +379,7 @@ public abstract class LowerThird extends Results {
 		super.renderJuryVerdict(good, rule);
 		this.juryLabel = juryVerdictText(good, rule);
 		this.juryVerdict = good;
+		this.verdictRule = rule;
 		requestPublish();
 	}
 

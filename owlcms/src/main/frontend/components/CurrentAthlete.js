@@ -43,12 +43,11 @@ class CurrentAthlete extends LitElement {
             <decision-element id="decisions" style="${this.downSignalStyles()}"></decision-element>
             <!-- decision and review: driven by the decision section state machine -->
             <div class="reviewDecisions" style="${this.reviewStyles()}">
-              <div class="juryLabel" style="${board.juryLabel ? "" : "display:none"}">${board.juryLabel}</div>
               <div class="refLights">
                 ${(board.decisions ?? []).map(d => html`<div class="refLight ${d}"></div>`)}
               </div>
-              <div class="juryLights" style="${(board.juryDecisions ?? []).length ? "" : "display:none"}">
-                ${(board.juryDecisions ?? []).map(d => html`<div class="juryLight ${d}"></div>`)}
+              <div class="juryLights jurors${(board.juryDecisions ?? []).length}" style="${(board.juryDecisions ?? []).length ? "" : "display:none"}">
+                ${(board.juryDecisions ?? []).map(d => html`<vaadin-icon class="juryLight ${d}" icon="${this.juryIcon(d)}"></vaadin-icon>`)}
               </div>
             </div>
           </div>
@@ -59,8 +58,13 @@ class CurrentAthlete extends LitElement {
             <timer-element id="decisionSectionStopwatch"></timer-element>
             <decision-element id="decisionSectionReferee"></decision-element>
           </div>
-          <div class="attempts" style="${this.attemptStyles()}">
-            <table class="results" id="resultsDiv">
+          <div class="attempts" style="${this.attemptStyles()}${this.isReviewBarShown() ? "; grid-column: 1/6" : ""}">
+            <div class="reviewBar" style="${this.reviewBarStyles()}">
+              <span class="reviewStatus">${board.juryLabel}</span>
+              <span class="reviewVerdict ${board.verdict}" style="${board.verdictText ? "" : "display:none"}">${board.verdictText}</span>
+              <span class="reviewRule" style="${board.verdictRule ? "" : "display:none"}">${board.verdictRule}</span>
+            </div>
+            <table class="results" id="resultsDiv" style="${this.isReviewBarShown() ? "display:none" : ""}">
               ${(board.athletes ?? []).map(
                 (item) => html`
                   ${!item.isSpacer
@@ -214,7 +218,30 @@ class CurrentAthlete extends LitElement {
   }
 
   reviewStyles() {
-    return "display: " + (this.board.review ? "flex" : "none");
+    return "display: " + (this.board.review ? "grid" : "none");
+  }
+
+  // same marks as the jury circles of the decision element
+  juryIcon(decision) {
+    switch (decision) {
+      case "voted":
+        return "vaadin:circle";
+      case "white":
+        return "vaadin:check-circle";
+      case "red":
+        return "vaadin:close-circle";
+      default:
+        return "vaadin:circle-thin";
+    }
+  }
+
+  // during a jury or challenge review the bottom bar shows the status instead of the attempts
+  isReviewBarShown() {
+    return Boolean(this.board.review && this.board.juryLabel + this.board.verdictText);
+  }
+
+  reviewBarStyles() {
+    return "display: " + (this.isReviewBarShown() ? "flex" : "none");
   }
 
   decisionHiddenStyles() {
@@ -265,6 +292,9 @@ class CurrentAthlete extends LitElement {
       showDecisions: false,
       startNumber: 0,
       team: "",
+      verdict: "",
+      verdictRule: "",
+      verdictText: "",
       weight: ""
     };
   }

@@ -23,6 +23,9 @@ final class CurrentAthleteState {
 	private final ArrayNode juryDecisions;
 	private final String juryLabel;
 	private final String lift;
+	private final String verdict;
+	private final String verdictRule;
+	private final String verdictText;
 	private final String mode;
 	private final long sequence;
 	private final boolean showAthleteClock;
@@ -47,6 +50,9 @@ final class CurrentAthleteState {
 		this.juryDecisions = copyArray(builder.juryDecisions);
 		this.juryLabel = builder.juryLabel;
 		this.lift = builder.lift;
+		this.verdict = builder.verdict;
+		this.verdictRule = builder.verdictRule;
+		this.verdictText = builder.verdictText;
 		this.mode = builder.mode;
 		this.sequence = builder.sequence;
 		this.showAthleteClock = builder.showAthleteClock;
@@ -115,6 +121,9 @@ final class CurrentAthleteState {
 		state.set("snIndicators", copyArray(this.snIndicators));
 		state.put("startNumber", this.startNumber);
 		state.put("team", this.team);
+		state.put("verdict", this.verdict);
+		state.put("verdictRule", this.verdictRule);
+		state.put("verdictText", this.verdictText);
 		state.put("weight", this.weight);
 		return state;
 	}
@@ -134,6 +143,9 @@ final class CurrentAthleteState {
 		private ArrayNode juryDecisions = JsonUtils.array();
 		private String juryLabel = "";
 		private String lift = "";
+		private String verdict = "";
+		private String verdictRule = "";
+		private String verdictText = "";
 		private final String mode;
 		private final long sequence;
 		private boolean showAthleteClock;
@@ -207,6 +219,14 @@ final class CurrentAthleteState {
 
 		Builder lift(String lift) {
 			this.lift = valueOrEmpty(lift);
+			return this;
+		}
+
+		/** The jury verdict ("good", "fail" or empty before it is given), its wording and its reason. */
+		Builder verdict(Boolean good, String text, String rule) {
+			this.verdict = good == null ? "" : good ? "good" : "fail";
+			this.verdictText = valueOrEmpty(text);
+			this.verdictRule = valueOrEmpty(rule);
 			return this;
 		}
 
