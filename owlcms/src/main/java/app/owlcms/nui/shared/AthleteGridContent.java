@@ -1826,7 +1826,7 @@ public abstract class AthleteGridContent extends BaseContent
 
 	protected void doNotification(String text, String theme, String diagnosticTag) {
 		Notification n = new Notification();
-		n.getElement().getThemeList().add(theme);
+		n.addThemeNames(theme.split(" "));
 		n.setDuration(6000);
 		Div label = new Div();
 		label.getElement().setProperty("innerHTML", text);
@@ -2189,7 +2189,7 @@ public abstract class AthleteGridContent extends BaseContent
 		if (this.extraTimeIndicator == null
 		        || !this.extraTimeIndicator.getParent().map(p -> p == wrapper).orElse(false)) {
 			this.extraTimeIndicator = new Span(Translator.translate("Athlete.ExtraTimeShort"));
-			this.extraTimeIndicator.getElement().getThemeList().add("badge contrast");
+			this.extraTimeIndicator.getElement().getThemeList().addAll(List.of("badge", "contrast"));
 			this.extraTimeIndicator.getStyle().set("margin-left", "1em").set("font-size", "75%");
 			this.extraTimeIndicator.getElement().setAttribute("data-testid", "current-athlete-extra-time");
 			wrapper.add(this.extraTimeIndicator);
