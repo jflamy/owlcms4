@@ -14,7 +14,6 @@ import java.util.function.Function;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.html.NativeLabel;
 import com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -50,7 +49,7 @@ final class DisplayStyleSelector {
 		}
 
 		NativeLabel heading = new NativeLabel(Translator.translate("Config.stylesTitle"));
-		heading.getStyle().set("font-weight", "bold");
+		heading.getStyle().set("font-weight", "bold").set("margin-bottom", "0.8ex");
 
 		NativeLabel description = new NativeLabel(labelText);
 		description.getStyle().set("margin-bottom", "0.6ex");
@@ -103,13 +102,8 @@ final class DisplayStyleSelector {
 		VerticalLayout content = new VerticalLayout(description, row);
 		content.setSpacing(false);
 		content.setPadding(false);
-		content.getStyle().set("padding-top", "0.4em");
 
-		Details details = new Details(heading, content);
-		details.setOpened(false);
-		details.setWidthFull();
-
-		container.add(details);
+		container.add(heading, content);
 		return container;
 	}
 }

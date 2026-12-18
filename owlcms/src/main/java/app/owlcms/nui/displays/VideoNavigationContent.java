@@ -227,16 +227,16 @@ public class VideoNavigationContent extends BaseNavigationContent
 	}
 
 	public void attemptBoard() {
-		FlexibleGridLayout grid3;
 		Button attempt = openInNewTabWithFopQueryParameters(PublicFacingAttemptBoardPage.class,
 		        Translator.translate("AttemptBoard"), "video=true");
+		Button currentAthlete = openInNewTabWithFopQueryParameters(CurrentAthletePage.class,
+		        Translator.translate("CurrentAthleteTitle"), "video=true");
+		FlexibleGridLayout grid3;
 		if (FeatureSwitch.IWF_LOOK.isEffective()) {
 			Button nCurrentAthlete = openInNewTabWithFopQueryParameters(NCurrentAthletePage.class,
 			        Translator.translate("CurrentAthleteTitle") + " (New)", "video=true");
-			grid3 = HomeNavigationContent.navigationGrid(nCurrentAthlete, attempt);
+			grid3 = HomeNavigationContent.navigationGrid(currentAthlete, nCurrentAthlete, attempt);
 		} else {
-			Button currentAthlete = openInNewTabWithFopQueryParameters(CurrentAthletePage.class,
-			        Translator.translate("CurrentAthleteTitle"), "video=true");
 			grid3 = HomeNavigationContent.navigationGrid(currentAthlete, attempt);
 		}
 		doGroup(Translator.translate("AttemptBoard"), grid3, this);
