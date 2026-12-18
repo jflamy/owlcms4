@@ -7,6 +7,7 @@
 package app.owlcms.tests;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.time.LocalDateTime;
@@ -99,6 +100,21 @@ public class SessionPersistenceTest {
 		Athlete reloaded = JPAService.runInTransaction(em -> em.find(Athlete.class, athleteId));
 		assertEquals("Coach Y", reloaded.getCoach());
 		assertEquals(groupId, reloaded.getGroup().getId());
+	}
+
+	@Test
+	public void genderOrderIsSavedWithTheSession() {
+		Long id = persistGroup("gender-order-test");
+		assertFalse("unset follows the competition default, which is false", GroupRepository.getById(id).isGenderOrder());
+
+		Group edited = GroupRepository.getById(id);
+		edited.setGenderOrder(true);
+		GroupRepository.save(edited);
+		assertTrue(GroupRepository.getById(id).isGenderOrder());
+
+		Group copy = new Group("gender-order-copy");
+		copy.copyFrom(GroupRepository.getById(id));
+		assertTrue(copy.isGenderOrder());
 	}
 
 	private static Long persistGroup(String name) {

@@ -2677,6 +2677,16 @@ public class Athlete {
 		return this.group;
 	}
 
+	/** @return true if the athlete's session lifts each gender separately */
+	private boolean isGenderOrderSession() {
+		return this.group != null && this.group.isEffectiveGenderOrder();
+	}
+
+	private boolean isRoundRobinOrderSession() {
+		return this.group != null ? this.group.isEffectiveRoundRobinOrder()
+		        : Competition.getCurrent().isEffectiveRoundRobinOrder();
+	}
+
 	/**
 	 * Gets the id.
 	 *
@@ -6121,7 +6131,7 @@ public class Athlete {
 		}
 		setActualLiftField(curLift, "");
 		try {
-			boolean genderOrder = Competition.getCurrent().isEffectiveGenderOrder();
+			boolean genderOrder = isGenderOrderSession();
 			LiftOrderReconstruction pastOrder = new LiftOrderReconstruction(getFop(),
 					genderOrder ? this.getGender() : null);
 			boolean snatch = curLift < 3;
@@ -6185,7 +6195,7 @@ public class Athlete {
 	}
 
 	private void checkChangeVsTimer(int curLift, String declaration, String change1, String change2) {
-		if (Competition.getCurrent().isEffectiveGenderOrder()) {
+		if (isGenderOrderSession()) {
 			return;
 		}
 		Integer attemptsDone = this.getAttemptsDone(); // 0..5
@@ -6436,7 +6446,7 @@ public class Athlete {
 		}
 		// with gender order, each gender is a separate lifting order: the first athlete of the
 		// second gender is at the start of the session for these checks.
-		boolean genderOrder = Competition.getCurrent().isEffectiveGenderOrder();
+		boolean genderOrder = isGenderOrderSession();
 		Integer weightAtLastStart = getFop().getWeightAtLastStart();
 		if (getFop().getState() == FOPState.INACTIVE
 				|| (genderOrder && getFop().getGenderAtLastStart() != this.getGender())) {
@@ -6480,7 +6490,7 @@ public class Athlete {
 			// logger.trace("lifts done at last start {} current lifts done {}",
 			// fop.getLiftsDoneAtLastStart(),
 			// getAttemptsDone());
-			if (!Competition.getCurrent().isEffectiveRoundRobinOrder()
+			if (!isRoundRobinOrderSession()
 					&& ((!cjClock && !cjStarted) || (cjStarted && cjClock))) {
 				throw new RuleViolationException.ValueBelowStartedClock(this, newVal, weightAtLastStart);
 			}

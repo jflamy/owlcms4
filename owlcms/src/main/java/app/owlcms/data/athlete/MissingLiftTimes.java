@@ -18,7 +18,6 @@ import app.owlcms.audit.AthleteAudit;
 import app.owlcms.audit.AthleteDiff.Change;
 import app.owlcms.audit.AuditOrigin;
 import app.owlcms.data.athlete.LiftTimeEstimator.Estimate;
-import app.owlcms.data.competition.Competition;
 import app.owlcms.data.group.Group;
 import app.owlcms.init.OwlcmsFactory;
 import ch.qos.logback.classic.Logger;
@@ -115,15 +114,14 @@ public final class MissingLiftTimes {
 			}
 		}
 
-		Competition competition = Competition.getCurrent();
-		boolean genderOrder = competition.isEffectiveGenderOrder();
-		boolean standardOrder = !competition.isEffectiveRoundRobinOrder() && !competition.isEffectiveFixedOrder();
 		List<Estimate> estimates = new ArrayList<>();
 		for (Group group : groups.values()) {
 			List<Athlete> sessionAthletes = athletes.stream()
 			        .filter(a -> a.getGroup() != null && group.getId().equals(a.getGroup().getId()))
 			        .toList();
-			estimates.addAll(LiftTimeEstimator.estimate(group, sessionAthletes, genderOrder, standardOrder));
+			boolean standardOrder = !group.isEffectiveRoundRobinOrder() && !group.isEffectiveFixedOrder();
+			estimates.addAll(LiftTimeEstimator.estimate(group, sessionAthletes, group.isEffectiveGenderOrder(),
+			        standardOrder));
 		}
 		save(estimates, origin);
 		return estimates;

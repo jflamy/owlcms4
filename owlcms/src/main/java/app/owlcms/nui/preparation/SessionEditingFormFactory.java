@@ -35,12 +35,15 @@ import com.vaadin.flow.component.textfield.TextFieldVariant;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.BinderValidationStatus;
 import com.vaadin.flow.data.binder.Result;
+import com.vaadin.flow.data.binder.Setter;
 import com.vaadin.flow.data.binder.ValueContext;
 import com.vaadin.flow.data.converter.Converter;
 import com.vaadin.flow.data.provider.ListDataProvider;
 import com.vaadin.flow.data.validator.StringLengthValidator;
+import com.vaadin.flow.function.ValueProvider;
 
 import app.owlcms.components.fields.LocalDateTimePicker;
+import app.owlcms.data.config.TcrrCompliance;
 import app.owlcms.data.group.Group;
 import app.owlcms.data.group.GroupRepository;
 import app.owlcms.data.platform.Platform;
@@ -294,18 +297,17 @@ public class SessionEditingFormFactory
 		});
 
 		addRuler(formLayout);
+		// two columns: how the session is run on the left (changes more often), how athletes are ordered on the right.
+		// The form layout fills row by row.
 		Checkbox mastersCheckbox = new Checkbox();
 		mastersCheckbox.setLabel(Translator.translate("Competition.mastersStartOrder"));
 		this.binder.forField(mastersCheckbox)
 		        .bind(Group::isMasters, Group::setMasters);
-		formLayout.addFormItem(mastersCheckbox,Translator.translate("Competition.masters"));
 
-		addRuler(formLayout);
-		NumberField breakDurationField = new NumberField(Translator.translate("CJ_BreakDuration"));
+		NumberField breakDurationField = new NumberField();
 		breakDurationField.setPlaceholder(Translator.translate("CJ_BreakDurationPlaceHolder"));
 		breakDurationField.addThemeVariants(TextFieldVariant.LUMO_ALIGN_RIGHT);
-		formLayout.add(breakDurationField);
-
+		breakDurationField.setWidth("10rem");
 		// Add a custom converter to handle Integer values and null representation
 		binder.forField(breakDurationField).withConverter(
 		        new Converter<Double, Integer>() {
@@ -323,7 +325,37 @@ public class SessionEditingFormFactory
 			        }
 		        }).bind(Group::getCleanJerkBreakDuration, Group::setCleanJerkBreakDuration);
 
+		Checkbox genderOrderCheckbox = orderCheckbox("Group.genderOrder", Group::isGenderOrder, Group::setGenderOrder);
+
+		Checkbox roundRobinCheckbox = orderCheckbox("Competition.roundRobinOrder", Group::isRoundRobinOrder, Group::setRoundRobinOrder);
+
+		Checkbox fixedOrderCheckbox = orderCheckbox("Competition.fixedRoundRobinOrder", Group::isFixedOrder, Group::setFixedOrder);
+
+		formLayout.addFormItem(breakDurationField, Translator.translate("CJ_BreakDuration"));
+		formLayout.addFormItem(mastersCheckbox, Translator.translate("Competition.masters"));
+		formLayout.add(new Div());
+		formLayout.addFormItem(genderOrderCheckbox, Translator.translate("Gender.Mixed"));
+		formLayout.add(new Div());
+		formLayout.addFormItem(roundRobinCheckbox, Translator.translate("Group.roundRobin"));
+		formLayout.add(new Div());
+		formLayout.addFormItem(fixedOrderCheckbox, Translator.translate("Group.fixedOrder"));
+
 		return formLayout;
+	}
+
+	/**
+	 * A lifting order setting. The TCRR compliance feature imposes the standard order: the box is then shown unchecked
+	 * and is not bound, so saving does not change what the session has stored.
+	 */
+	private Checkbox orderCheckbox(String labelKey, ValueProvider<Group, Boolean> getter, Setter<Group, Boolean> setter) {
+		Checkbox checkbox = new Checkbox();
+		checkbox.setLabel(Translator.translate(labelKey));
+		if (TcrrCompliance.isEnabled()) {
+			checkbox.setEnabled(false);
+		} else {
+			this.binder.forField(checkbox).bind(getter, setter);
+		}
+		return checkbox;
 	}
 
 	private FormLayout juryLayout() {

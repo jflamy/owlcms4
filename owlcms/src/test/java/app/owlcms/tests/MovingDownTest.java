@@ -13,6 +13,8 @@ import static org.junit.Assert.fail;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 import javax.persistence.EntityManager;
 
@@ -32,6 +34,8 @@ import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.Config;
 import app.owlcms.data.group.Group;
 import app.owlcms.data.group.GroupRepository;
+import app.owlcms.init.TestFopRegistry;
+import app.owlcms.init.OwlcmsFactory;
 import app.owlcms.data.jpa.JPAService;
 import app.owlcms.fieldofplay.FOPEvent;
 import app.owlcms.fieldofplay.FOPState;
@@ -664,9 +668,44 @@ public class MovingDownTest {
         testChange(() -> change1(sc, "91", fopState), logger, null);
     }
     
+    /** women first is a setting of the session, saved with it */
+    private void setSessionGenderOrder(boolean genderOrder) {
+        Group session = GroupRepository.getById(gA.getId());
+        session.setGenderOrder(genderOrder);
+        gA = GroupRepository.save(session);
+    }
+
+    @Test
+    public void savingTheSessionBeingLiftedResortsMixedOrderLive() {
+        Map<String, FieldOfPlay> previous = TestFopRegistry.replace(new LinkedHashMap<>());
+        try {
+            FieldOfPlay fopState = emptyFieldOfPlay();
+            testPrepAllSame(fopState, 3);
+            List<Athlete> prepared = fopState.getDisplayOrder();
+            JPAService.runInTransaction(em -> {
+                prepared.get(2).setGender(Gender.F);
+                em.merge(prepared.get(2));
+                return null;
+            });
+            fopState.loadGroup(gA, this, true);
+            OwlcmsFactory.getFopByName().put(fopState.getName(), fopState);
+            Athlete woman = fopState.getDisplayOrder().stream().filter(a -> a.getGender() == Gender.F)
+                    .findFirst().get();
+            change1(woman, "90", fopState);
+            assertEquals(Gender.M, fopState.getCurAthlete().getGender());
+
+            setSessionGenderOrder(true);
+            assertEquals(Gender.F, fopState.getCurAthlete().getGender());
+            setSessionGenderOrder(false);
+            assertEquals(Gender.M, fopState.getCurAthlete().getGender());
+        } finally {
+            TestFopRegistry.replace(previous);
+        }
+    }
+
     @Test
     public void genderOrderMovingDown() {
-        Competition.getCurrent().setGenderOrder(true);
+        setSessionGenderOrder(true);
         try {
             FieldOfPlay fopState = emptyFieldOfPlay();
             testPrepAllSame(fopState, 3);
@@ -709,7 +748,7 @@ public class MovingDownTest {
             final Athlete m2 = JPAService.runInTransaction(em -> em.find(Athlete.class, m1.getId()));
             testChange(() -> change2(m2, "50", fopState), logger, null);
         } finally {
-            Competition.getCurrent().setGenderOrder(false);
+            setSessionGenderOrder(false);
         }
     }
 

@@ -23,6 +23,7 @@ import app.owlcms.data.group.Group;
 import app.owlcms.data.group.GroupRepository;
 import app.owlcms.data.platform.Platform;
 import app.owlcms.data.platform.PlatformRepository;
+import app.owlcms.fieldofplay.FOPEvent;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.fieldofplay.ProxyAthleteTimer;
 import app.owlcms.fieldofplay.ProxyBreakTimer;
@@ -130,6 +131,9 @@ public class OwlcmsFactory {
 			Group activeGroup = fop.getGroup();
 			if (activeGroup != null && refreshedGroup.getId().equals(activeGroup.getId())) {
 				refreshActiveFOPSafeSessionFields(activeGroup, refreshedGroup);
+				if (!activeGroup.hasSameLiftingSettings(refreshedGroup)) {
+					fop.fopEventPost(new FOPEvent.SessionSettingsChanged(OwlcmsFactory.class, refreshedGroup));
+				}
 			}
 		}
 	}

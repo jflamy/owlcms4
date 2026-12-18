@@ -712,6 +712,22 @@ public class FOPEvent {
 
 	}
 
+	/** The session on the platform was edited: its lifting settings apply while lifting goes on. */
+	static public class SessionSettingsChanged extends FOPEvent {
+
+		private final Group session;
+
+		public SessionSettingsChanged(Object origin, Group session) {
+			super(origin);
+			this.session = session;
+		}
+
+		public Group getSession() {
+			return this.session;
+		}
+
+	}
+
 	/**
 	 * The number of jurors on the platform is changed. The platform keeps it and the jury pages adapt. MQTT
 	 * configuration publication is controlled by the caller.

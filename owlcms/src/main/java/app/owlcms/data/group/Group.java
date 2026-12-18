@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.FormatStyle;
+import java.util.Objects;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Date;
@@ -35,6 +36,7 @@ import org.slf4j.LoggerFactory;
 import com.fasterxml.jackson.annotation.JsonIdentityInfo;
 import com.fasterxml.jackson.annotation.JsonIdentityReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.ObjectIdGenerators;
 import com.google.common.base.Predicates;
@@ -46,6 +48,7 @@ import app.owlcms.data.athlete.AthleteRepository;
 import app.owlcms.data.athleteSort.AbstractLifterComparator;
 import app.owlcms.data.athleteSort.AthleteSorter;
 import app.owlcms.data.competition.Competition;
+import app.owlcms.data.config.TcrrCompliance;
 import app.owlcms.data.config.Config;
 import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.platform.Platform;
@@ -276,6 +279,17 @@ public class Group implements Comparable<Group> {
 	@Column(columnDefinition = "boolean default false")
 	private boolean done;
 	private Boolean masters;
+	/**
+	 * In a mixed session, call all female lifters then all male lifters. Unset means the competition setting applies.
+	 */
+	@Column(nullable = true)
+	private Boolean genderOrder;
+	/** All first attempts, then all second attempts, etc. Unset means the competition setting applies. */
+	@Column(nullable = true)
+	private Boolean roundRobinOrder;
+	/** Lift in lot number order. Unset means the competition setting applies. */
+	@Column(nullable = true)
+	private Boolean fixedOrder;
 	@Id
 	private Long id;
 	private String jury1;
@@ -440,6 +454,10 @@ public class Group implements Comparable<Group> {
 		setMarshall(other.getMarshall());
 		setMarshal2(other.getMarshal2());
 		setMasters(other.getMasters());
+		// the session's own choices, not the defaults that apply when it has none
+		this.genderOrder = other.genderOrder;
+		this.roundRobinOrder = other.roundRobinOrder;
+		this.fixedOrder = other.fixedOrder;
 		setName(other.getName());
 		setPlatform(other.getPlatform());
 		setReferee1(other.getReferee1());
@@ -1370,6 +1388,22 @@ public class Group implements Comparable<Group> {
 		return masters == null ? Competition.getCurrent().isMasters() : this.masters;
 	}
 
+	/**
+	 * @return true if the session is set up to call all women, then all men. Defaults to the competition setting.
+	 */
+	@JsonIgnore
+	public boolean isGenderOrder() {
+		return this.genderOrder == null ? Competition.getCurrent().isGenderOrder() : this.genderOrder;
+	}
+
+	/**
+	 * @return the session setting, unless the TCRR compliance feature imposes the standard lifting order
+	 */
+	@JsonIgnore
+	public boolean isEffectiveGenderOrder() {
+		return TcrrCompliance.alternativeLiftingOrder(isGenderOrder());
+	}
+
 	public void setAlphaAthletes(List<Athlete> a) {
 	}
 
@@ -1479,6 +1513,77 @@ public class Group implements Comparable<Group> {
 
 	public void setMasters(boolean masters) {
 		this.masters = masters;
+	}
+
+	/** @return the session's own order setting, null if it has none */
+	@JsonProperty("genderOrder")
+	public Boolean getGenderOrderSetting() {
+		return this.genderOrder;
+	}
+
+	@JsonProperty("genderOrder")
+	public void setGenderOrder(Boolean genderOrder) {
+		this.genderOrder = genderOrder;
+	}
+
+	@JsonIgnore
+	public boolean isRoundRobinOrder() {
+		return this.roundRobinOrder == null ? Competition.getCurrent().isRoundRobinOrder() : this.roundRobinOrder;
+	}
+
+	@JsonIgnore
+	public boolean isEffectiveRoundRobinOrder() {
+		return TcrrCompliance.alternativeLiftingOrder(isRoundRobinOrder());
+	}
+
+	/** @return the session's own round-robin setting, null if it has none */
+	@JsonProperty("roundRobinOrder")
+	public Boolean getRoundRobinOrderSetting() {
+		return this.roundRobinOrder;
+	}
+
+	@JsonProperty("roundRobinOrder")
+	public void setRoundRobinOrder(Boolean roundRobinOrder) {
+		this.roundRobinOrder = roundRobinOrder;
+	}
+
+	@JsonIgnore
+	public boolean isFixedOrder() {
+		return this.fixedOrder == null ? Competition.getCurrent().isFixedOrder() : this.fixedOrder;
+	}
+
+	@JsonIgnore
+	public boolean isEffectiveFixedOrder() {
+		return TcrrCompliance.alternativeLiftingOrder(isFixedOrder());
+	}
+
+	/** @return the session's own fixed order setting, null if it has none */
+	@JsonProperty("fixedOrder")
+	public Boolean getFixedOrderSetting() {
+		return this.fixedOrder;
+	}
+
+	@JsonProperty("fixedOrder")
+	public void setFixedOrder(Boolean fixedOrder) {
+		this.fixedOrder = fixedOrder;
+	}
+
+	/** @return true if both sessions sort their athletes the same way */
+	public boolean hasSameOrderSettings(Group other) {
+		return isGenderOrder() == other.isGenderOrder() && isRoundRobinOrder() == other.isRoundRobinOrder()
+		        && isFixedOrder() == other.isFixedOrder();
+	}
+
+	/** @return true if both have the same settings for how lifting is run */
+	public boolean hasSameLiftingSettings(Group other) {
+		return hasSameOrderSettings(other);
+	}
+
+	/** Copy the settings for how lifting is run. */
+	public void copyLiftingSettings(Group other) {
+		this.genderOrder = other.genderOrder;
+		this.roundRobinOrder = other.roundRobinOrder;
+		this.fixedOrder = other.fixedOrder;
 	}
 
 	/**

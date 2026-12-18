@@ -82,6 +82,7 @@ import app.owlcms.data.config.Config;
 import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.config.TcrrCompliance;
 import app.owlcms.data.group.Group;
+import app.owlcms.data.group.GroupRepository;
 import app.owlcms.data.jpa.JPAService;
 import app.owlcms.data.platform.Platform;
 import app.owlcms.data.platform.PlatformRepository;
@@ -994,6 +995,11 @@ public class FieldOfPlay implements IUnregister {
 
 		// ======= state-independent processing: the reaction does not depend on the
 		// state.
+
+		if (e instanceof FOPEvent.SessionSettingsChanged settingsChanged) {
+			applySessionEdit(settingsChanged.getSession(), e);
+			return;
+		}
 
 		if (e instanceof FOPEvent.JurySizeChange jurySizeChange) {
 			setJurySize(jurySizeChange.getJurySize(), e.getOrigin(), jurySizeChange.isPublishMqttConfig());
@@ -2531,6 +2537,7 @@ public class FieldOfPlay implements IUnregister {
 			return;
 		}
 		this.setGroup(group);
+		applySessionPresets(group);
 		this.setCjStarted(false);
 		this.setCjBreakDisplayed(false);
 		resetDecisions();
@@ -2578,6 +2585,47 @@ public class FieldOfPlay implements IUnregister {
 			this.logger.info("{}null group", FieldOfPlay.getLoggingName(this));
 			init(new ArrayList<>(), this.athleteTimer, this.breakTimer, alreadyLoaded, pushSwitch);
 		}
+	}
+
+	/** The settings saved with a session apply when it is loaded. */
+	private void applySessionPresets(Group group) {
+		if (group == null || group.getId() == null || CompetitionSimulator.isRunning()) {
+			return;
+		}
+		// the session as last saved: reloading takes into account the edits made since it was loaded
+		Group saved = GroupRepository.getById(group.getId());
+		if (saved == null) {
+			return;
+		}
+		group.copyLiftingSettings(saved);
+	}
+
+	/** The session being lifted was edited. */
+	private void applySessionEdit(Group saved, FOPEvent e) {
+		Group active = getGroup();
+		if (active == null || !Objects.equals(active.getId(), saved.getId()) || CompetitionSimulator.isRunning()) {
+			return;
+		}
+		boolean orderChanged = !active.hasSameOrderSettings(saved);
+		active.copyLiftingSettings(saved);
+		if (orderChanged) {
+			applyLiftingOrderSetting(e);
+		}
+	}
+
+	/**
+	 * Sort again after the order setting of the session changed. While the clock runs or a decision is shown, the
+	 * athlete being judged must not be replaced: the next sort, after the decision, uses the new setting.
+	 */
+	private void applyLiftingOrderSetting(FOPEvent e) {
+		boolean clockRunning = getClockOwner() != null && getAthleteTimer().isRunning();
+		if (getCurAthlete() == null || clockRunning || this.state == TIME_RUNNING
+		        || this.state == DOWN_SIGNAL_VISIBLE || this.state == DECISION_VISIBLE) {
+			return;
+		}
+		recomputeLiftingOrder(true, false);
+		setStateUnlessInBreak(CURRENT_ATHLETE_DISPLAYED);
+		uiDisplayCurrentAthleteAndTime(true, e, false);
 	}
 
 	private final AtomicLong uiEventSequence = new AtomicLong(0);

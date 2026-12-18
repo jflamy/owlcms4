@@ -44,21 +44,21 @@ public class LiftOrderComparator extends AbstractLifterComparator implements Com
 			return compare;
 		}
 
-		if (Competition.getCurrent().isEffectiveRoundRobinOrder()) {
+		if (isRoundRobinOrder(lifter1)) {
 			compare = compareAttemptsDone(lifter1, lifter2);
 			if (compare != 0) {
 				return compare;
 			}
 		}
 
-		if (Competition.getCurrent().isEffectiveGenderOrder()) {
+		if (isGenderOrder(lifter1)) {
 			compare = compareGender(lifter1, lifter2);
 			if (compare != 0) {
 				return compare;
 			}
 		}
 
-		if (Competition.getCurrent().isEffectiveFixedOrder()) {
+		if (isFixedOrder(lifter1)) {
 			compare = compareLotNumber(lifter1, lifter2);
 			if (compare != 0) {
 				return compare;
@@ -72,7 +72,7 @@ public class LiftOrderComparator extends AbstractLifterComparator implements Com
 
 		// if round-robin, attempts done has already been taken into account above so
 		// skip.
-		if (!Competition.getCurrent().isEffectiveRoundRobinOrder()) {
+		if (!isRoundRobinOrder(lifter1)) {
 			compare = compareAttemptsDone(lifter1, lifter2);
 			if (compare != 0) {
 				return compare;
@@ -90,6 +90,24 @@ public class LiftOrderComparator extends AbstractLifterComparator implements Com
 		}
 
 		return compare;
+	}
+
+	/*
+	 * Each session decides how it is sorted. An athlete with no session follows the competition.
+	 */
+	private static boolean isGenderOrder(Athlete lifter) {
+		return lifter.getGroup() != null ? lifter.getGroup().isEffectiveGenderOrder()
+		        : Competition.getCurrent().isEffectiveGenderOrder();
+	}
+
+	private static boolean isRoundRobinOrder(Athlete lifter) {
+		return lifter.getGroup() != null ? lifter.getGroup().isEffectiveRoundRobinOrder()
+		        : Competition.getCurrent().isEffectiveRoundRobinOrder();
+	}
+
+	private static boolean isFixedOrder(Athlete lifter) {
+		return lifter.getGroup() != null ? lifter.getGroup().isEffectiveFixedOrder()
+		        : Competition.getCurrent().isEffectiveFixedOrder();
 	}
 
 }
