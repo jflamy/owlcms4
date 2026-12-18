@@ -54,7 +54,7 @@ public class NCurrentAthletePage extends AbstractResultsDisplayPage implements B
     @Override
     public String getPageTitle() {
         String suffix = FieldOfPlay.getFopNameIfMultiple(getFop());
-        return Translator.translate("CurrentAthlete") + suffix;
+        return Translator.translate("CurrentAthleteTitle") + suffix;
     }
 
     @Override

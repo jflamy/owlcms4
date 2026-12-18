@@ -52,7 +52,7 @@ public class CurrentAthletePage extends AbstractResultsDisplayPage {
 	@Override
 	public String getPageTitle() {
 		String suffix = FieldOfPlay.getFopNameIfMultiple(getFop());
-		return Translator.translate("CurrentAthlete") + suffix;
+		return Translator.translate("CurrentAthleteTitle") + suffix;
 	}
 
 	@Override
