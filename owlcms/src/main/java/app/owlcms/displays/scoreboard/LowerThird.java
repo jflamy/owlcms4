@@ -62,7 +62,6 @@ public abstract class LowerThird extends Results {
 	private String juryLabel = "";
 	private Boolean juryVerdict;
 	private String verdictRule;
-	private String verdictStatusKey;
 	private boolean verdictNewRecord;
 	private boolean publishPending;
 	/** a deliberation or challenge is shown; a verdict alone does not set it */
@@ -135,16 +134,12 @@ public abstract class LowerThird extends Results {
 		return isReviewShown() && !this.juryLabel.isEmpty();
 	}
 
-	protected String getJuryLabel() {
-		return this.juryLabel;
-	}
-
-	/** @return the review status as on the attempt board: the review or vote, then confirmation or reversal */
+	/**
+	 * @return the review or vote under way, as on the attempt board; empty once the verdict is given, the lower thirds
+	 *         have no room for the confirmation or reversal
+	 */
 	protected String getReviewStatus() {
-		if (this.juryVerdict == null) {
-			return this.juryLabel;
-		}
-		return this.verdictStatusKey != null ? Translator.translate(this.verdictStatusKey) : "";
+		return this.juryVerdict == null ? this.juryLabel : "";
 	}
 
 	/** @return the jury verdict, null until it is given */
@@ -168,13 +163,12 @@ public abstract class LowerThird extends Results {
 		return this.juryVerdict != null && this.verdictRule != null ? this.verdictRule : "";
 	}
 
-	/** Keep the confirmation or reversal status, which the decision section does not carry. */
+	/** Keep whether the verdict makes a new record, which the decision section does not carry. */
 	@Override
 	protected void afterSlaveJuryNotification(UIEvent.JuryNotification e) {
 		JuryDeliberationEventType type = e.getDeliberationEventType();
 		if (!e.isWaitForAnnouncer()
 		        && (type == JuryDeliberationEventType.GOOD_LIFT || type == JuryDeliberationEventType.BAD_LIFT)) {
-			this.verdictStatusKey = e.getReversalStatusKey();
 			this.verdictNewRecord = e.getNewRecord();
 			requestPublish();
 		}

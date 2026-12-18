@@ -60,7 +60,7 @@ class CurrentAthlete extends LitElement {
           </div>
           <div class="attempts" style="${this.attemptStyles()}${this.isReviewBarShown() ? "; grid-column: 1/6" : ""}">
             <div class="reviewBar" style="${this.reviewBarStyles()}">
-              <span class="reviewStatus">${board.juryLabel}</span>
+              <span class="reviewStatus" style="${board.juryLabel ? "" : "display:none"}">${board.juryLabel}</span>
               <span class="reviewVerdict ${board.verdict}" style="${board.verdictText ? "" : "display:none"}">${board.verdictText}</span>
               <span class="reviewRule" style="${board.verdictRule ? "" : "display:none"}">${board.verdictRule}</span>
             </div>

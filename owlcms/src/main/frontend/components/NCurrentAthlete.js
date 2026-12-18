@@ -44,27 +44,26 @@ export class NCurrentAthlete extends LitElement {
         </div>
         <div class="rectangle">
           <div class="top-row spacer"></div>
-          <div class="top-row top-left grid-cell" style="grid-column: 2 / span 7;">
+          <div class="top-row top-left grid-cell" style="grid-column: 2 / span ${board.showDecisions ? 5 : 7};">
             <div style="${board.team.length > this.longTeam ? "display: block; line-height: 1.05" : "display: flex; align-items: center;"}">
               <div class="fullName">${board.fullName}</div>
               <div class="team ${board.showDetails ? "shown" : "hidden"}" style="${board.team.length > this.longTeam ? "font-size: 85%;" : ""}">${board.team.length > this.longTeam ? board.team : ("\u00A0("+board.team+")")}</div>
             </div>
           </div>
-          <div class="top-row top-right grid-cell" style="grid-column: 9 / span 2;">
+          <div class="top-row top-right grid-cell" style="grid-column: ${board.showDecisions ? "7 / span 4" : "9 / span 2"};">
             <div class="clock${board.showAthleteClock ? "" : " hidden"}">
                 <timer-element id="timer"></timer-element>
             </div>
             <div class="clock${board.showBreakClock ? "" : " hidden"}">
                 <timer-element id="breakTimer"></timer-element>
             </div>
-            <div class="juryLabel ${board.showDecisions && board.juryLabel ? "shown" : "hidden"}">${board.juryLabel}</div>
-            <div class="decisions ${board.showDecisions ? "shown" : "hidden"}">
+            <div class="decisions ${board.showDecisions ? "shown" : "hidden"}${(board.juryDecisions ?? []).length ? " withJury" : ""}">
               ${board.decisions.map(
                 d => html`<div class="decision ${d}"></div>`
               )}
               ${(board.juryDecisions ?? []).length ? html`<div class="decision-separator"></div>` : ""}
               ${(board.juryDecisions ?? []).map(
-                d => html`<div class="decision juror ${d}"></div>`
+                d => html`<vaadin-icon class="decision juror ${d}" icon="${this.juryIcon(d)}"></vaadin-icon>`
               )}
             </div>
             <decision-element id="decisions" style="display:none"></decision-element>
@@ -77,10 +76,17 @@ export class NCurrentAthlete extends LitElement {
             </div>
           </div>
           <div class="bottom-row spacer"></div>
-          <div class="bottom-row bottom-left grid-cell" style="grid-column: 2 / span 3;">
+          <div class="bottom-row bottom-left grid-cell" style="grid-column: 2 / span ${this.isStatusOnly() ? 5 : 3};">
             <div class="lift ${board.showDetails ? "shown" : "hidden"}" .innerHTML=${board.lift}></div>
           </div>
-          <div class="bottom-row bottom-right grid-cell" style="grid-column: 5 / span 6; gap:0.3em; display:flex;">
+          <div class="bottom-row bottom-right grid-cell" style="grid-column: ${this.isStatusOnly() ? "7 / span 4" : "5 / span 6"}; gap:0.3em; display:flex;">
+            ${this.isReviewBarShown() ? html`
+              <div class="reviewBar">
+                <span class="reviewStatus" style="${board.juryLabel ? "" : "display:none"}">${board.juryLabel}</span>
+                <span class="reviewVerdict ${board.verdict}" style="${board.verdictText ? "" : "display:none"}">${board.verdictText}</span>
+                <span class="reviewRule" style="${board.verdictRule ? "" : "display:none"}">${board.verdictRule}</span>
+              </div>
+            ` : html`
             ${board.snIndicators.map(
               (v, i) => html`<div class="indicator ${board.snIndicatorClasses[i]} ${board.showAttemptResults ? "shown" : "hidden"}">${v}</div>`
             )}
@@ -90,10 +96,35 @@ export class NCurrentAthlete extends LitElement {
                 ? html`<div class="indicator ${board.cjIndicatorClasses[i]} ${board.showAttemptResults ? "shown" : "hidden"}">${v}</div>`
                 : html`<div class="indicator ${board.cjIndicatorClasses[i]} ${board.showAttemptResults ? "shown" : "hidden"}"></div>`
             )}
+            `}
           </div>
         </div>
       </div>
     `;
+  }
+
+  // during a jury or challenge review the bottom bar shows the status instead of the attempts
+  isReviewBarShown() {
+    return Boolean(this.board.review && this.board.juryLabel + this.board.verdictText);
+  }
+
+  // before the verdict the status sits under the lights; the verdict and its reason use the wider area
+  isStatusOnly() {
+    return this.isReviewBarShown() && !this.board.verdictText;
+  }
+
+  // same marks as the jury circles of the decision element
+  juryIcon(decision) {
+    switch (decision) {
+      case "voted":
+        return "vaadin:circle";
+      case "white":
+        return "vaadin:check-circle";
+      case "red":
+        return "vaadin:close-circle";
+      default:
+        return "vaadin:circle-thin";
+    }
   }
 
   get board() {
@@ -132,7 +163,10 @@ export class NCurrentAthlete extends LitElement {
       showDetails: false,
       snIndicatorClasses: ["empty", "empty", "empty"],
       snIndicators: ["", "", ""],
-      team: ""
+      team: "",
+      verdict: "",
+      verdictRule: "",
+      verdictText: ""
     };
   }
 }

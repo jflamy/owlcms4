@@ -603,5 +603,6 @@ thead {
 }
 
 .attemptBar .attempts .reviewRule {
+    font-size: 125%;
     font-weight: normal;
 }
