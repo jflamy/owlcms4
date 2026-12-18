@@ -204,6 +204,10 @@ public class DisplayNavigationContent extends BaseNavigationContent
 			        publicSection);
 			tabSheet.add(Translator.translate("PublicScoreboards"), publicSection);
 
+			this.videoNavigationContent = new VideoNavigationContent(getPrincipal());
+			this.videoNavigationContent.setFop(getFop());
+			tabSheet.add(Translator.translate("VideoStreaming"), this.videoNavigationContent);
+
 			FlexibleGridLayout juryGrid = HomeNavigationContent.navigationGrid(
 			        juryScoreboard,
 			        juryDecisions1);
@@ -239,10 +243,6 @@ public class DisplayNavigationContent extends BaseNavigationContent
 			rankingsSection.setPadding(false);
 			doGroup(Translator.translate("Scoreboard.RankingOrder"), intro111, grid111, rankingsSection);
 			tabSheet.add(Translator.translate("Scoreboard.RankingOrder"), rankingsSection);
-
-			this.videoNavigationContent = new VideoNavigationContent(getPrincipal());
-			this.videoNavigationContent.setFop(getFop());
-			tabSheet.add(Translator.translate("VideoStreaming"), this.videoNavigationContent);
 
 			fillH(tabSheet, this);
 
