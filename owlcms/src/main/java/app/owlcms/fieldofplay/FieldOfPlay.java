@@ -81,6 +81,7 @@ import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.Config;
 import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.data.config.TcrrCompliance;
+import app.owlcms.apputils.queryparameters.SoundParameters;
 import app.owlcms.data.group.Group;
 import app.owlcms.data.group.GroupRepository;
 import app.owlcms.data.jpa.JPAService;
@@ -391,6 +392,8 @@ public class FieldOfPlay implements IUnregister {
 	private Athlete nextAthlete;
 	private TimerTask decisionDisplayTimer;
 	private long decisionTaskGeneration;
+	/** role name under which the announcer page saves its settings on the platform */
+	private static final String ANNOUNCER_SETTINGS_ROLE = "announcer";
 	private volatile boolean singleReferee;
 	private Sound finalWarningSound;
 	private Sound initialWarningSound;
@@ -2537,7 +2540,7 @@ public class FieldOfPlay implements IUnregister {
 			return;
 		}
 		this.setGroup(group);
-		applySessionPresets(group);
+		applySessionPresets(group, origin);
 		this.setCjStarted(false);
 		this.setCjBreakDisplayed(false);
 		resetDecisions();
@@ -2587,8 +2590,11 @@ public class FieldOfPlay implements IUnregister {
 		}
 	}
 
-	/** The settings saved with a session apply when it is loaded. */
-	private void applySessionPresets(Group group) {
+	/**
+	 * The settings saved with a session apply when it is loaded. A session that makes no choice of jury size or number
+	 * of referees leaves the platform as it is.
+	 */
+	private void applySessionPresets(Group group, Object origin) {
 		if (group == null || group.getId() == null || CompetitionSimulator.isRunning()) {
 			return;
 		}
@@ -2598,18 +2604,59 @@ public class FieldOfPlay implements IUnregister {
 			return;
 		}
 		group.copyLiftingSettings(saved);
+		applySessionJurySize(saved, origin);
+		applySessionReferees(saved, origin);
 	}
 
-	/** The session being lifted was edited. */
+	/**
+	 * The session being lifted was edited. Only what changed is applied, so that an unrelated edit does not undo a
+	 * change made from the jury or announcer pages.
+	 */
 	private void applySessionEdit(Group saved, FOPEvent e) {
 		Group active = getGroup();
 		if (active == null || !Objects.equals(active.getId(), saved.getId()) || CompetitionSimulator.isRunning()) {
 			return;
 		}
 		boolean orderChanged = !active.hasSameOrderSettings(saved);
+		boolean juryChanged = !Objects.equals(active.getJurySizeSetting(), saved.getJurySizeSetting());
+		boolean refereesChanged = !Objects.equals(active.getRefereeCountSetting(), saved.getRefereeCountSetting());
 		active.copyLiftingSettings(saved);
+		if (juryChanged) {
+			applySessionJurySize(saved, e.getOrigin());
+		}
+		if (refereesChanged) {
+			applySessionReferees(saved, e.getOrigin());
+		}
 		if (orderChanged) {
 			applyLiftingOrderSetting(e);
+		}
+	}
+
+	private void applySessionJurySize(Group session, Object origin) {
+		Platform p = getPlatform();
+		Integer jurySize = session.getJurySizeSetting();
+		if (p != null && jurySize != null && !Objects.equals(p.getJurySize(), jurySize)) {
+			setJurySize(jurySize, origin, true);
+		}
+	}
+
+	private void applySessionReferees(Group session, Object origin) {
+		if (session.getRefereeCountSetting() == null) {
+			return;
+		}
+		boolean singleReferee = session.isSingleReferee();
+		if (singleReferee != isSingleReferee()) {
+			setSingleReferee(singleReferee);
+			pushOutUIEvent(new UIEvent.RefereeCountChanged(origin, this));
+		}
+		Platform p = getPlatform();
+		if (p != null) {
+			// announcer pages restore their saved setting when opened: keep it in step with the session
+			Object savedSetting = p.getUISetting(ANNOUNCER_SETTINGS_ROLE, SoundParameters.SINGLEREF, null);
+			if (!Boolean.valueOf(singleReferee).equals(savedSetting)) {
+				p.setUISetting(ANNOUNCER_SETTINGS_ROLE, SoundParameters.SINGLEREF, singleReferee);
+				p.saveSettings();
+			}
 		}
 	}
 

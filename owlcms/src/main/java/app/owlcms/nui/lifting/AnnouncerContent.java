@@ -107,6 +107,7 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 	private long previousDecisionMillis = 0L;
 	private HorizontalLayout timerButtons;
 	private boolean singleReferee;
+	private MenuItem singleRefereeItem;
 	Map<String, List<String>> urlParameterMap = new HashMap<>();
 	private JuryDecisionDialog juryConfirmationDialog;
 	private boolean liveLights;
@@ -648,10 +649,26 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 		        LoggerUtils.whereFrom());
 	}
 
+	@Subscribe
+	public void slaveRefereeCountChanged(UIEvent.RefereeCountChanged e) {
+		UIEventProcessor.uiAccess(this, this.uiEventBus, () -> showSessionReferees(e.getFop()));
+	}
+
+	/** The session loaded on the platform sets the number of referees. */
+	private void showSessionReferees(FieldOfPlay fop) {
+		if (fop != null && !isPassiveSpeaker() && isSingleReferee() != fop.isSingleReferee()) {
+			setSingleReferee(fop.isSingleReferee());
+			if (this.singleRefereeItem != null) {
+				this.singleRefereeItem.setChecked(fop.isSingleReferee());
+			}
+		}
+	}
+
 	@Override
 	protected void syncWithFop(boolean refreshGrid, FieldOfPlay fop) {
 		super.syncWithFop(refreshGrid, fop);
 		applyPassiveControls();
+		showSessionReferees(fop);
 		// The field of play is the source of truth after attach/refresh. If it still exposes a visible
 		// decision, make sure this page also has a matching decision notification.
 		if (fop != null && fop.getState() == FOPState.DECISION_VISIBLE && fop.getGoodLift() != null
@@ -1109,6 +1126,7 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 
 		MenuItem subItemSingleRef = subMenu2.addItem(
 		        Translator.translate("Settings.SingleReferee"));
+		this.singleRefereeItem = subItemSingleRef;
 		subItemSingleRef.setCheckable(true);
 		subItemSingleRef.setChecked(this.isSingleReferee());
 		subItemSingleRef.setEnabled(!isPassiveSpeaker());

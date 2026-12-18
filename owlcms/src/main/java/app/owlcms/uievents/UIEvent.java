@@ -974,6 +974,15 @@ public class UIEvent {
 
 	}
 
+	/** The number of referees on the platform has changed: the announcer page adapts. */
+	static public class RefereeCountChanged extends UIEvent {
+
+		public RefereeCountChanged(Object origin, FieldOfPlay fop) {
+			super(origin, fop);
+		}
+
+	}
+
 	/** The number of jurors on the platform has changed: the jury pages adapt their layout. */
 	static public class JurySizeChanged extends UIEvent {
 

@@ -290,6 +290,12 @@ public class Group implements Comparable<Group> {
 	/** Lift in lot number order. Unset means the competition setting applies. */
 	@Column(nullable = true)
 	private Boolean fixedOrder;
+	/** Number of jury members for the session. Null means the competition jury size. */
+	@Column(nullable = true)
+	private Integer jurySize;
+	/** Number of referees for the session, 1 or 3. Null means 3. */
+	@Column(nullable = true)
+	private Integer refereeCount;
 	@Id
 	private Long id;
 	private String jury1;
@@ -458,6 +464,8 @@ public class Group implements Comparable<Group> {
 		this.genderOrder = other.genderOrder;
 		this.roundRobinOrder = other.roundRobinOrder;
 		this.fixedOrder = other.fixedOrder;
+		this.jurySize = other.jurySize;
+		this.refereeCount = other.refereeCount;
 		setName(other.getName());
 		setPlatform(other.getPlatform());
 		setReferee1(other.getReferee1());
@@ -1574,16 +1582,62 @@ public class Group implements Comparable<Group> {
 		        && isFixedOrder() == other.isFixedOrder();
 	}
 
-	/** @return true if both have the same settings for how lifting is run */
-	public boolean hasSameLiftingSettings(Group other) {
-		return hasSameOrderSettings(other);
+	/**
+	 * @return the number of jury members for the session: the competition size if the session has none, never more
+	 *         than the competition size (the upper bound), and as imposed by the TCRR compliance feature
+	 */
+	@JsonIgnore
+	public Integer getJurySize() {
+		int competitionSize = Competition.getCurrent().getEffectiveJurySize();
+		return TcrrCompliance.jurySize(this.jurySize == null ? competitionSize : Math.min(this.jurySize, competitionSize));
 	}
 
-	/** Copy the settings for how lifting is run. */
+	/** @return the session's own jury size, null if it has none and follows the competition */
+	@JsonProperty("jurySize")
+	public Integer getJurySizeSetting() {
+		return this.jurySize;
+	}
+
+	@JsonProperty("jurySize")
+	public void setJurySize(Integer jurySize) {
+		this.jurySize = jurySize;
+	}
+
+	/** @return the number of referees for the session, 1 or 3. Defaults to 3. */
+	@JsonIgnore
+	public Integer getRefereeCount() {
+		return this.refereeCount != null && this.refereeCount == 1 ? 1 : 3;
+	}
+
+	/** @return the session's own number of referees, null if it has none */
+	@JsonProperty("refereeCount")
+	public Integer getRefereeCountSetting() {
+		return this.refereeCount;
+	}
+
+	@JsonIgnore
+	public boolean isSingleReferee() {
+		return getRefereeCount() == 1;
+	}
+
+	@JsonProperty("refereeCount")
+	public void setRefereeCount(Integer refereeCount) {
+		this.refereeCount = refereeCount;
+	}
+
+	/** @return true if both have the same settings for how lifting is run: order, jury size, referees */
+	public boolean hasSameLiftingSettings(Group other) {
+		return hasSameOrderSettings(other) && Objects.equals(this.jurySize, other.jurySize)
+		        && Objects.equals(this.refereeCount, other.refereeCount);
+	}
+
+	/** Copy the settings for how lifting is run: order, jury size, referees. */
 	public void copyLiftingSettings(Group other) {
 		this.genderOrder = other.genderOrder;
 		this.roundRobinOrder = other.roundRobinOrder;
 		this.fixedOrder = other.fixedOrder;
+		this.jurySize = other.jurySize;
+		this.refereeCount = other.refereeCount;
 	}
 
 	/**

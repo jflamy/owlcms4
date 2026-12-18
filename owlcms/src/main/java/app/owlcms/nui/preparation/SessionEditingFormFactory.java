@@ -9,6 +9,7 @@ package app.owlcms.nui.preparation;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 import org.slf4j.LoggerFactory;
 import org.vaadin.crudui.crud.CrudOperation;
@@ -43,6 +44,7 @@ import com.vaadin.flow.data.validator.StringLengthValidator;
 import com.vaadin.flow.function.ValueProvider;
 
 import app.owlcms.components.fields.LocalDateTimePicker;
+import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.TcrrCompliance;
 import app.owlcms.data.group.Group;
 import app.owlcms.data.group.GroupRepository;
@@ -327,16 +329,36 @@ public class SessionEditingFormFactory
 
 		Checkbox genderOrderCheckbox = orderCheckbox("Group.genderOrder", Group::isGenderOrder, Group::setGenderOrder);
 
+		ComboBox<Integer> jurySizeField = new ComboBox<>();
+		jurySizeField.setWidth("10rem");
+		int competitionJurySize = Competition.getCurrent().getEffectiveJurySize();
+		if (TcrrCompliance.isEnabled()) {
+			// the compliance feature imposes the jury size
+			jurySizeField.setItems(competitionJurySize);
+			jurySizeField.setValue(competitionJurySize);
+			jurySizeField.setEnabled(false);
+		} else {
+			// the competition jury size is the upper bound
+			jurySizeField.setItems(Stream.of(0, 3, 4, 5).filter(size -> size <= competitionJurySize).toList());
+			this.binder.forField(jurySizeField).bind(Group::getJurySize, Group::setJurySize);
+		}
+
 		Checkbox roundRobinCheckbox = orderCheckbox("Competition.roundRobinOrder", Group::isRoundRobinOrder, Group::setRoundRobinOrder);
+
+		ComboBox<Integer> refereesField = new ComboBox<>();
+		refereesField.setWidth("10rem");
+		refereesField.setItems(1, 3);
+		this.binder.forField(refereesField).bind(Group::getRefereeCount, Group::setRefereeCount);
 
 		Checkbox fixedOrderCheckbox = orderCheckbox("Competition.fixedRoundRobinOrder", Group::isFixedOrder, Group::setFixedOrder);
 
 		formLayout.addFormItem(breakDurationField, Translator.translate("CJ_BreakDuration"));
 		formLayout.addFormItem(mastersCheckbox, Translator.translate("Competition.masters"));
-		formLayout.add(new Div());
+		formLayout.addFormItem(jurySizeField, Translator.translate("Competition.jurySize"));
 		formLayout.addFormItem(genderOrderCheckbox, Translator.translate("Gender.Mixed"));
-		formLayout.add(new Div());
+		formLayout.addFormItem(refereesField, Translator.translate("Referees"));
 		formLayout.addFormItem(roundRobinCheckbox, Translator.translate("Group.roundRobin"));
+		// the left column is shorter, keep the last setting on the right
 		formLayout.add(new Div());
 		formLayout.addFormItem(fixedOrderCheckbox, Translator.translate("Group.fixedOrder"));
 
