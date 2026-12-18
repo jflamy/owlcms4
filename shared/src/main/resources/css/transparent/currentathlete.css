@@ -512,3 +512,75 @@ thead {
 .nextGroup {
     font-size: 2em;
 }
+/* decision and jury review: label, referee lights, then the jury lights (empty, voted, white or red) */
+.attemptBar .decisionBox .refLights {
+    display: flex;
+    justify-content: center;
+    gap: 0.3em;
+}
+
+.attemptBar .decisionBox .refLight {
+    width: 1em;
+    height: 1em;
+    border-radius: 50%;
+    border: 2px solid gray;
+    background: none;
+}
+
+.attemptBar .decisionBox .refLight.voted {
+    background: gray;
+}
+
+.attemptBar .decisionBox .refLight.white {
+    background: white;
+    border-color: white;
+}
+
+.attemptBar .decisionBox .refLight.red {
+    background: red;
+    border-color: red;
+}
+
+.attemptBar .decisionBox .reviewDecisions {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3em;
+    width: 100%;
+    height: 100%;
+}
+
+.attemptBar .decisionBox .juryLabel {
+    font-size: 60%;
+    font-weight: bold;
+    text-align: center;
+    color: var(--pageTextColor);
+}
+
+.attemptBar .decisionBox .juryLights {
+    display: flex;
+    justify-content: center;
+    gap: 0.3em;
+}
+
+.attemptBar .decisionBox .juryLight {
+    width: 0.6em;
+    height: 0.6em;
+    border-radius: 50%;
+    border: 2px solid gray;
+    background: none;
+}
+
+.attemptBar .decisionBox .juryLight.voted {
+    background: gray;
+}
+
+.attemptBar .decisionBox .juryLight.white {
+    background: white;
+    border-color: white;
+}
+
+.attemptBar .decisionBox .juryLight.red {
+    background: red;
+    border-color: red;
+}

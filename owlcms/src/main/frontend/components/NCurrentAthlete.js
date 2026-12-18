@@ -57,9 +57,14 @@ export class NCurrentAthlete extends LitElement {
             <div class="clock${board.showBreakClock ? "" : " hidden"}">
                 <timer-element id="breakTimer"></timer-element>
             </div>
+            <div class="juryLabel ${board.showDecisions && board.juryLabel ? "shown" : "hidden"}">${board.juryLabel}</div>
             <div class="decisions ${board.showDecisions ? "shown" : "hidden"}">
               ${board.decisions.map(
                 d => html`<div class="decision ${d}"></div>`
+              )}
+              ${(board.juryDecisions ?? []).length ? html`<div class="decision-separator"></div>` : ""}
+              ${(board.juryDecisions ?? []).map(
+                d => html`<div class="decision juror ${d}"></div>`
               )}
             </div>
             <decision-element id="decisions" style="display:none"></decision-element>
@@ -114,8 +119,11 @@ export class NCurrentAthlete extends LitElement {
       cjIndicators: ["", "", ""],
       decisions: ["white", "white", "white"],
       fullName: "",
+      juryDecisions: [],
+      juryLabel: "",
       lift: "",
       mode: "WAIT",
+      review: false,
       sequence: 0,
       showAthleteClock: false,
       showAttemptResults: false,

@@ -62,7 +62,7 @@ import ch.qos.logback.classic.Logger;
 @Tag("currentathlete-template")
 @JsModule("./components/CurrentAthlete.js")
 
-public class CurrentAthlete extends Results {
+public class CurrentAthlete extends LowerThird {
 
 	/**
 	 * ScoreboardModel
@@ -104,6 +104,8 @@ public class CurrentAthlete extends Results {
 
 	@Override
 	protected void propagateFopToTimerElements(FieldOfPlay fop) {
+		// the decision section elements, and the state machine that drives the lights
+		super.propagateFopToTimerElements(fop);
 		if (this.breakTimer != null) {
 			this.breakTimer.setFop(fop);
 		}
@@ -184,9 +186,8 @@ public class CurrentAthlete extends Results {
 	@Subscribe
 	public void slaveDecision(UIEvent.Decision e) {
 		uiLog(e);
-		UIEventProcessor.uiAccess(this, this.uiEventBus, e, () -> {
-			publishDecisionState(e.getAthlete());
-		});
+		// the decision section state machine shows the athlete under review with the lights
+		UIEventProcessor.uiAccess(this, this.uiEventBus, e, () -> forwardDecision(e));
 	}
 
 	@Override
@@ -200,6 +201,7 @@ public class CurrentAthlete extends Results {
 			        fop != null ? fop.getCurAthlete() : null, isDone(), e.getTrace());
 		}
 		UIEventProcessor.uiAccess(this, this.uiEventBus, e, () -> {
+			afterSlaveDecisionReset(e);
 			if (isDone()) {
 				// no current athlete once the session is complete
 				doDone(getFop().getGroup());
@@ -230,6 +232,7 @@ public class CurrentAthlete extends Results {
 		        this.getOrigin(), e.getOrigin());
 		UIEventProcessor.uiAccess(this, this.uiEventBus, () -> {
 			setDone(true);
+			afterSlaveGroupDone(e);
 			publishState(getFop().getPreviousAthlete());
 		});
 	}
@@ -260,6 +263,7 @@ public class CurrentAthlete extends Results {
 		// e.getClass().getSimpleName(),
 		// this.getOrigin(), e.getOrigin());
 		UIEventProcessor.uiAccess(this, this.uiEventBus, () -> {
+			afterSlaveStartBreak(e);
 			doBreak(e);
 		});
 	}
@@ -269,6 +273,7 @@ public class CurrentAthlete extends Results {
 	public void slaveStartLifting(UIEvent.StartLifting e) {
 		uiLog(e);
 		UIEventProcessor.uiAccess(this, this.uiEventBus, e, () -> {
+			afterSlaveStartLifting(e);
 			setDisplay();
 		});
 	}
@@ -555,8 +560,21 @@ public class CurrentAthlete extends Results {
 		publishState(null);
 	}
 
+	@Override
+	protected void republish() {
+		publishState(null);
+	}
+
+	/**
+	 * While the decision section state machine shows a decision or a review, the athlete under review is shown with
+	 * the referee lights, the jury circles and the review label; otherwise the board follows the platform.
+	 */
 	private void publishState(Athlete eventAthlete) {
 		FieldOfPlay fop = getFop();
+		if (isReviewShown()) {
+			publishReview(fop);
+			return;
+		}
 		boolean attemptedLift = fop.getState() == FOPState.DECISION_VISIBLE
 		        || fop.getState() == FOPState.DOWN_SIGNAL_VISIBLE;
 		BoardMode mode = computeBoardMode(fop.getState(), fop.getBreakType(), fop.getCeremonyType());
@@ -576,7 +594,7 @@ public class CurrentAthlete extends Results {
 		CurrentAthleteState.Builder builder = CurrentAthleteState.builder(++this.boardStateSequence, mode.name())
 		        .groupDescription(description)
 		        .showDecisions(attemptedLift)
-		        .athletes(singleAthleteJson(athlete, fop));
+		        .athletes(singleAthleteJson(athlete, fop, 1));
 
 		if (mode == BoardMode.SESSION_DONE) {
 			builder.fullName(group != null ? Translator.translate("Group_number_done", group.toString()) : "");
@@ -595,6 +613,33 @@ public class CurrentAthlete extends Results {
 		}
 
 		publish(builder.build());
+	}
+
+	private void publishReview(FieldOfPlay fop) {
+		Athlete athlete = getReviewedAthlete();
+		int liftIndex = getReviewedLiftIndex(fop);
+		Group group = fop.getGroup();
+		String description = null;
+		if (group != null) {
+			description = group.getDescription();
+			if (description == null) {
+				description = Translator.translate("Group_number", group.getName());
+			}
+		}
+		publish(CurrentAthleteState.builder(++this.boardStateSequence, BoardMode.CURRENT_ATHLETE.name())
+		        .groupDescription(description)
+		        .review(true)
+		        .showDecisions(true)
+		        .decisions(getRefereeLights(fop))
+		        .juryDecisions(getJuryLights(fop))
+		        .juryLabel(getJuryLabel())
+		        .athletes(singleAthleteJson(athlete, fop, 0))
+		        .fullName(athlete.getFullName())
+		        .team(athlete.getTeam())
+		        .lift(formatAttempt(liftIndex))
+		        .startNumber(athlete.getStartNumber())
+		        .weight(getReviewedWeight(liftIndex))
+		        .build());
 	}
 
 	private void publishDecisionState(Athlete athlete) {
@@ -621,13 +666,14 @@ public class CurrentAthlete extends Results {
 		return stale;
 	}
 
-	private ArrayNode singleAthleteJson(Athlete athlete, FieldOfPlay fop) {
+	/** @param liftOrderRank 1 highlights the athlete's next attempt as current, 0 highlights nothing */
+	private ArrayNode singleAthleteJson(Athlete athlete, FieldOfPlay fop, int liftOrderRank) {
 		ArrayNode athletes = JsonUtils.array();
 		if (athlete == null) {
 			return athletes;
 		}
 		ObjectNode athleteJson = JsonUtils.object();
-		getAthleteJson(athlete, athleteJson, athlete.getCategory(), 1, fop);
+		getAthleteJson(athlete, athleteJson, athlete.getCategory(), liftOrderRank, fop);
 		JsonUtils.set(athletes, 0, athleteJson);
 		return athletes;
 	}

@@ -19,7 +19,6 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.AccessDeniedException;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
-import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.QueryParameters;
 import app.owlcms.access.Access;
 import app.owlcms.access.RequiresAccess;
@@ -41,13 +40,9 @@ import ch.qos.logback.classic.Logger;
 @Route("displays/ncurrentathlete")
 public class NCurrentAthletePage extends AbstractResultsDisplayPage implements BeforeEnterObserver {
 
-	private static final String DECISION_STICK_MILLIS = "decision";
-    private static final int DEFAULT_DECISION_STICK_MILLIS = 5000;
-
     Logger logger = (Logger) LoggerFactory.getLogger(NCurrentAthletePage.class);
     Logger uiEventLogger = (Logger) LoggerFactory.getLogger("UI" + this.logger.getName());
     Map<String, List<String>> urlParameterMap = new HashMap<>();
-    private int decisionStickMillis = DEFAULT_DECISION_STICK_MILLIS;
 
     @Override
     public void addDialogContent(Component target, VerticalLayout vl) {
@@ -105,17 +100,8 @@ public class NCurrentAthletePage extends AbstractResultsDisplayPage implements B
         board.setFop(this.getFop());
         board.setLeadersDisplay(true);
         board.setRecordsDisplay(true);
-        ((NCurrentAthlete) board).setDecisionStickMillis(this.decisionStickMillis);
 
         this.addComponentAsFirst((Component) board);
-    }
-
-    @Override
-    public Map<String, List<String>> readParams(Location location, Map<String, List<String>> parametersMap) {
-        Map<String, List<String>> params = super.readParams(location, parametersMap);
-        readDecisionStickMillis(params);
-        ((NCurrentAthlete) this.getBoard()).setDecisionStickMillis(this.decisionStickMillis);
-        return params;
     }
 
 	@Override
@@ -123,22 +109,6 @@ public class NCurrentAthletePage extends AbstractResultsDisplayPage implements B
 		if (!FeatureSwitch.IWF_LOOK.isEffective()) {
 			throw new AccessDeniedException();
 		}
-        readDecisionStickMillis(event.getLocation().getQueryParameters().getParameters());
 	}
 
-    private void readDecisionStickMillis(Map<String, List<String>> params) {
-        this.decisionStickMillis = DEFAULT_DECISION_STICK_MILLIS;
-        List<String> decisionValues = params.get(DECISION_STICK_MILLIS);
-        if (decisionValues == null || decisionValues.isEmpty()) {
-            return;
-        }
-        try {
-            this.decisionStickMillis = Math.max(0, Integer.parseInt(decisionValues.get(0)));
-        } catch (NumberFormatException ignored) {
-            this.decisionStickMillis = DEFAULT_DECISION_STICK_MILLIS;
-        }
-    }
-    
-    
-    
 }

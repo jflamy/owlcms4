@@ -39,7 +39,18 @@ class CurrentAthlete extends LitElement {
             <timer-element id="breakTimer"></timer-element>
           </div>
           <div class="decisionBox" style="${this.decisionStyles()}">
-            <decision-element id="decisions" style="padding:1ex"></decision-element>
+            <!-- down signal: the platform's decision element -->
+            <decision-element id="decisions" style="${this.downSignalStyles()}"></decision-element>
+            <!-- decision and review: driven by the decision section state machine -->
+            <div class="reviewDecisions" style="${this.reviewStyles()}">
+              <div class="juryLabel" style="${board.juryLabel ? "" : "display:none"}">${board.juryLabel}</div>
+              <div class="refLights">
+                ${(board.decisions ?? []).map(d => html`<div class="refLight ${d}"></div>`)}
+              </div>
+              <div class="juryLights" style="${(board.juryDecisions ?? []).length ? "" : "display:none"}">
+                ${(board.juryDecisions ?? []).map(d => html`<div class="juryLight ${d}"></div>`)}
+              </div>
+            </div>
           </div>
           <!-- hidden elements required because we subclass the results page -->
           <div class="notused" style="display:none">
@@ -198,6 +209,14 @@ class CurrentAthlete extends LitElement {
     return "display: " + ((this.board.mode === "CURRENT_ATHLETE" && this.board.showDecisions) ? "grid" : "none");
   }
 
+  downSignalStyles() {
+    return "padding:1ex; display: " + (this.board.review ? "none" : "block");
+  }
+
+  reviewStyles() {
+    return "display: " + (this.board.review ? "flex" : "none");
+  }
+
   decisionHiddenStyles() {
     return "visibility: " + ((this.board.mode === "CURRENT_ATHLETE" && this.board.showDecisions) ? "hidden" : "");
   }
@@ -235,9 +254,13 @@ class CurrentAthlete extends LitElement {
   static emptyBoardState() {
     return {
       athletes: [],
+      decisions: [],
       fullName: "",
       lift: "",
+      juryDecisions: [],
+      juryLabel: "",
       mode: "WAIT",
+      review: false,
       sequence: 0,
       showDecisions: false,
       startNumber: 0,

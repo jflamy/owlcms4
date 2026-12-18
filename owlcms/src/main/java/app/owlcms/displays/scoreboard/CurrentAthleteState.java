@@ -20,12 +20,15 @@ final class CurrentAthleteState {
 	private final ArrayNode decisions;
 	private final String fullName;
 	private final String groupDescription;
+	private final ArrayNode juryDecisions;
+	private final String juryLabel;
 	private final String lift;
 	private final String mode;
 	private final long sequence;
 	private final boolean showAthleteClock;
 	private final boolean showAttemptResults;
 	private final boolean showBreakClock;
+	private final boolean review;
 	private final boolean showDecisions;
 	private final boolean showDetails;
 	private final ArrayNode snIndicatorClasses;
@@ -41,12 +44,15 @@ final class CurrentAthleteState {
 		this.decisions = copyArray(builder.decisions);
 		this.fullName = builder.fullName;
 		this.groupDescription = builder.groupDescription;
+		this.juryDecisions = copyArray(builder.juryDecisions);
+		this.juryLabel = builder.juryLabel;
 		this.lift = builder.lift;
 		this.mode = builder.mode;
 		this.sequence = builder.sequence;
 		this.showAthleteClock = builder.showAthleteClock;
 		this.showAttemptResults = builder.showAttemptResults;
 		this.showBreakClock = builder.showBreakClock;
+		this.review = builder.review;
 		this.showDecisions = builder.showDecisions;
 		this.showDetails = builder.showDetails;
 		this.snIndicatorClasses = copyArray(builder.snIndicatorClasses);
@@ -94,8 +100,11 @@ final class CurrentAthleteState {
 		state.set("decisions", copyArray(this.decisions));
 		state.put("fullName", this.fullName);
 		state.put("groupDescription", this.groupDescription);
+		state.set("juryDecisions", copyArray(this.juryDecisions));
+		state.put("juryLabel", this.juryLabel);
 		state.put("lift", this.lift);
 		state.put("mode", this.mode);
+		state.put("review", this.review);
 		state.put("sequence", this.sequence);
 		state.put("showAthleteClock", this.showAthleteClock);
 		state.put("showAttemptResults", this.showAttemptResults);
@@ -122,12 +131,15 @@ final class CurrentAthleteState {
 		private ArrayNode decisions = JsonUtils.array();
 		private String fullName = "";
 		private String groupDescription = "";
+		private ArrayNode juryDecisions = JsonUtils.array();
+		private String juryLabel = "";
 		private String lift = "";
 		private final String mode;
 		private final long sequence;
 		private boolean showAthleteClock;
 		private boolean showAttemptResults;
 		private boolean showBreakClock;
+		private boolean review;
 		private boolean showDecisions;
 		private boolean showDetails;
 		private ArrayNode snIndicatorClasses = JsonUtils.array();
@@ -172,6 +184,24 @@ final class CurrentAthleteState {
 
 		Builder groupDescription(String groupDescription) {
 			this.groupDescription = valueOrEmpty(groupDescription);
+			return this;
+		}
+
+		/** The jury circles next to the referee lights: empty, voted, white or red; none when there is no jury. */
+		Builder juryDecisions(ArrayNode juryDecisions) {
+			this.juryDecisions = juryDecisions != null ? juryDecisions : JsonUtils.array();
+			return this;
+		}
+
+		/** The review stage, or the jury verdict. */
+		Builder juryLabel(String juryLabel) {
+			this.juryLabel = valueOrEmpty(juryLabel);
+			return this;
+		}
+
+		/** The lights, jury circles and label come from the decision section state machine. */
+		Builder review(boolean review) {
+			this.review = review;
 			return this;
 		}
 

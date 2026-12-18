@@ -23,6 +23,7 @@ import app.owlcms.displays.DecisionDisplayRules;
 import app.owlcms.displays.scoreboard.DecisionBlockState;
 import app.owlcms.displays.scoreboard.DecisionBlockState.DecisionSectionRenderer;
 import app.owlcms.displays.scoreboard.DecisionBlockState.RefLights;
+import app.owlcms.displays.scoreboard.DecisionBlockState.ReviewStage;
 import app.owlcms.displays.scoreboard.DecisionBlockState.State;
 import app.owlcms.uievents.JuryDeliberationEventType;
 
@@ -429,6 +430,47 @@ public class DecisionBlockStateTest {
 		this.state.onRefereeDecision(null, lights(false));
 		assertEquals(State.DELIBERATION, this.state.getState());
 		assertTrue(this.renderer.calls.isEmpty());
+	}
+
+	@Test
+	public void decisionDisplayDoneEndsADecision() {
+		this.state.onRefereeDecision(null, lights(true));
+		assertEquals(State.DECISION, this.state.getState());
+		this.renderer.clear();
+		this.state.onDecisionDisplayDone();
+		assertEquals(State.READY, this.state.getState());
+		assertTrue(this.renderer.calls.contains("readyClock"));
+	}
+
+	@Test
+	public void decisionDisplayDoneLeavesAReviewAndAVerdict() {
+		this.state.onDeliberationStart(JuryDeliberationEventType.START_DELIBERATION, null, lights(true));
+		this.state.onDecisionDisplayDone();
+		assertEquals("a deliberation stays until lifting resumes", State.DELIBERATION, this.state.getState());
+		this.state.onJuryVerdict(false, false);
+		this.state.onDecisionDisplayDone();
+		assertEquals("a verdict stays until its own timeout", State.DELIBERATION, this.state.getState());
+	}
+
+	@Test
+	public void reviewStageGoesFromOriginalCallToVoteAndBack() {
+		this.state.onDeliberationStart(JuryDeliberationEventType.CHALLENGE, null, lights(true));
+		assertEquals(ReviewStage.ORIGINAL_CALL, this.state.getReviewStage());
+		this.state.onPanelVote(null, null, new boolean[6]);
+		assertEquals(ReviewStage.VOTE, this.state.getReviewStage());
+		// the Jury Chair's decision, or a cancelled vote, replaces the votes
+		this.state.onJuryDisplayReset();
+		assertEquals(ReviewStage.CLEARED, this.state.getReviewStage());
+		this.state.onStartLifting();
+		assertEquals(ReviewStage.ORIGINAL_CALL, this.state.getReviewStage());
+	}
+
+	@Test
+	public void hiddenJuryPanelVoteClearsTheOriginalCall() {
+		this.state.setShowJuryVotes(false);
+		this.state.onDeliberationStart(JuryDeliberationEventType.START_DELIBERATION, null, lights(true));
+		this.state.onPanelVote(null, null, new boolean[7]);
+		assertEquals(ReviewStage.CLEARED, this.state.getReviewStage());
 	}
 
 	@Test

@@ -558,6 +558,14 @@ public class FieldOfPlay implements IUnregister {
 		return this.athleteUnderReview;
 	}
 
+	/**
+	 * @return true when the referee decision on the current athlete is shown but not yet recorded (decisions shown
+	 *         immediately): the athlete's attempts done do not include the lift yet
+	 */
+	public boolean isDecisionCommitPending() {
+		return this.decisionCommitScheduled;
+	}
+
 	/** @return true when the event being handled committed a lift result, which is then the lift under review */
 	public boolean isLiftCommittedByCurrentEvent() {
 		return this.auditEventDepth > 0 && this.auditLiftBoundary;

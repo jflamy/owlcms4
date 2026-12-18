@@ -55,6 +55,16 @@ public class DecisionBlockState {
 	}
 
 	/**
+	 * What the lights stand for during a deliberation (attempt board handling, one decision area): the original call
+	 * until a vote is called, then the review vote; cleared when the Jury Chair's decision replaces the votes.
+	 */
+	public enum ReviewStage {
+		ORIGINAL_CALL,
+		VOTE,
+		CLEARED
+	}
+
+	/**
 	 * Referee lights already resolved for single-referee and timing rules. {@code good} is the
 	 * overall decision; {@code ref1/ref2/ref3} are the individual lights (null when not shown).
 	 */
@@ -119,10 +129,15 @@ public class DecisionBlockState {
 
 		/** Cancel the review timeout. */
 		void cancelReviewTimeout();
+
+		/** The review stage changed without anything to paint on the decision section. */
+		default void reviewStageChanged() {
+		}
 	}
 
 	private final DecisionSectionRenderer renderer;
 	private State state = State.READY;
+	private ReviewStage reviewStage = ReviewStage.ORIGINAL_CALL;
 	/**
 	 * the jury votes are shown, on the lift and in the review (switch {@code juryDecisionsOnScoreboard}); when false,
 	 * nothing of the review vote is shown, only the decision
@@ -154,6 +169,11 @@ public class DecisionBlockState {
 
 	public State getState() {
 		return this.state;
+	}
+
+	/** @return what the lights stand for during a deliberation; ORIGINAL_CALL outside one */
+	public ReviewStage getReviewStage() {
+		return this.state == State.DELIBERATION ? this.reviewStage : ReviewStage.ORIGINAL_CALL;
 	}
 
 	public void setShowJuryVotes(boolean showJuryVotes) {
@@ -236,6 +256,17 @@ public class DecisionBlockState {
 		}
 	}
 
+	/**
+	 * The platform no longer shows the referee decision (attempt board timing: the decision display ended without
+	 * a jury, or the review display held for the jury ended). A decision returns to ready; a deliberation or a verdict
+	 * is not affected.
+	 */
+	public void onDecisionDisplayDone() {
+		if (this.state == State.DECISION) {
+			toReady();
+		}
+	}
+
 	/** A jury deliberation or challenge started. Shows the athlete under review and clears circles. */
 	public void onDeliberationStart(JuryDeliberationEventType type, Athlete athleteUnderReview, RefLights reviewedLights) {
 		onDeliberationStart(type, athleteUnderReview, reviewedLights, null);
@@ -266,6 +297,7 @@ public class DecisionBlockState {
 		this.panelVoted = null;
 		this.keptReferees = false;
 		this.juryCirclesHidden = false;
+		this.reviewStage = ReviewStage.ORIGINAL_CALL;
 		this.state = State.DELIBERATION;
 		render();
 	}
@@ -302,8 +334,13 @@ public class DecisionBlockState {
 	public void onPanelVote(RefLights reviewLights, Boolean[] juryVotes, boolean[] voted, RefLights keptRefLights) {
 		if (this.state != State.DELIBERATION || (!this.showJuryVotes && keptRefLights == null)) {
 			// jury votes hidden: nothing of the review vote is shown, only the decision
+			if (this.state == State.DELIBERATION && this.reviewStage != ReviewStage.CLEARED) {
+				this.reviewStage = ReviewStage.CLEARED;
+				this.renderer.reviewStageChanged();
+			}
 			return;
 		}
+		this.reviewStage = ReviewStage.VOTE;
 		if (reviewLights == null) {
 			// vote called or in progress: who has voted is shown, the values are revealed together at the end
 			this.panelVoting = true;
@@ -384,6 +421,7 @@ public class DecisionBlockState {
 			this.panelVoted = null;
 			this.keptReferees = false;
 			this.juryCirclesHidden = true;
+			this.reviewStage = ReviewStage.ORIGINAL_CALL;
 			this.state = State.DELIBERATION;
 		}
 		this.juryVerdictGood = good;
@@ -442,6 +480,7 @@ public class DecisionBlockState {
 			this.panelVoted = null;
 			this.keptReferees = false;
 			this.refLights = this.reviewedRefLights;
+			this.reviewStage = ReviewStage.CLEARED;
 			render();
 			return;
 		}
@@ -496,6 +535,7 @@ public class DecisionBlockState {
 
 	private void toReady() {
 		this.state = State.READY;
+		this.reviewStage = ReviewStage.ORIGINAL_CALL;
 		this.reviewedAthlete = null;
 		this.refLights = null;
 		this.juryVotes = null;
