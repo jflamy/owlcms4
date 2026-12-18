@@ -21,6 +21,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import app.owlcms.data.agegroup.AgeGroup;
 import app.owlcms.data.agegroup.Championship;
 import app.owlcms.data.athlete.Athlete;
+import app.owlcms.data.athlete.LiftVotes;
 import app.owlcms.data.athlete.AthleteRepository;
 import app.owlcms.data.athlete.EligibleForIndividualRankingStatus;
 import app.owlcms.data.athlete.Gender;
@@ -1259,5 +1260,13 @@ public class PAthlete extends Athlete implements IRankHolder {
 		this.a.setFederationCodes(federationCodes);
 	}
 
+	@Override
+	public LiftVotes getLiftVotes() {
+		return this.a.getLiftVotes();
+	}
 
+	@Override
+	public void setLiftVotes(LiftVotes liftVotes) {
+		this.a.setLiftVotes(liftVotes);
+	}
 }

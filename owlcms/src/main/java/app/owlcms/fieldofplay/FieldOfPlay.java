@@ -28,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.stream.Stream;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Queue;
@@ -68,6 +69,7 @@ import app.owlcms.data.agegroup.AgeGroupRepository;
 import app.owlcms.data.agegroup.Championship;
 import app.owlcms.data.agegroup.DefaultChampionship;
 import app.owlcms.data.athlete.Athlete;
+import app.owlcms.data.athlete.LiftVotes;
 import app.owlcms.data.athlete.AthleteMetadata;
 import app.owlcms.data.athlete.AthleteRepository;
 import app.owlcms.data.athlete.AthleteRepository.MetadataSaveResult;
@@ -345,6 +347,8 @@ public class FieldOfPlay implements IUnregister {
 	private Map<String, Object> auditReviewResult;
 	/** review votes completed on the lift under review; more than one when a result was cancelled and voted again */
 	private int reviewVotesTaken;
+	/** the committed lift whose initial jury votes are being collected (1 to 6), 0 when none */
+	private int initialJuryLift;
 	private final RecordChallengeTracker recordChallengeTracker = new RecordChallengeTracker();
 	private boolean sessionSummaryArmed = true;
 	private Athlete previousAthlete;
@@ -1622,6 +1626,7 @@ public class FieldOfPlay implements IUnregister {
 		        this.athleteUnderReview);
 		AuditActor actor = e.getAuditActor();
 		endPanelVotePending(e.getOrigin(), actor != null ? actor.station() : null);
+		this.initialJuryLift = 0;
 		resetJuryDecisions();
 		// continue with the normal clock start, which ends the review display
 		return false;
@@ -1710,6 +1715,7 @@ public class FieldOfPlay implements IUnregister {
 		        isPanelProcedure() ? "adjudication panel" : "jury", byChair ? "called" : "opened",
 		        this.athleteUnderReview);
 		this.reviewVoteCalled = byChair;
+		this.initialJuryLift = 0;
 		this.juryTopLineDecisionActive = true;
 		this.panelVoteOpen = true;
 		this.panelVoteMajority = null;
@@ -3498,6 +3504,8 @@ public class FieldOfPlay implements IUnregister {
 			                + (isPanelProcedure() ? ", referees " + Arrays.toString(this.reviewRefereeDecision) : "")
 			        : null;
 			this.juryRuleRequested = false;
+			// recorded before an override clears the votes; saved with the athlete below
+			recordJuryDecision(a, e, matchesVote);
 			if (overridesVote) {
 				// the Chair's decision replaces whatever the jury had voted: clear the votes everywhere
 				clearJuryVotesForChairDecision(e.getOrigin());
@@ -3559,6 +3567,7 @@ public class FieldOfPlay implements IUnregister {
 				a.setJuryDeliberation(attempt, e.success);
 			}
 			AthleteRepository.saveNoMetadata(a, FopAudit.clockSnapshot(this));
+			shareLiftVotes(a.getId(), a.getLiftVotes());
 
 			// reversal from bad to good should add records
 			// reversal from good to bad must remove records
@@ -3592,6 +3601,70 @@ public class FieldOfPlay implements IUnregister {
 		}
 	}
 
+	/**
+	 * At the commit of a lift: whatever was recorded for it before is replaced by the referees' votes, and by the jury's
+	 * if all jurors have already voted.
+	 */
+	private void recordInitialVotes(Athlete a, int liftNo) {
+		LiftVotes votes = LiftVotes.orEmpty(a.getLiftVotes()).without(liftNo);
+		if (this.currentInputKind != InputKind.ANNOUNCER_ENTRY && this.currentInputKind != InputKind.SOLO_INPUT) {
+			votes = votes.withInitialReferees(liftNo, Arrays.asList(getRefereeDecision()));
+		}
+		this.initialJuryLift = liftNo;
+		if (allJurorsVoted(getJurySize())) {
+			votes = votes.withInitialJury(liftNo, currentJuryVotes());
+		}
+		a.setLiftVotes(votes);
+	}
+
+	/**
+	 * The last jurors may vote after the lift is committed. An incomplete set is never recorded: starting the clock
+	 * voids it.
+	 */
+	private void recordLateInitialJuryVotes() {
+		if (this.initialJuryLift == 0 || this.panelVoteOpen || this.athleteUnderReview == null
+		        || !allJurorsVoted(getJurySize())) {
+			return;
+		}
+		int liftNo = this.initialJuryLift;
+		List<Boolean> jury = currentJuryVotes();
+		LiftVotes votes = AthleteRepository.updateLiftVotes(this.athleteUnderReview.getId(),
+		        stored -> stored.withInitialJury(liftNo, jury));
+		this.athleteUnderReview.setLiftVotes(votes);
+		shareLiftVotes(this.athleteUnderReview.getId(), votes);
+	}
+
+	private List<Boolean> currentJuryVotes() {
+		return Arrays.asList(Arrays.copyOf(getJuryMemberDecision(), getJurySize()));
+	}
+
+	/** The jury decision on the lift under review, with the last completed vote when the decision follows it. */
+	private void recordJuryDecision(Athlete a, JuryDecision e, boolean matchesVote) {
+		LiftVotes.Review review = null;
+		if (this.state == BREAK && (getBreakType() == BreakType.JURY || getBreakType() == BreakType.CHALLENGE)) {
+			review = new LiftVotes.Review(
+			        getBreakType() == BreakType.CHALLENGE ? LiftVotes.CHALLENGE : LiftVotes.DELIBERATION,
+			        isPanelProcedure() ? AdjudicationPanel.NB_REFEREES + AdjudicationPanel.NB_JURORS : getJurySize(),
+			        this.reviewVotesTaken > 0 ? this.reviewVotesTaken : null,
+			        // without the panel the referees do not vote again
+			        matchesVote && isPanelProcedure() ? Arrays.asList(this.reviewRefereeDecision) : null,
+			        matchesVote ? currentJuryVotes() : null);
+		}
+		String source = matchesVote ? LiftVotes.VOTE : e.isJuryButton() ? LiftVotes.CHAIR : LiftVotes.ANNOUNCER;
+		LiftVotes.Decision decision = new LiftVotes.Decision(e.success, e.getReasonCode(), source);
+		a.setLiftVotes(LiftVotes.orEmpty(a.getLiftVotes()).withDecision(a.getAttemptsDone(), review, decision));
+		this.initialJuryLift = 0;
+	}
+
+	/** Keeps the athletes held by the platform current, so that a later save does not restore older votes. */
+	private void shareLiftVotes(Long athleteId, LiftVotes votes) {
+		Stream.of(getLiftingOrder(), getDisplayOrder())
+		        .filter(Objects::nonNull)
+		        .flatMap(List::stream)
+		        .filter(other -> Objects.equals(other.getId(), athleteId))
+		        .forEach(other -> other.setLiftVotes(votes));
+	}
+
 	private void doJuryMemberDecisionUpdate(FOPEvent.JuryMemberDecisionUpdate e) {
 		// devices may have more buttons than the current jury has members (e.g. station 5 on a 5-station box)
 		if (e.refIndex < 0 || e.refIndex >= getJurySize()) {
@@ -3608,6 +3681,7 @@ public class FieldOfPlay implements IUnregister {
 		getJuryMemberDecision()[e.refIndex] = e.decision;
 		this.juryMemberTime[e.refIndex] = 0;
 		processJuryMemberDecisions(e.origin, e.refIndex);
+		recordLateInitialJuryVotes();
 		extendReviewDisplayHoldForJury();
 		evaluatePanel();
 		if (this.panelVoteOpen) {
@@ -5047,6 +5121,7 @@ public class FieldOfPlay implements IUnregister {
 			this.reviewedLiftInputKind = this.currentInputKind;
 		}
 		setRefereeDecision(new Boolean[3]);
+		this.initialJuryLift = 0;
 		resetJuryDecisions();
 		endPanelVotePending(this);
 		setRefereeTime(new Long[3]);
@@ -5661,6 +5736,7 @@ public class FieldOfPlay implements IUnregister {
 					&& this.currentInputKind != InputKind.SOLO_INPUT) {
 				getCurAthlete().setDecisions(attempt, Arrays.asList(getRefereeDecision().clone()));
 			}
+			recordInitialVotes(getCurAthlete(), attempt);
 			// the configured jury votes on this lift; the next clock waits for all jurors, a jury decision, or an
 			// explicit clock-start override
 			this.panelPendingRefereeVotes = hasJuryReviewVote()

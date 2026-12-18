@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 import javax.persistence.EntityManager;
@@ -593,6 +594,21 @@ public class AthleteRepository {
 	/** The clock value and allocation are captured under the platform monitor immediately before the save. */
 	public static Athlete saveNoMetadata(Athlete athleteToSave, ClockSnapshot clock) {
 		return save(Objects.requireNonNull(athleteToSave), true, clock);
+	}
+
+	/**
+	 * Changes only the lift votes of the stored athlete, so that a late jury vote cannot overwrite a change made to the
+	 * athlete in the meantime. The caller holds the owning FOP monitor.
+	 *
+	 * @return the new value
+	 */
+	public static LiftVotes updateLiftVotes(Long athleteId, UnaryOperator<LiftVotes> change) {
+		Objects.requireNonNull(athleteId, "Athlete id");
+		return JpaTransactions.inTransaction(em -> {
+			Athlete stored = requireStored(athleteId, em);
+			stored.setLiftVotes(change.apply(LiftVotes.orEmpty(stored.getLiftVotes())));
+			return stored.getLiftVotes();
+		});
 	}
 
 	/** Also used by bulk no-metadata merges inside their existing transaction. */

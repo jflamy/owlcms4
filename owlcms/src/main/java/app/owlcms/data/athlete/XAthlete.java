@@ -2548,4 +2548,13 @@ public class XAthlete extends Athlete {
 		}
 	}
 
+	@Override
+	public LiftVotes getLiftVotes() {
+		return this.a.getLiftVotes();
+	}
+
+	@Override
+	public void setLiftVotes(LiftVotes liftVotes) {
+		this.a.setLiftVotes(liftVotes);
+	}
 }

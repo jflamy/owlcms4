@@ -294,6 +294,7 @@ public class Athlete {
 			}
 
 			if (copyResults) {
+				dest.setLiftVotes(src.getLiftVotes());
 				dest.setCustomScore(src.getCustomScore());
 			}
 
@@ -485,6 +486,10 @@ public class Athlete {
 	private String custom1;
 	private String custom2;
 	private Double customScore;
+	/** votes and jury decision on each lift; the referee decisions are also kept in the per-lift columns */
+	@Column(name = "liftVotes", columnDefinition = "TEXT")
+	@Convert(converter = LiftVotesConverter.class)
+	private LiftVotes liftVotes;
 	@Column(name = "extra", columnDefinition = "TEXT")
 	@JsonIgnore
 	private String extra;
@@ -769,6 +774,7 @@ public class Athlete {
 
 			this.setSnatch1Declaration(sn1Decl);
 			this.setCleanJerk1Declaration(cj1Decl);
+			this.setLiftVotes(null);
 		} finally {
 			this.setValidation(validate);
 			this.setLoggerLevel(prevLevel);
@@ -1135,6 +1141,7 @@ public class Athlete {
 		setJuryDeliberation(liftNo, null);
 		setChallenge(liftNo, null);
 		setLiftTime(liftNo, null);
+		setLiftVotes(LiftVotes.orEmpty(getLiftVotes()).without(liftNo));
 	}
 
 	/**
@@ -3507,6 +3514,14 @@ public class Athlete {
 	 *
 	 * @return the snatch 1 lift time
 	 */
+	public LiftVotes getLiftVotes() {
+		return this.liftVotes;
+	}
+
+	public void setLiftVotes(LiftVotes liftVotes) {
+		this.liftVotes = liftVotes == null || liftVotes.isEmpty() ? null : liftVotes;
+	}
+
 	public LocalDateTime getSnatch1LiftTime() {
 		return this.snatch1LiftTime;
 	}

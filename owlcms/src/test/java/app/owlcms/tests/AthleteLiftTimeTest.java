@@ -20,6 +20,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 import app.owlcms.data.athlete.Athlete;
+import app.owlcms.data.athlete.LiftVotes;
 import app.owlcms.data.athlete.AthleteRepository;
 import app.owlcms.data.athlete.XAthlete;
 import app.owlcms.data.config.Config;
@@ -120,6 +121,8 @@ public class AthleteLiftTimeTest {
 			athlete.setDecisions(liftNo, List.of(true, true, false));
 			athlete.setJuryDeliberation(liftNo, true);
 			athlete.setChallenge(liftNo, false);
+			athlete.setLiftVotes(LiftVotes.orEmpty(athlete.getLiftVotes())
+			        .withInitialReferees(liftNo, List.of(true, true, false)));
 		}
 
 		athlete.clearLift(1);
@@ -131,6 +134,18 @@ public class AthleteLiftTimeTest {
 		assertEquals(List.of(true, true, false), athlete.getDecisions(2));
 		assertEquals(Boolean.TRUE, athlete.getSnatch2JuryDeliberation());
 		assertEquals(Boolean.FALSE, athlete.getSnatch2Challenge());
+		assertNull(athlete.getLiftVotes().lift(1));
+		assertEquals(List.of(true, true, false), athlete.getLiftVotes().lift(2).initial().referees());
+
+		for (Athlete wrapper : List.of(new PAthlete(athlete), new XAthlete(athlete))) {
+			assertEquals(athlete.getLiftVotes(), wrapper.getLiftVotes());
+		}
+		Athlete copy = new Athlete();
+		copy.setValidation(false);
+		Athlete.conditionalCopy(copy, athlete, true, true, false, false);
+		assertEquals(athlete.getLiftVotes(), copy.getLiftVotes());
+		athlete.clearLifts();
+		assertNull(athlete.getLiftVotes());
 	}
 
 	@Test
