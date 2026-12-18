@@ -581,6 +581,7 @@ public class NRegistrationFileProcessor {
 		base.put("Platform", (rg, cell) -> rg.setPlatform(cellToString(cell)));
 		base.put("Group.Description", (rg, cell) -> rg.setDescription(cellToString(cell)));
 		base.put("Division.MASTERS", (rg, cell) -> rg.setMasters(cellToString(cell)));
+		base.put("Gender.Mixed", (rg, cell) -> rg.setGenderOrder(cellToString(cell)));
 
 		base.put("WeighInTime", (rg, cell) -> {
 			// Prefer Excel numeric/formula date values so RGroup.parse expects a numeric serial string.
@@ -717,6 +718,7 @@ public class NRegistrationFileProcessor {
 		result.put("platform", "Platform");
 		result.put("description", "Group.Description");
 		result.put("masters", "Division.MASTERS");
+		result.put("genderorder", "Gender.Mixed");
 		result.put("weighintime", "WeighInTime");
 		result.put("competitiontime", "StartTime");
 		result.put("announcer", "Announcer");

@@ -7,6 +7,7 @@
 package app.owlcms.tests;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -165,7 +166,7 @@ public class NRegistrationFileProcessorTest {
             Sheet sheet = workbook.createSheet("Sessions");
             Row header = sheet.createRow(1);
             String[] headers = { "sessionName", "technicalController3", "competitionDirector", "tis1", "tis2",
-                    "cleanJerkBreakDuration" };
+                    "cleanJerkBreakDuration", "genderOrder" };
             for (int column = 0; column < headers.length; column++) {
                 header.createCell(column).setCellValue(headers[column]);
             }
@@ -176,6 +177,9 @@ public class NRegistrationFileProcessorTest {
             values.createCell(3).setCellValue("technology 1");
             values.createCell(4).setCellValue("technology 2");
             values.createCell(5).setCellValue(7);
+            values.createCell(6).setCellValue("true");
+            Row blank = sheet.createRow(3);
+            blank.createCell(0).setCellValue("blank session");
             workbook.write(output);
             workbookBytes = output.toByteArray();
         }
@@ -185,7 +189,7 @@ public class NRegistrationFileProcessorTest {
         int processed = processor.doProcessGroups(new ByteArrayInputStream(workbookBytes), false,
                 message -> logger.info("Import: {}", message), () -> logger.info("Import complete"));
 
-        assertEquals(1, processed);
+        assertEquals(2, processed);
         Group imported = GroupRepository.findByName("new session");
         assertNotNull(imported);
         assertEquals("controller 3", imported.getTechnicalController3());
@@ -193,6 +197,9 @@ public class NRegistrationFileProcessorTest {
         assertEquals("technology 1", imported.getTis1());
         assertEquals("technology 2", imported.getTis2());
         assertEquals(Integer.valueOf(7), imported.getCleanJerkBreakDuration());
+        assertTrue(imported.isGenderOrder());
+        // a blank cell means the competition setting applies, which is not mixed
+        assertFalse(GroupRepository.findByName("blank session").isGenderOrder());
     }
 
     @Test
@@ -228,6 +235,7 @@ public class NRegistrationFileProcessorTest {
         group.setTis1("technology 1");
         group.setTis2("technology 2");
         group.setCleanJerkBreakDuration(7);
+        group.setGenderOrder(true);
         GroupRepository.save(group);
 
         byte[] bytes;
@@ -259,6 +267,7 @@ public class NRegistrationFileProcessorTest {
             assertEquals("technology 1", exportedValue(exported, columns, "Technology Support 1", formatter));
             assertEquals("technology 2", exportedValue(exported, columns, "Technology Support 2", formatter));
             assertEquals("7", exportedValue(exported, columns, "Time before Clean & Jerk", formatter));
+            assertEquals("true", exportedValue(exported, columns, "Mixed", formatter).toLowerCase());
         }
     }
 

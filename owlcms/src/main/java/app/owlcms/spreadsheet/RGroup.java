@@ -48,6 +48,7 @@ public class RGroup {
 	String weighinTime;
 	String platform;
 	String masters;
+	String genderOrder;
 	String reserveJury;
 	String doctor;
 	String doctor2;
@@ -413,6 +414,20 @@ public class RGroup {
 			this.group.setMasters(Competition.getCurrent().isMasters());
 		}
 		this.masters = masters;
+	}
+
+	public String getGenderOrder() {
+		return genderOrder;
+	}
+
+	/** a blank cell means the session follows the competition setting */
+	public void setGenderOrder(String genderOrder) {
+		if (genderOrder != null && !genderOrder.isBlank()) {
+			this.group.setGenderOrder(genderOrder.trim().equalsIgnoreCase("true"));
+		} else {
+			this.group.setGenderOrder(Competition.getCurrent().isGenderOrder());
+		}
+		this.genderOrder = genderOrder;
 	}
 
 	public String getReserveJury() {
