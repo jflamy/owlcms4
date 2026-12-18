@@ -114,6 +114,26 @@ public class AthleteLiftTimeTest {
 	}
 
 	@Test
+	public void clearingOneLiftErasesItsDecisionsAndReviewMarks() {
+		Athlete athlete = recordedAthlete();
+		for (int liftNo : List.of(1, 2)) {
+			athlete.setDecisions(liftNo, List.of(true, true, false));
+			athlete.setJuryDeliberation(liftNo, true);
+			athlete.setChallenge(liftNo, false);
+		}
+
+		athlete.clearLift(1);
+
+		assertNull(athlete.getDecisions(1));
+		assertNull(athlete.getSnatch1JuryDeliberation());
+		assertNull(athlete.getSnatch1Challenge());
+		assertNull(athlete.getSnatch1LiftTime());
+		assertEquals(List.of(true, true, false), athlete.getDecisions(2));
+		assertEquals(Boolean.TRUE, athlete.getSnatch2JuryDeliberation());
+		assertEquals(Boolean.FALSE, athlete.getSnatch2Challenge());
+	}
+
+	@Test
 	public void wrappersDelegateRecordingCorrectionAndRestoration() throws Exception {
 		for (boolean participationWrapper : List.of(false, true)) {
 			Athlete athlete = recordedAthlete();

@@ -1131,6 +1131,9 @@ public class Athlete {
 	 */
 	public void clearLift(int liftNo) {
 		setActualLift(liftNo, null);
+		setDecisions(liftNo, null);
+		setJuryDeliberation(liftNo, null);
+		setChallenge(liftNo, null);
 		setLiftTime(liftNo, null);
 	}
 
