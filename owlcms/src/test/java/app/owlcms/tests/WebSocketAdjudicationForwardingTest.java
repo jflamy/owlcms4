@@ -10,6 +10,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
@@ -41,6 +43,7 @@ import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.fieldofplay.MockFieldOfPlay;
 import app.owlcms.init.OwlcmsSession;
+import app.owlcms.monitors.ForwardingDestination;
 import app.owlcms.monitors.WebSocketEventForwarder;
 import app.owlcms.monitors.websocket.ForwarderDecisionState;
 import app.owlcms.uievents.BreakType;
@@ -207,6 +210,47 @@ public class WebSocketAdjudicationForwardingTest {
 		assertTrue("the cells are cleared", awaitState(tracker,
 		        s -> Boolean.FALSE.equals(s.get("visible"))
 		                && List.of("empty", "empty", "empty").equals(s.get("refs"))));
+	}
+
+	/** The tracker must not show the old result of the attempt until lifting resumes. */
+	@Test
+	public void forwarderSendsTheCorrectedAttemptWithTheJuryDecision() throws Exception {
+		lift(R, R, W);
+		Athlete reviewed = this.fop.getAthleteUnderReview();
+		juryVotes(W, W, W, W);
+		assertTrue(this.fop.isPanelReview());
+		callForVotes();
+		reviewVotes(W, W, W);
+		juryVotes(W, W, W, W);
+		post(new FOPEvent.JuryDecision(reviewed, new Object(), W, true, null));
+		UIEvent.JuryNotification verdict = awaitVerdict();
+		assertEquals(Boolean.TRUE, verdict.getReversal());
+
+		Map<String, Object> update = updateSentFor(verdict);
+		assertEquals("JuryNotification", update.get("uiEvent"));
+		List<?> athletes = (List<?>) update.get("sessionAthletes");
+		Map<?, ?> athlete = (Map<?, ?>) athletes.stream()
+		        .filter(a -> String.valueOf(reviewed.getKey()).equals(((Map<?, ?>) a).get("athleteKey")))
+		        .findFirst().orElseThrow();
+		List<?> snatches = (List<?>) ((Map<?, ?>) athlete.get("displayInfo")).get("sattempts");
+		assertEquals("good", ((Map<?, ?>) snatches.get(0)).get("status"));
+		assertEquals("the next attempt follows a good lift", "61", String.valueOf(update.get("weight")));
+	}
+
+	/** The last update of a forwarder that has no destination, after it was given the notification. */
+	@SuppressWarnings("unchecked")
+	private Map<String, Object> updateSentFor(UIEvent.JuryNotification e) throws Exception {
+		Constructor<WebSocketEventForwarder> constructor = WebSocketEventForwarder.class
+		        .getDeclaredConstructor(String.class, FieldOfPlay.class, ForwardingDestination.class);
+		constructor.setAccessible(true);
+		WebSocketEventForwarder forwarder = constructor.newInstance("A", this.fop, new ForwardingDestination(null, null));
+		Method notification = WebSocketEventForwarder.class.getDeclaredMethod("slaveJuryNotification",
+		        UIEvent.JuryNotification.class);
+		notification.setAccessible(true);
+		notification.invoke(forwarder, e);
+		Field lastUpdate = WebSocketEventForwarder.class.getDeclaredField("lastUpdate");
+		lastUpdate.setAccessible(true);
+		return (Map<String, Object>) lastUpdate.get(forwarder);
 	}
 
 	/** Four-member jury without VPT: a lift followed by a manual jury deliberation. */

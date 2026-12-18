@@ -890,6 +890,26 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 		this.decisionState.onJuryNotification(e);
 		uiLog(e);
 		pushDecision(e);
+		pushJuryCorrection(e);
+	}
+
+	/**
+	 * A jury decision can change the attempt, the next requested weight, the ranks and the lifting order. Send them with
+	 * the decision: the next update comes only when lifting resumes, and the tracker would show the old result until then.
+	 */
+	private void pushJuryCorrection(JuryNotification e) {
+		JuryDeliberationEventType type = e.getDeliberationEventType();
+		if (e.isWaitForAnnouncer()
+		        || (type != JuryDeliberationEventType.GOOD_LIFT && type != JuryDeliberationEventType.BAD_LIFT)) {
+			return;
+		}
+		computeCurrentGroup(getFop().getGroup());
+		Athlete current = getFop().getCurAthlete();
+		if (current != null && current.getAttemptsDone() < 6) {
+			// otherwise the session is done, which has its own event
+			doUpdate(current, e);
+		}
+		pushUpdate(e);
 	}
 
 	/** A juror voted on the lift (review votes are reported by PanelVoteUpdate). */
