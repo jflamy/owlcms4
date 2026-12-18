@@ -303,6 +303,8 @@ public class FieldOfPlay implements IUnregister {
 	 * started while the card is on, even after the FOP has resumed lifting.
 	 */
 	private long juryDecisionCardVisibleUntil;
+	/** the jury decision shown by the displays, until it expires or the next lift; null when none */
+	private volatile JuryVerdict juryVerdict;
 	private boolean decisionCommitScheduled;
 	private boolean decisionDisplayScheduled = false;
 	private FOPEvent deferredBreak;
@@ -1569,6 +1571,7 @@ public class FieldOfPlay implements IUnregister {
 		this.logger.info("{}Resume clears the decision lights in state {}", FieldOfPlay.getLoggingName(this),
 		        this.state);
 		clearDecisions();
+		this.juryVerdict = null;
 		pushOutUIEvent(new UIEvent.JuryDisplayReset(e.getOrigin(), this));
 	}
 
@@ -3093,6 +3096,26 @@ public class FieldOfPlay implements IUnregister {
 		this.juryDecisionCardVisibleUntil = 0;
 	}
 
+	/** @return the jury decision that the displays are showing, null when none (it may have expired) */
+	public JuryVerdict getJuryVerdict() {
+		return this.juryVerdict;
+	}
+
+	/**
+	 * The lights left on with a verdict: those of the review, or the referees' decision when there was no review;
+	 * none when the Jury Chair decided against the vote.
+	 */
+	private ReviewLights verdictLights(boolean overridesVote) {
+		if (overridesVote) {
+			return ReviewLights.NONE;
+		}
+		ReviewLights lights = ReviewLights.of(this);
+		if (lights.referees().isEmpty() && lights.jury().isEmpty()) {
+			return new ReviewLights(ReviewLights.reviewedReferees(this), List.of(), false);
+		}
+		return lights;
+	}
+
 	/** @return true while the attempt boards show the jury decision card of a four-member jury */
 	public boolean isJuryDecisionCardShown() {
 		return System.currentTimeMillis() < this.juryDecisionCardVisibleUntil;
@@ -3514,6 +3537,7 @@ public class FieldOfPlay implements IUnregister {
 			this.juryRuleRequested = false;
 			// recorded before an override clears the votes; saved with the athlete below
 			recordJuryDecision(a, e, matchesVote);
+			ReviewLights verdictLights = verdictLights(overridesVote);
 			if (overridesVote) {
 				// the Chair's decision replaces whatever the jury had voted: clear the votes everywhere
 				clearJuryVotesForChairDecision(e.getOrigin());
@@ -3539,6 +3563,8 @@ public class FieldOfPlay implements IUnregister {
 					reversalToGood || reversalToBad, newRecord,
 					false, this, (e.success ? 1 : -1) * Math.abs(actualLift));
 			juryNotificationEvent.setReasonCode(reasonCode);
+			this.juryVerdict = new JuryVerdict(a, e.success, reasonCode, newRecord, verdictLights,
+			        System.currentTimeMillis() + Competition.juryOutcomeCardDuration);
 			juryNotificationEvent.setChairEntered(chairEntered);
 			juryNotificationEvent.setAgainstVote(againstVote);
 			juryNotificationEvent.setSpeakerEntered(!e.isJuryButton());
@@ -3819,6 +3845,9 @@ public class FieldOfPlay implements IUnregister {
 				}
 			}
 		} else {
+			if (newBreak == BreakType.JURY || newBreak == BreakType.CHALLENGE) {
+				this.juryVerdict = null;
+			}
 			if (newBreak != BreakType.JURY) {
 				this.panelReview = false;
 				this.juryReview = false;
@@ -5723,6 +5752,7 @@ public class FieldOfPlay implements IUnregister {
 	private void commitCurrentDecision() {
 		var attempted = getCurAthlete().getNextAttemptRequestedWeight();
 		setAthleteUnderReview(getCurAthlete());
+		this.juryVerdict = null;
 		this.reviewVotesTaken = 0;
 		setPreviousAthlete(this.athleteUnderReview);
 		setLastChallengedRecords(this.challengedRecords);
@@ -6036,6 +6066,7 @@ public class FieldOfPlay implements IUnregister {
 
 	private void transitionToTimeRunning() {
 		endMedalCeremony(this);
+		this.juryVerdict = null;
 
 		if (!getCurAthlete().equals(getClockOwner())) {
 			setClockOwner(getCurAthlete());

@@ -140,7 +140,8 @@ public class NCurrentAthlete extends LowerThird {
 	@Override
 	@Subscribe
 	public void slaveDecisionReset(UIEvent.DecisionReset e) {
-		// the decision section state machine decides how long the decision stays
+		uiLog(e);
+		UIEventProcessor.uiAccess(this, this.uiEventBus, e, () -> republish());
 	}
 
 	@Override
@@ -238,21 +239,15 @@ public class NCurrentAthlete extends LowerThird {
 		return stale;
 	}
 
+	/** A marshal or technical pause shows its message; a review or a verdict follows the platform. */
 	@Override
-	@Subscribe
-	public void slaveJuryNotification(UIEvent.JuryNotification e) {
+	protected void publishJuryNotification(UIEvent.JuryNotification e) {
 		BreakType breakType = breakTypeFromJuryNotification(e);
-		if (breakType != null) {
-			uiLog(e);
-			UIEventProcessor.uiAccess(this, this.uiEventBus, e, () -> {
-				// a deliberation or challenge shows the athlete under review (state machine), other interruptions
-				// their message
-				afterSlaveJuryNotification(e);
-				showInterruption(breakType);
-			});
-			return;
+		if (breakType == BreakType.MARSHAL || breakType == BreakType.TECHNICAL) {
+			showInterruption(breakType);
+		} else {
+			republish();
 		}
-		super.slaveJuryNotification(e);
 	}
 
 	private BreakType breakTypeFromJuryNotification(UIEvent.JuryNotification e) {
@@ -449,13 +444,14 @@ public class NCurrentAthlete extends LowerThird {
 	}
 
 	/**
-	 * While the decision section state machine shows a decision or a review, the athlete under review is shown with
-	 * the referee lights, the jury circles and the review label; otherwise the board follows the platform.
+	 * While a decision, a review or a verdict is shown, the athlete of the lift is shown with the referee lights, the
+	 * jury circles and the review status; otherwise the board follows the platform.
 	 */
 	private void publishState(Athlete eventAthlete, BoardMode mode, BreakType breakType, boolean attemptedLift) {
 		FieldOfPlay fop = getFop();
-		if (isReviewShown()) {
-			publishReview(fop);
+		LowerThirdReview review = currentReview();
+		if (review != null) {
+			publishReview(fop, review);
 			return;
 		}
 		FOPState fopState = fop.getState();
@@ -500,10 +496,10 @@ public class NCurrentAthlete extends LowerThird {
 		publish(builder);
 	}
 
-	private void publishReview(FieldOfPlay fop) {
-		Athlete athlete = getReviewedAthlete();
-		int liftIndex = getReviewedLiftIndex(fop);
-		IndicatorState indicators = buildIndicators(athlete, fop, liftIndex, true, getReviewOutcome());
+	private void publishReview(FieldOfPlay fop, LowerThirdReview review) {
+		Athlete athlete = review.athlete();
+		int liftIndex = review.liftIndex();
+		IndicatorState indicators = buildIndicators(athlete, fop, liftIndex, true, review.outcome());
 		CurrentAthleteState.Builder builder = CurrentAthleteState
 		        .builder(++this.boardStateSequence, BoardMode.CURRENT_ATHLETE.name())
 		        .groupDescription(groupDescription(fop))
@@ -511,10 +507,10 @@ public class NCurrentAthlete extends LowerThird {
 		        .showAttemptResults(true)
 		        .showDecisions(true)
 		        .showDetails(true)
-		        .decisions(getRefereeLights(fop))
-		        .juryDecisions(getJuryLights(fop))
-		        .juryLabel(getReviewStatus())
-		        .verdict(getJuryVerdict(), getVerdictText(), getVerdictRule())
+		        .decisions(lights(review.referees()))
+		        .juryDecisions(lights(review.jury()))
+		        .juryLabel(statusText(review))
+		        .verdict(review.verdict(), verdictText(review), verdictRule(review))
 		        .fullName(athlete.getFullName())
 		        .team(formatTeam(athlete))
 		        .lift(formatAttempt(liftIndex))

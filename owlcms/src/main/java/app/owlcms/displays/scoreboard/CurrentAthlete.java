@@ -88,7 +88,6 @@ public class CurrentAthlete extends LowerThird {
 	private AthleteTimerElement timer; // Flow creates it
 	private EventBus uiEventBus;
 	private long boardStateSequence;
-	private CurrentAthleteState lastBoardState;
 	// guarded by ui.access; see UIEventSequenceGuard
 	private final UIEventSequenceGuard orderGuard = new UIEventSequenceGuard();
 	Map<String, List<String>> urlParameterMap = new HashMap<>();
@@ -216,7 +215,7 @@ public class CurrentAthlete extends LowerThird {
 	public void slaveDownSignal(UIEvent.DownSignal e) {
 		uiLog(e);
 		UIEventProcessor.uiAccess(this, this.uiEventBus, e, () -> {
-			publishDecisionState(null);
+			publishState(null);
 		});
 	}
 
@@ -323,6 +322,8 @@ public class CurrentAthlete extends LowerThird {
 			return;
 		}
 		if (fop.getState() == FOPState.DECISION_VISIBLE || fop.getState() == FOPState.DOWN_SIGNAL_VISIBLE) {
+			// the lift under way or just decided: rebuilt from the platform, not from the next athlete in the order
+			publishState(null);
 			return;
 		}
 		publishState(a);
@@ -514,9 +515,7 @@ public class CurrentAthlete extends LowerThird {
 
 	@Override
 	protected void updateDisplay(String liftType, FieldOfPlay fop) {
-		if (fop.getState() != FOPState.DECISION_VISIBLE && fop.getState() != FOPState.DOWN_SIGNAL_VISIBLE) {
-			publishState(null);
-		}
+		publishState(null);
 	}
 
 	private void doDone(Group g) {
@@ -566,13 +565,14 @@ public class CurrentAthlete extends LowerThird {
 	}
 
 	/**
-	 * While the decision section state machine shows a decision or a review, the athlete under review is shown with
-	 * the referee lights, the jury circles and the review label; otherwise the board follows the platform.
+	 * While a decision, a review or a verdict is shown, the athlete of the lift is shown with the referee lights, the
+	 * jury circles and the review status; otherwise the board follows the platform.
 	 */
 	private void publishState(Athlete eventAthlete) {
 		FieldOfPlay fop = getFop();
-		if (isReviewShown()) {
-			publishReview(fop);
+		LowerThirdReview review = currentReview();
+		if (review != null) {
+			publishReview(fop, review);
 			return;
 		}
 		boolean attemptedLift = fop.getState() == FOPState.DECISION_VISIBLE
@@ -615,9 +615,9 @@ public class CurrentAthlete extends LowerThird {
 		publish(builder.build());
 	}
 
-	private void publishReview(FieldOfPlay fop) {
-		Athlete athlete = getReviewedAthlete();
-		int liftIndex = getReviewedLiftIndex(fop);
+	private void publishReview(FieldOfPlay fop, LowerThirdReview review) {
+		Athlete athlete = review.athlete();
+		int liftIndex = review.liftIndex();
 		Group group = fop.getGroup();
 		String description = null;
 		if (group != null) {
@@ -630,30 +630,20 @@ public class CurrentAthlete extends LowerThird {
 		        .groupDescription(description)
 		        .review(true)
 		        .showDecisions(true)
-		        .decisions(getRefereeLights(fop))
-		        .juryDecisions(getJuryLights(fop))
-		        .juryLabel(getReviewStatus())
-		        .verdict(getJuryVerdict(), getVerdictText(), getVerdictRule())
+		        .decisions(lights(review.referees()))
+		        .juryDecisions(lights(review.jury()))
+		        .juryLabel(statusText(review))
+		        .verdict(review.verdict(), verdictText(review), verdictRule(review))
 		        .athletes(singleAthleteJson(athlete, fop, 0))
 		        .fullName(athlete.getFullName())
 		        .team(athlete.getTeam())
 		        .lift(formatAttempt(liftIndex))
 		        .startNumber(athlete.getStartNumber())
-		        .weight(getReviewedWeight(liftIndex))
+		        .weight(reviewedWeight(review))
 		        .build());
 	}
 
-	private void publishDecisionState(Athlete athlete) {
-		if (this.lastBoardState != null && this.lastBoardState.isCurrentAthlete()) {
-			publish(this.lastBoardState.withDecision(++this.boardStateSequence));
-		} else {
-			// no retained snapshot (display just attached): the attempted lift belongs to the current athlete
-			publishState(athlete != null ? athlete : getFop().getCurAthlete());
-		}
-	}
-
 	private void publish(CurrentAthleteState state) {
-		this.lastBoardState = state;
 		this.getElement().setPropertyJson("boardState", state.toJson());
 		this.getUI().ifPresent(UI::push);
 	}

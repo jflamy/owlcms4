@@ -349,21 +349,11 @@ public class Results extends BaseResults implements DecisionBlockState.DecisionS
 		}
 	}
 
-	/** The label of the review stage: deliberation, challenge, or the vote called during one. */
-	protected String juryMessageText(JuryDeliberationEventType type) {
-		String key = ReviewLabels.key(
-		        type == JuryDeliberationEventType.CHALLENGE ? BreakType.CHALLENGE : BreakType.JURY, getFop());
-		return Translator.translate(key);
-	}
-
-	/** The jury verdict, with the rule relied upon for a No Lift, matching the attempt board wording. */
-	protected static String juryVerdictText(boolean good, String rule) {
-		String label = Translator.translate(good ? "JuryDialog.GoodLiftLabel" : "JuryDialog.BadLiftLabel");
-		return rule != null ? label + " \u2013 " + rule : label;
-	}
-
 	private void setJuryMessage(JuryDeliberationEventType type) {
-		this.getElement().setProperty("juryMessage", juryMessageText(type));
+		FieldOfPlay fop = getFop();
+		String key = ReviewLabels.key(
+		        type == JuryDeliberationEventType.CHALLENGE ? BreakType.CHALLENGE : BreakType.JURY, fop);
+		this.getElement().setProperty("juryMessage", Translator.translate(key));
 		if (this.decisionSectionStopwatch != null
 		        && FeatureSwitch.DECISION_SECTION_STOPWATCH.isEffective()) {
 			this.decisionSectionStopwatch.startCountUp();
@@ -376,30 +366,23 @@ public class Results extends BaseResults implements DecisionBlockState.DecisionS
 	 * white/red decisions are revealed.
 	 */
 	private void pushJuryCircles(Boolean[] votes, int n) {
-		this.getElement().setPropertyJson("juryDecisions", juryCircleStates(votes, n));
-	}
-
-	/**
-	 * The jury circle states: "voted" or "empty" until every juror has voted, then "white" or "red" for all.
-	 */
-	protected static ArrayNode juryCircleStates(Boolean[] votes, int n) {
 		boolean allVoted = n > 0;
 		for (int i = 0; i < n; i++) {
-			if (votes == null || i >= votes.length || votes[i] == null) {
+			if (votes == null || votes[i] == null) {
 				allVoted = false;
 				break;
 			}
 		}
 		ArrayNode jsonDecisions = JsonUtils.array();
 		for (int i = 0; i < n; i++) {
-			Boolean v = (votes != null && i < votes.length) ? votes[i] : null;
+			Boolean v = (votes != null) ? votes[i] : null;
 			if (allVoted) {
 				JsonUtils.set(jsonDecisions, i, v ? "white" : "red");
 			} else {
 				JsonUtils.set(jsonDecisions, i, v != null ? "voted" : "empty");
 			}
 		}
-		return jsonDecisions;
+		this.getElement().setPropertyJson("juryDecisions", jsonDecisions);
 	}
 
 	/**
@@ -533,7 +516,9 @@ public class Results extends BaseResults implements DecisionBlockState.DecisionS
 
 	@Override
 	public void renderJuryVerdict(boolean good, String rule) {
-		this.getElement().setProperty("juryMessage", juryVerdictText(good, rule));
+		String key = good ? "JuryDialog.GoodLiftLabel" : "JuryDialog.BadLiftLabel";
+		String label = Translator.translate(key);
+		this.getElement().setProperty("juryMessage", rule != null ? label + " \u2013 " + rule : label);
 		if (this.decisionSectionStopwatch != null) {
 			this.decisionSectionStopwatch.clearCountUp();
 		}
@@ -546,11 +531,6 @@ public class Results extends BaseResults implements DecisionBlockState.DecisionS
 
 	@Override
 	public void scheduleReviewTimeout() {
-		scheduleReviewTimeout(Competition.decisionBlockHold);
-	}
-
-	/** Return the decision section to ready after the given delay, unless something else does it first. */
-	protected void scheduleReviewTimeout(long delayMs) {
 		cancelReviewTimeout();
 		UI ui = getUI().orElse(null);
 		if (ui == null) {
@@ -562,17 +542,7 @@ public class Results extends BaseResults implements DecisionBlockState.DecisionS
 			} catch (Exception ignored) {
 				// UI detached: nothing to update.
 			}
-		}, delayMs, TimeUnit.MILLISECONDS);
-	}
-
-	/** @return what the lights stand for during a deliberation */
-	protected DecisionBlockState.ReviewStage getReviewStage() {
-		return this.decisionBlock.getReviewStage();
-	}
-
-	/** The platform no longer shows the referee decision: a decision (not a review) returns to ready. */
-	protected void decisionDisplayDone() {
-		this.decisionBlock.onDecisionDisplayDone();
+		}, Competition.decisionBlockHold, TimeUnit.MILLISECONDS);
 	}
 
 	@Override

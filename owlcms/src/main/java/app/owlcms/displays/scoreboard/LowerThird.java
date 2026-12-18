@@ -7,415 +7,185 @@
 package app.owlcms.displays.scoreboard;
 
 import java.util.List;
-import java.util.Objects;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 import com.google.common.eventbus.Subscribe;
+import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.UI;
 
 import tools.jackson.databind.node.ArrayNode;
 
 import app.owlcms.data.athlete.Athlete;
-import app.owlcms.data.athlete.LiftVotes;
-import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.FeatureSwitch;
-import app.owlcms.fieldofplay.FieldOfPlay;
-import app.owlcms.fieldofplay.InputKind;
 import app.owlcms.i18n.Translator;
 import app.owlcms.nui.lifting.UIEventProcessor;
-import app.owlcms.uievents.JuryDeliberationEventType;
+import app.owlcms.uievents.JuryRejectionReasons;
 import app.owlcms.uievents.UIEvent;
 import app.owlcms.utils.JsonUtils;
 
 /**
- * A lower third (video current athlete display) whose decisions follow the scoreboard decision section.
+ * A lower third (video current athlete display) that shows the athlete under review, with the referee and jury lights
+ * and the review status, instead of the current athlete while a decision, a jury review or a jury verdict is shown.
  *
  * <p>
- * The decision section state machine ({@link DecisionBlockState}, owned by {@link Results}) decides what is shown
- * after a lift and during a jury review: the athlete under review, the referee lights, the jury circles and the
- * review label or verdict. This class keeps what it last painted, and the subclass shows the athlete under review
- * with those lights instead of the current athlete for as long as the state machine is not ready.
- * </p>
- *
- * <p>
- * The timing is the attempt board's, not the scoreboard's: a decision goes away when the platform ends the decision
- * display (without a jury) or the review display it holds for the jury; a verdict stays as long as the attempt board's
- * verdict card. A clock start, a break and the other state machine transitions apply as on the scoreboard.
- * </p>
- *
- * <p>
- * There is one decision area, handled like the attempt board's. Until a vote is called, a deliberation or challenge
- * shows the original call on the reviewed lift, as recorded with the athlete, when the votes are kept for the review
- * (a jury with a call for votes: the seven-person panel, or the automatic stop option); without a call for votes the
- * review vote opens at once, and without a jury there are no lights. Once a vote is called the lights are cleared and
- * show the review vote; they are cleared when the Jury Chair's decision replaces the votes. A verdict with no review
- * shown (a card on the attempt board) shows the original call.
+ * Like the attempt board, the board is rebuilt from the platform as it stands ({@link LowerThirdReview}) on every event
+ * that can change it, and published as a whole: a missed or late event cannot leave it wrong. Only the end of a verdict
+ * happens without an event: the board refreshes itself then.
  * </p>
  */
 @SuppressWarnings("serial")
 public abstract class LowerThird extends Results {
 
-	private boolean reviewShown;
-	private Athlete reviewedAthlete;
-	private ArrayNode refereeLights = JsonUtils.array();
-	private Boolean refereeGood;
-	private ArrayNode juryLights = JsonUtils.array();
-	private String juryLabel = "";
-	private Boolean juryVerdict;
-	private String verdictRule;
-	private boolean verdictNewRecord;
-	private boolean publishPending;
-	/** a deliberation or challenge is shown; a verdict alone does not set it */
-	private boolean reviewStarted;
+	private static final ScheduledExecutorService REFRESH_SCHEDULER = Executors.newSingleThreadScheduledExecutor(r -> {
+		Thread t = new Thread(r, "lower-third-refresh");
+		t.setDaemon(true);
+		return t;
+	});
 
-	/** The decision section state machine drives the lower third, whatever the URL parameter says. */
+	private ScheduledFuture<?> refresh;
+
+	/** The lower thirds do not use the scoreboard's decision section. */
 	@Override
 	public boolean isDecisionSection() {
-		return true;
+		return false;
 	}
 
-	/** Publish the board from the current platform state; called once per response after the decisions changed. */
+	/** Publish the whole board from the current platform state. */
 	protected abstract void republish();
 
-	/** @return true while the athlete under review is shown with the decisions */
-	protected boolean isReviewShown() {
-		return this.reviewShown && this.reviewedAthlete != null;
-	}
-
-	protected Athlete getReviewedAthlete() {
-		return this.reviewedAthlete;
-	}
-
-	/** @return the referee lights: the original call during a review, the review vote once it is called */
-	protected ArrayNode getRefereeLights(FieldOfPlay fop) {
-		if (!isInReview() || getReviewStage() == DecisionBlockState.ReviewStage.VOTE) {
-			return this.refereeLights.deepCopy();
-		}
-		if (getReviewStage() == DecisionBlockState.ReviewStage.CLEARED) {
-			return JsonUtils.array();
-		}
-		if (this.reviewStarted && !votesKeptForReview(fop)) {
-			return JsonUtils.array();
-		}
-		LiftVotes.Votes initial = originalCall(fop);
-		if (initial != null && initial.referees() != null && !initial.referees().isEmpty()) {
-			ArrayNode states = JsonUtils.array();
-			initial.referees().forEach(v -> states.add(lightState(v)));
-			return states;
-		}
-		// announcer entry or single referee: the votes are not recorded, the reviewed decision is the call
-		return reviewedDecisionLights(fop);
-	}
-
-	/** @return the jury lights: the original jury call during a review, the review vote once it is called */
-	protected ArrayNode getJuryLights(FieldOfPlay fop) {
-		if (!isInReview() || getReviewStage() == DecisionBlockState.ReviewStage.VOTE) {
-			return this.juryLights.deepCopy();
-		}
-		if (getReviewStage() == DecisionBlockState.ReviewStage.CLEARED
-		        || !FeatureSwitch.JURY_DECISIONS_ON_SCOREBOARD.isEffective()) {
-			return JsonUtils.array();
-		}
-		if (this.reviewStarted && !votesKeptForReview(fop)) {
-			return JsonUtils.array();
-		}
-		LiftVotes.Votes initial = originalCall(fop);
-		List<Boolean> jury = initial != null ? initial.jury() : null;
-		if (jury == null || jury.isEmpty() || jury.contains(null)) {
-			// incomplete votes are never recorded
-			return JsonUtils.array();
-		}
-		ArrayNode states = JsonUtils.array();
-		jury.forEach(v -> states.add(lightState(v)));
-		return states;
-	}
-
-	/** @return true from a deliberation or challenge, or a verdict, until the state machine returns to ready */
-	protected boolean isInReview() {
-		return isReviewShown() && !this.juryLabel.isEmpty();
-	}
-
 	/**
-	 * @return the review or vote under way, as on the attempt board; empty once the verdict is given, the lower thirds
-	 *         have no room for the confirmation or reversal
+	 * @return the decision or review to show instead of the current athlete, null for the current athlete. When it
+	 *         changes by itself (a verdict going away), a refresh is scheduled.
 	 */
-	protected String getReviewStatus() {
-		return this.juryVerdict == null ? this.juryLabel : "";
+	protected LowerThirdReview currentReview() {
+		LowerThirdReview review = LowerThirdReview.from(getFop(),
+		        FeatureSwitch.JURY_DECISIONS_ON_SCOREBOARD.isEffective());
+		scheduleRefresh(review != null ? review.refreshIn() : 0);
+		return review;
 	}
 
-	/** @return the jury verdict, null until it is given */
-	protected Boolean getJuryVerdict() {
-		return this.juryVerdict;
+	/** @return the review or vote under way, as on the attempt board; empty for a verdict or a decision */
+	protected static String statusText(LowerThirdReview review) {
+		return review.statusKey() != null ? Translator.translate(review.statusKey()) : "";
 	}
 
-	/** @return the verdict as worded on the attempt board card, empty until it is given */
-	protected String getVerdictText() {
-		if (this.juryVerdict == null) {
+	/** @return the verdict as worded on the attempt board card, empty when there is none */
+	protected static String verdictText(LowerThirdReview review) {
+		if (review.verdict() == null) {
 			return "";
 		}
-		if (this.juryVerdict && this.verdictNewRecord) {
+		if (review.verdict() && review.newRecord()) {
 			return Translator.translate("Scoreboard.NewRecord");
 		}
-		return Translator.translate(this.juryVerdict ? "JuryDialog.GoodLiftLabel" : "JuryDialog.BadLiftLabel");
+		return Translator.translate(review.verdict() ? "JuryDialog.GoodLiftLabel" : "JuryDialog.BadLiftLabel");
 	}
 
-	/** @return the reason for the verdict, empty when none is shown */
-	protected String getVerdictRule() {
-		return this.juryVerdict != null && this.verdictRule != null ? this.verdictRule : "";
+	/** @return the reason for the verdict, empty when none is given */
+	protected static String verdictRule(LowerThirdReview review) {
+		String label = review.verdict() != null ? JuryRejectionReasons.label(review.reasonCode()) : null;
+		return label != null ? label : "";
 	}
 
-	/** Keep whether the verdict makes a new record, which the decision section does not carry. */
-	@Override
-	protected void afterSlaveJuryNotification(UIEvent.JuryNotification e) {
-		JuryDeliberationEventType type = e.getDeliberationEventType();
-		if (!e.isWaitForAnnouncer()
-		        && (type == JuryDeliberationEventType.GOOD_LIFT || type == JuryDeliberationEventType.BAD_LIFT)) {
-			this.verdictNewRecord = e.getNewRecord();
-			requestPublish();
-		}
-		super.afterSlaveJuryNotification(e);
+	protected static ArrayNode lights(List<String> states) {
+		ArrayNode array = JsonUtils.array();
+		states.forEach(array::add);
+		return array;
 	}
 
-	/** @return the outcome of the reviewed lift: the jury verdict when given, else the referees' decision */
-	protected Boolean getReviewOutcome() {
-		return this.juryVerdict != null ? this.juryVerdict : this.refereeGood;
-	}
-
-	/**
-	 * @return the reviewed lift, counted from 0 like the attempts done: the lift is not recorded yet while a decision
-	 *         shown immediately waits for its commit
-	 */
-	protected int getReviewedLiftIndex(FieldOfPlay fop) {
-		Athlete athlete = this.reviewedAthlete;
-		int done = athlete.getAttemptsDone();
-		Athlete current = fop != null ? fop.getCurAthlete() : null;
-		boolean pending = fop != null && fop.isDecisionCommitPending() && current != null
-		        && Objects.equals(current.getId(), athlete.getId());
-		return Math.max(0, pending ? done : done - 1);
-	}
-
-	/**
-	 * @return true when the votes on the lift stay shown until the Chair calls for votes: a jury with the seven-person
-	 *         panel or the automatic stop option. The review then starts once all the jurors have voted.
-	 */
-	private static boolean votesKeptForReview(FieldOfPlay fop) {
-		return fop != null && fop.getJurySize() > 0 && fop.isVoteCallExplicit();
-	}
-
-	/** The votes recorded on the reviewed lift before any review, null when none were. */
-	private LiftVotes.Votes originalCall(FieldOfPlay fop) {
-		LiftVotes.LiftVote lift = LiftVotes.orEmpty(this.reviewedAthlete.getLiftVotes())
-		        .lift(getReviewedLiftIndex(fop) + 1);
-		return lift != null ? lift.initial() : null;
-	}
-
-	/** The reviewed decision as the platform keeps it, for a decision whose votes are not recorded. */
-	private ArrayNode reviewedDecisionLights(FieldOfPlay fop) {
-		ArrayNode states = JsonUtils.array();
-		Athlete underReview = fop != null ? fop.getAthleteUnderReview() : null;
-		if (underReview == null || !Objects.equals(underReview.getId(), this.reviewedAthlete.getId())) {
-			return states;
-		}
-		Boolean[] decisions = fop.getReviewedLiftRefereeDecision();
-		if (decisions == null || decisions.length < 3) {
-			return states;
-		}
-		InputKind inputKind = fop.getReviewedLiftInputKind();
-		if (inputKind == InputKind.ANNOUNCER_ENTRY || inputKind == InputKind.SOLO_INPUT) {
-			states.add(lightState(decisions[1]));
-		} else {
-			states.add(lightState(decisions[0]));
-			states.add(lightState(decisions[1]));
-			states.add(lightState(decisions[2]));
-		}
-		return states;
-	}
-
-	/** @return the weight of the reviewed lift */
-	protected Integer getReviewedWeight(int liftIndex) {
-		Integer actual = this.reviewedAthlete.getActualLiftOrNull(liftIndex + 1);
+	/** @return the weight of the lift shown */
+	protected static Integer reviewedWeight(LowerThirdReview review) {
+		Athlete athlete = review.athlete();
+		Integer actual = athlete.getActualLiftOrNull(review.liftIndex() + 1);
 		if (actual != null && actual != 0) {
 			return Math.abs(actual);
 		}
-		return this.reviewedAthlete.getNextAttemptRequestedWeight();
-	}
-
-	/** The state machine is fed only with real decisions; a cleared decision carries none. */
-	protected void forwardDecision(UIEvent.Decision e) {
-		if (e.decision != null) {
-			afterSlaveDecision(e);
-		}
+		return athlete.getNextAttemptRequestedWeight();
 	}
 
 	// ------------------------------------------------------------------------
-	// Attempt board timing
+	// Events that change the decision or review shown: rebuild and publish
 	// ------------------------------------------------------------------------
 
-	/** The decision display ended: without a jury the attempt board goes to the current athlete. */
 	@Subscribe
-	public void lowerThirdDecisionReset(UIEvent.DecisionReset e) {
-		UIEventProcessor.uiAccess(this, this.uiEventBus, e, () -> {
-			FieldOfPlay fop = getFop();
-			if (fop == null || !fop.isReviewDisplayHeld()) {
-				decisionDisplayDone();
-			}
-		});
+	public void lowerThirdJuryNotification(UIEvent.JuryNotification e) {
+		UIEventProcessor.uiAccess(this, this.uiEventBus, e, () -> publishJuryNotification(e));
 	}
 
-	/** The review display held for the jury ended: the attempt board goes back to the competition flow. */
+	/** A jury notification: a review, a verdict, or another interruption; one publish per notification. */
+	protected void publishJuryNotification(UIEvent.JuryNotification e) {
+		republish();
+	}
+
+	@Subscribe
+	public void lowerThirdPanelVoteCalled(UIEvent.PanelVoteCalled e) {
+		refreshFrom(e);
+	}
+
+	@Subscribe
+	public void lowerThirdPanelVoteUpdate(UIEvent.PanelVoteUpdate e) {
+		refreshFrom(e);
+	}
+
+	@Subscribe
+	public void lowerThirdJuryUpdate(UIEvent.JuryUpdate e) {
+		refreshFrom(e);
+	}
+
+	@Subscribe
+	public void lowerThirdJuryDisplayReset(UIEvent.JuryDisplayReset e) {
+		refreshFrom(e);
+	}
+
 	@Subscribe
 	public void lowerThirdReviewDisplayDone(UIEvent.ReviewDisplayDone e) {
-		UIEventProcessor.uiAccess(this, this.uiEventBus, e, () -> decisionDisplayDone());
+		refreshFrom(e);
 	}
 
-	/**
-	 * A verdict stays as long as the attempt board's verdict card; a decision has no time limit of its own, the
-	 * platform events above end it.
-	 */
-	@Override
-	public void scheduleReviewTimeout() {
-		if (this.juryVerdict != null) {
-			scheduleReviewTimeout(Competition.juryOutcomeCardDuration);
-		} else {
-			cancelReviewTimeout();
-		}
+	@Subscribe
+	public void lowerThirdStartTime(UIEvent.StartTime e) {
+		refreshFrom(e);
 	}
 
-	// ------------------------------------------------------------------------
-	// DecisionSectionRenderer: keep what is painted, then publish once
-	// ------------------------------------------------------------------------
-
-	@Override
-	public void reviewStageChanged() {
-		requestPublish();
+	/** A referee decision: the board shows it with the athlete who lifted. */
+	protected void forwardDecision(UIEvent.Decision e) {
+		republish();
 	}
 
 	@Override
-	public void renderReadyClock() {
-		super.renderReadyClock();
-		this.reviewShown = false;
-		this.reviewedAthlete = null;
-		this.reviewStarted = false;
-		requestPublish();
+	protected void onDetach(DetachEvent detachEvent) {
+		cancelRefresh();
+		super.onDetach(detachEvent);
 	}
 
-	@Override
-	public void renderAthleteUnderReview(Athlete athlete) {
-		super.renderAthleteUnderReview(athlete);
-		this.reviewShown = true;
-		this.reviewedAthlete = athlete;
-		requestPublish();
+	private void refreshFrom(UIEvent e) {
+		UIEventProcessor.uiAccess(this, this.uiEventBus, e, this::republish);
 	}
 
-	@Override
-	public void renderRefereeLights(DecisionBlockState.RefLights lights) {
-		super.renderRefereeLights(lights);
-		ArrayNode states = JsonUtils.array();
-		if (lights != null) {
-			if (lights.singleRef()) {
-				states.add(lightState(lights.ref2() != null ? lights.ref2() : lights.good()));
-			} else {
-				states.add(lightState(lights.ref1()));
-				states.add(lightState(lights.ref2()));
-				states.add(lightState(lights.ref3()));
-			}
-		}
-		this.refereeLights = states;
-		this.refereeGood = lights != null ? lights.good() : null;
-		requestPublish();
-	}
-
-	@Override
-	public void renderEmptyRefereeLights() {
-		super.renderEmptyRefereeLights();
-		this.refereeLights = JsonUtils.array();
-		requestPublish();
-	}
-
-	@Override
-	public void renderVotedRefereeLights(boolean[] voted) {
-		super.renderVotedRefereeLights(voted);
-		this.refereeLights = votedStates(voted);
-		requestPublish();
-	}
-
-	@Override
-	public void renderJuryCircles(Boolean[] votes, int jurySize) {
-		super.renderJuryCircles(votes, jurySize);
-		this.juryLights = juryCircleStates(votes, jurySize);
-		requestPublish();
-	}
-
-	@Override
-	public void renderVotedJuryCircles(boolean[] voted) {
-		super.renderVotedJuryCircles(voted);
-		this.juryLights = votedStates(voted);
-		requestPublish();
-	}
-
-	@Override
-	public void renderNoJuryCircles() {
-		super.renderNoJuryCircles();
-		this.juryLights = JsonUtils.array();
-		requestPublish();
-	}
-
-	@Override
-	public void renderJuryMessage(JuryDeliberationEventType type) {
-		super.renderJuryMessage(type);
-		this.juryLabel = juryMessageText(type);
-		this.juryVerdict = null;
-		this.reviewStarted = true;
-		requestPublish();
-	}
-
-	@Override
-	public void renderJuryVerdict(boolean good, String rule) {
-		super.renderJuryVerdict(good, rule);
-		this.juryLabel = juryVerdictText(good, rule);
-		this.juryVerdict = good;
-		this.verdictRule = rule;
-		requestPublish();
-	}
-
-	@Override
-	public void renderNoJuryMessage() {
-		super.renderNoJuryMessage();
-		this.juryLabel = "";
-		this.juryVerdict = null;
-		this.reviewStarted = false;
-		requestPublish();
-	}
-
-	/**
-	 * One state machine transition paints several pieces: publish once, before the response. Outside a UI access
-	 * (page not attached yet) nothing is published; attaching publishes the board.
-	 */
-	private void requestPublish() {
-		if (this.publishPending) {
+	private void scheduleRefresh(long delayMs) {
+		cancelRefresh();
+		if (delayMs <= 0) {
 			return;
 		}
 		UI ui = getUI().orElse(null);
 		if (ui == null) {
 			return;
 		}
-		this.publishPending = true;
-		ui.beforeClientResponse(this, context -> {
-			this.publishPending = false;
-			republish();
-		});
-	}
-
-	private static String lightState(Boolean decision) {
-		return decision == null ? "empty" : decision ? "white" : "red";
-	}
-
-	private static ArrayNode votedStates(boolean[] voted) {
-		ArrayNode states = JsonUtils.array();
-		if (voted != null) {
-			for (boolean v : voted) {
-				states.add(v ? "voted" : "empty");
+		this.refresh = REFRESH_SCHEDULER.schedule(() -> {
+			try {
+				ui.access(this::republish);
+			} catch (Exception ignored) {
+				// UI detached: nothing to update.
 			}
+		}, delayMs + 50, TimeUnit.MILLISECONDS);
+	}
+
+	private void cancelRefresh() {
+		if (this.refresh != null) {
+			this.refresh.cancel(false);
+			this.refresh = null;
 		}
-		return states;
 	}
 }
