@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.slf4j.LoggerFactory;
@@ -75,6 +76,7 @@ import app.owlcms.nui.shared.SafeEventBusRegistration;
 import app.owlcms.uievents.BreakType;
 import app.owlcms.uievents.JuryDeliberationEventType;
 import app.owlcms.uievents.JuryRejectionReasons;
+import app.owlcms.uievents.ReviewLabels;
 import app.owlcms.uievents.UIEvent;
 import app.owlcms.utils.URLUtils;
 import ch.qos.logback.classic.Level;
@@ -128,6 +130,11 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 	 */
 	private boolean panelMode;
 	private Button callForVotesButton;
+	/** the review or vote under way, then the jury verdict, worded as on the attempt board */
+	private Div reviewStatus;
+	/** the verdict, shown until the next clock start or review; null before it is given */
+	private String verdictStatus;
+	private boolean verdictGood;
 	private Button allSummonButton;
 	private Dialog noLiftReasonDialog;
 	/** true when the open rule dialog is for the No Lift result of a vote (its Cancel cancels the vote result) */
@@ -183,6 +190,11 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 			if (bt != BreakType.JURY && bt != BreakType.CHALLENGE) {
 				clearReviewHeader();
 			}
+			if ((bt != BreakType.JURY && bt != BreakType.CHALLENGE)
+			        || (e.getFop() != null && e.getFop().isSummonBreak())) {
+				this.verdictStatus = null;
+				updateReviewStatus(e.getFop());
+			}
 			getUI().ifPresent(ui -> ui.beforeClientResponse(this,
 			        ignored -> syncLiveRefereeDecisions(e.getFop())));
 		});
@@ -192,6 +204,7 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 	public void slaveBreakDone(UIEvent.BreakDone e) {
 		UIEventProcessor.uiAccess(this, this.uiEventBus, () -> {
 			setJuryDecisionActionsEnabled(false);
+			updateReviewStatus(e.getFop());
 			getUI().ifPresent(ui -> ui.beforeClientResponse(this,
 			        ignored -> syncLiveRefereeDecisions(e.getFop())));
 		});
@@ -207,6 +220,14 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 			if ((deliberationType == JuryDeliberationEventType.START_DELIBERATION
 			        || deliberationType == JuryDeliberationEventType.CHALLENGE) && !votesKept && !e.isRelabel()) {
 				resetJuryVoting();
+			}
+			if (deliberationType == JuryDeliberationEventType.START_DELIBERATION
+			        || deliberationType == JuryDeliberationEventType.CHALLENGE) {
+				this.verdictStatus = null;
+			} else if (!e.isWaitForAnnouncer() && (deliberationType == JuryDeliberationEventType.GOOD_LIFT
+			        || deliberationType == JuryDeliberationEventType.BAD_LIFT)) {
+				this.verdictGood = deliberationType == JuryDeliberationEventType.GOOD_LIFT;
+				this.verdictStatus = verdictText(e);
 			}
 			updateJuryDecisionActions(e.getFop());
 			updateReviewHeader(e.getFop());
@@ -294,6 +315,8 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 	public void slaveJuryDisplayReset(UIEvent.JuryDisplayReset e) {
 		UIEventProcessor.uiAccess(this, this.uiEventBus, () -> {
 			resetJuryVoting();
+			// an idle Resume clears the verdict; a Chair override resets before its verdict is notified
+			this.verdictStatus = null;
 			// Vote cancellation, a Chair override and Resume clear the vote indicators. The reviewed athlete and
 			// original referee decisions stay in the top line until the next clock starts, or until Resume clears
 			// the lights when nothing is under way.
@@ -338,6 +361,7 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 		UIEventProcessor.uiAccess(this, this.uiEventBus, () -> {
 			resetJuryVoting();
 			hideOriginalRefereeDecisions();
+			this.verdictStatus = null;
 			updateJuryDecisionActions(getFop());
 			clearReviewHeader();
 			updateReviewHeader(e.getFop());
@@ -531,13 +555,13 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 		// CSS grid matching physical keypad layout
 		// 5 columns: [All Refs / Deliberation] [Left Ref / Challenge] [Center Ref / No Lift] [Right Ref / Good Lift]
 		// [Technical / Resume]
-		// 8 rows: toolbar | ref-label | ref-LEDs | call-btns | spacer | jury-label | jury-LEDs | action-btns
+		// 8 rows: toolbar | review status and ref-label | ref-LEDs | call-btns | spacer | jury-label | jury-LEDs | action-btns
 		Div grid = new Div();
 		grid.setSizeFull();
 		grid.getStyle()
 		        .set("display", "grid")
 		        .set("grid-template-columns", "repeat(5, 1fr)")
-		        .set("grid-template-rows", "auto auto 22vh 12vh 2vh auto 22vh 12vh")
+		        .set("grid-template-rows", "min-content auto 20vh 12vh 2vh auto 22vh 12vh")
 		        .set("gap", "4px")
 		        .set("background", "black")
 		        .set("padding", "0.5rem")
@@ -554,6 +578,7 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 		fopSelect.setValue(OwlcmsSession.getFop());
 		fopSelect.addValueChangeListener((e) -> {
 			setFop(e.getValue());
+			this.verdictStatus = null;
 			OwlcmsSession.setFop(e.getValue());
 			this.uiEventBus = uiEventBusRegister(this, e.getValue());
 			rebuild();
@@ -571,14 +596,31 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 		toolbar.getStyle().set("grid-column", "1 / -1").set("grid-row", "1");
 
 		// --- Row 2: Referee Decisions label ---
+		this.reviewStatus = new Div();
+		this.reviewStatus.getStyle()
+		        .set("display", "flex")
+		        .set("min-width", "0")
+		        // centered in the space between the athlete and the referee label
+		        .set("flex", "1")
+		        .set("align-items", "center")
+		        .set("justify-content", "center")
+		        .set("min-height", "3.2rem")
+		        .set("font-size", "1.8rem")
+		        .set("line-height", "1.2")
+		        .set("text-transform", "none")
+		        .set("letter-spacing", "normal");
 		Div refLabel = new Div();
-		refLabel.setText(Translator.translate("RefereeDecisions"));
+		Div refLabelText = new Div();
+		refLabelText.setText(Translator.translate("RefereeDecisions"));
+		refLabel.add(this.reviewStatus, refLabelText);
 		refLabel.getStyle()
+		        .set("min-width", "0")
 		        .set("grid-column", "1 / -1").set("grid-row", "2")
 		        .set("background", "black")
 		        .set("color", "var(--lumo-secondary-text-color)")
 		        .set("display", "flex")
-		        .set("align-items", "flex-end")
+		        .set("flex-direction", "column")
+		        .set("justify-content", "flex-end")
 		        .set("font-size", "0.85rem")
 		        .set("font-weight", "bold")
 		        .set("padding", "0 0 0.25rem 0.5rem")
@@ -1675,6 +1717,51 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 		}
 		updateChallengeButton(fop);
 		updateCallForVotesButton(fop);
+		updateReviewStatus(fop);
+	}
+
+	/** The jury verdict as on the attempt board card: confirmation or reversal, decision, and reason. */
+	private static String verdictText(UIEvent.JuryNotification e) {
+		boolean good = e.getDeliberationEventType() == JuryDeliberationEventType.GOOD_LIFT;
+		String statusKey = e.getReversalStatusKey();
+		String decision = Translator.translate(good && e.getNewRecord() ? "Scoreboard.NewRecord"
+		        : good ? "JuryDialog.GoodLiftLabel" : "JuryDialog.BadLiftLabel");
+		return Stream.of(statusKey != null ? Translator.translate(statusKey) : null, decision,
+		        JuryRejectionReasons.label(e.getReasonCode()))
+		        .filter(s -> s != null && !s.isBlank())
+		        .collect(Collectors.joining(" \u2013 "));
+	}
+
+	private void updateReviewStatus(FieldOfPlay fop) {
+		if (this.reviewStatus == null) {
+			return;
+		}
+		String text = this.verdictStatus;
+		if (text == null && fop != null && fop.getState() == FOPState.BREAK) {
+			String key = ReviewLabels.key(fop.getBreakType(), fop);
+			text = key != null ? Translator.translate(key) : null;
+		}
+		Span status = new Span(text != null ? text : "");
+		if (this.verdictStatus != null) {
+			status.getStyle()
+			        .set("padding", "0.2rem 1rem")
+			        .set("border-radius", "0.3rem")
+			        .set("background", this.verdictGood ? "white" : "#b91c1c")
+			        .set("color", this.verdictGood ? "black" : "white");
+		} else {
+			status.getStyle().set("color", "#FFC107");
+		}
+		// a reversal with its reason can be long: one line, the full text on hover
+		status.getStyle()
+		        .set("min-width", "0")
+		        .set("overflow", "hidden")
+		        .set("text-overflow", "ellipsis")
+		        .set("white-space", "nowrap");
+		if (text != null) {
+			status.setTitle(text);
+		}
+		this.reviewStatus.removeAll();
+		this.reviewStatus.add(status);
 	}
 
 	/** Challenge only when it is valid (see FieldOfPlay.isChallengeAllowed); always available on the box page */
