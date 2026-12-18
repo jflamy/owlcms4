@@ -667,11 +667,12 @@ public class Results extends BaseResults implements DecisionBlockState.DecisionS
 
 	@Override
 	protected void afterSlaveJuryNotification(UIEvent.JuryNotification e) {
-		if (!isDecisionSectionEnabled()) {
-			return;
-		}
 		JuryDeliberationEventType type = e.getDeliberationEventType();
-		if (type == null) {
+		if (type == JuryDeliberationEventType.GOOD_LIFT || type == JuryDeliberationEventType.BAD_LIFT) {
+			// with or without a decision section: the attempt may have been reversed
+			refreshAfterJuryDecision(e);
+		}
+		if (type == null || !isDecisionSectionEnabled()) {
 			return;
 		}
 		FieldOfPlay fop = getFop();
@@ -688,9 +689,6 @@ public class Results extends BaseResults implements DecisionBlockState.DecisionS
 				break;
 			case GOOD_LIFT:
 			case BAD_LIFT:
-				if (fop != null && fop.getCurAthlete() != null) {
-					doUpdate(fop.getCurAthlete(), e);
-				}
 				// the technical rule relied upon for a No Lift, when the Jury Chair gave it (TCRR 7.5.7)
 				String rule = JuryRejectionReasons.label(e.getReasonCode());
 				Athlete verdictAthlete = e.getAthlete() != null ? e.getAthlete()
@@ -704,6 +702,14 @@ public class Results extends BaseResults implements DecisionBlockState.DecisionS
 				break;
 			default:
 				break;
+		}
+	}
+
+	/** Show the attempt as the jury decided it, and the resulting order, without waiting for lifting to resume. */
+	protected void refreshAfterJuryDecision(UIEvent.JuryNotification e) {
+		FieldOfPlay fop = getFop();
+		if (fop != null && fop.getCurAthlete() != null) {
+			doUpdate(fop.getCurAthlete(), e);
 		}
 	}
 

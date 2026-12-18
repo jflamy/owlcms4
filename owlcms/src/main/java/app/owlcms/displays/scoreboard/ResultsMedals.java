@@ -418,6 +418,12 @@ public class ResultsMedals extends Results implements ResultsParameters, Display
 		// this.setHidden(true);
 	}
 
+	/** No current athlete on this board: only the medals change. */
+	@Override
+	protected void refreshAfterJuryDecision(UIEvent.JuryNotification e) {
+		doRefresh(e);
+	}
+
 	protected void doUpdate(UIEvent e) {
 		FieldOfPlay fop = e.getFop();
 		this.logger.debug("updating bottom");

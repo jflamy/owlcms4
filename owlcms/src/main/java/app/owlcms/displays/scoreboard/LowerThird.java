@@ -119,6 +119,11 @@ public abstract class LowerThird extends Results {
 		republish();
 	}
 
+	/** The verdict is published by {@link #publishJuryNotification}, with the athlete under review. */
+	@Override
+	protected void refreshAfterJuryDecision(UIEvent.JuryNotification e) {
+	}
+
 	@Subscribe
 	public void lowerThirdPanelVoteCalled(UIEvent.PanelVoteCalled e) {
 		refreshFrom(e);
