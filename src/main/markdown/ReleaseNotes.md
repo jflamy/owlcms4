@@ -13,11 +13,11 @@
 
 **New in Release 69.2**
 
-- 69.2.0: Jury reviews and decisions are shown on the current athlete video displays (lower thirds) and on Jury Control, and all displays show the corrected attempt as soon as the jury decides.
+- 69.2.0: Jury reviews and decisions are shown on the current athlete video displays (lower thirds), all displays show the corrected attempt as soon as the jury decides.
 
 - 69.2.0: The initial votes, review votes and jury decision are recorded for each lift and included in the database export.
 
-- 69.2.0: The lifting order (women first, round-robin, fixed order), jury size and number of referees can be set for each session.
+- 69.2.0: The settings for lifting order (women first, round-robin, fixed order), jury size and number of referees can be set in advance for each session.
 
 <!-- 69.1 -->
 
