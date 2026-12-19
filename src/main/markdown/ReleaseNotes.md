@@ -13,6 +13,8 @@
 
 **New in Release 69.2**
 
+- 69.2.0-beta02: When starting a session with less than 5 minutes left before the scheduled introduction, the break dialog proposes a countdown duration, rounded up to the minute (00:00 if already late).
+
 - 69.2.0: Jury reviews and decisions are shown on the current athlete video displays (lower thirds), all displays show the corrected attempt as soon as the jury decides.
 
 - 69.2.0: The initial votes, review votes and jury decision are recorded for each lift and included in the database export.

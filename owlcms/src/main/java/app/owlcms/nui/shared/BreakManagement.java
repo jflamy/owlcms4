@@ -87,6 +87,7 @@ public class BreakManagement extends BaseContent implements BreakController {
 	}
 
 	private static final Duration DEFAULT_DURATION = Duration.ofMinutes(10L);
+	private static final Duration LATE_INTRODUCTION_THRESHOLD = Duration.ofMinutes(5L);
 	final private Logger logger = (Logger) LoggerFactory.getLogger(BreakManagement.class);
 	private Button endIntroButton;
 	private Button endOfficials;
@@ -258,6 +259,7 @@ public class BreakManagement extends BaseContent implements BreakController {
 				setDurationField(DEFAULT_DURATION);
 			}
 			setBreakType(bType);
+			applyLateIntroduction();
 			this.startCountdown.setEnabled(true);
 		});
 		this.durationField.addValueChangeListener(e -> {
@@ -278,6 +280,46 @@ public class BreakManagement extends BaseContent implements BreakController {
 			// computeTimerRemainingFromFields(CountdownType.TARGET);
 			// doResetTimer(this.timeRemaining.intValue());
 		});
+	}
+
+	/**
+	 * Countdown to use when there is little time left before the scheduled introduction.
+	 *
+	 * @param scheduled scheduled time of the session, may be null
+	 * @param now       current time
+	 * @return null if there is no schedule or at least 5 minutes remain, zero if late, otherwise the time remaining rounded up to
+	 *         the next minute
+	 */
+	static Duration lateIntroductionDuration(LocalDateTime scheduled, LocalDateTime now) {
+		if (scheduled == null) {
+			return null;
+		}
+		Duration remaining = Duration.between(now, scheduled);
+		if (remaining.compareTo(LATE_INTRODUCTION_THRESHOLD) >= 0) {
+			return null;
+		}
+		if (remaining.isNegative()) {
+			return Duration.ZERO;
+		}
+		Duration wholeMinutes = remaining.truncatedTo(ChronoUnit.MINUTES);
+		return wholeMinutes.equals(remaining) ? wholeMinutes : wholeMinutes.plusMinutes(1);
+	}
+
+	/**
+	 * When a session that has not started is about to be introduced late, propose a duration instead of a target time.
+	 */
+	private void applyLateIntroduction() {
+		Group group = this.fop.getGroup();
+		// a session that is done keeps its past scheduled time until the next one is selected
+		if (getBreakType() != BreakType.BEFORE_INTRODUCTION || this.fop.getState() != FOPState.INACTIVE
+		        || group == null || group.isDone()) {
+			return;
+		}
+		Duration duration = lateIntroductionDuration(group.getCompetitionTime(), LocalDateTime.now());
+		if (duration != null) {
+			setCountdownTypeValue(CountdownType.DURATION);
+			setDurationField(duration);
+		}
 	}
 
 	public void fixCJBreakDuration() {
@@ -923,6 +965,7 @@ public class BreakManagement extends BaseContent implements BreakController {
 			// (e.g. broken platform, fixed, give athletes a warm-up duration before resuming).
 			setCountdownTypeValue(
 			        this.requestedBreak.isInterruption() ? CountdownType.DURATION : this.requestedCountdownType);
+			applyLateIntroduction();
 			setEnablement();
 		} else {
 			syncWithFop();
@@ -1321,6 +1364,7 @@ public class BreakManagement extends BaseContent implements BreakController {
 						computeDefaultTimeValues();
 						setCountdownTypeValue(CountdownType.TARGET);
 						setBreakType(breakType2);
+						applyLateIntroduction();
 						return;
 					}
 
