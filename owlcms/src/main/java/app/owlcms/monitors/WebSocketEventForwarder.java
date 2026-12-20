@@ -183,6 +183,34 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 		}
 	}
 
+	/**
+	 * Send the current state of every platform that forwards to a tracker that has just connected. The platforms share
+	 * the connection, and a tracker that has restarted knows nothing: without this, each platform stays blank until its
+	 * next event. To be sent after the database.
+	 */
+	private static void sendCurrentStateToTracker(String url) {
+		for (WebSocketEventForwarder forwarder : forwardersForUrl(url)) {
+			try {
+				forwarder.sendCurrentState();
+			} catch (Exception e) {
+				logger.error("{}could not send the current state to {}: {}", FieldOfPlay.getLoggingName(forwarder.getFop()),
+				        url, LoggerUtils.exceptionMessage(e));
+			}
+		}
+	}
+
+	/** A copy, so that nothing is sent while holding the class lock. */
+	private static synchronized List<WebSocketEventForwarder> forwardersForUrl(String url) {
+		List<WebSocketEventForwarder> forwarders = new ArrayList<>();
+		for (Map<String, WebSocketEventForwarder> forwardersByUrl : eventForwardersByName.values()) {
+			WebSocketEventForwarder forwarder = forwardersByUrl.get(url);
+			if (forwarder != null) {
+				forwarders.add(forwarder);
+			}
+		}
+		return forwarders;
+	}
+
 	private static synchronized void clearStartupDataZipBytes() {
 		startupDataZipBytes = null;
 	}
@@ -2035,6 +2063,37 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 		this.keepaliveThread.start();
 	}
 
+	/**
+	 * Send the state of the platform, then its athlete clock if it is shown: the tracker takes the break countdown from
+	 * an update, but the athlete clock only from a timer message.
+	 */
+	private synchronized void sendCurrentState() {
+		FieldOfPlay curFop = getFop();
+		if (!isActive() || curFop == null || curFop.getState() == null) {
+			// unregistered, or the platform is still being created
+			return;
+		}
+		logger.info("{}sending current state to {}", FieldOfPlay.getLoggingName(curFop), baseUrl);
+		this.lastUpdate = createUpdate(null);
+		sendWebSocketMessage(this.lastUpdate, "update", true);
+
+		IProxyTimer athleteTimer = curFop.getAthleteTimer();
+		FOPState state = getFopState();
+		if (athleteTimer == null || (state != FOPState.CURRENT_ATHLETE_DISPLAYED && state != FOPState.TIME_RUNNING
+		        && state != FOPState.TIME_STOPPED)) {
+			return;
+		}
+		// these events are only used to build the message, they are not posted
+		int timeRemaining = Math.max(0, athleteTimer.liveTimeRemaining());
+		if (athleteTimer.isRunning()) {
+			pushTimer(new StartTime(timeRemaining, this, false, curFop));
+		} else if (state == FOPState.TIME_STOPPED) {
+			pushTimer(new StopTime(timeRemaining, this, curFop));
+		} else {
+			pushTimer(new SetTime(timeRemaining, this, null, curFop));
+		}
+	}
+
 	private void pushUpdateDoIt(UIEvent e2) {
 		setBoardMode(computeBoardModeName(this.fop.getState(), this.fop.getBreakType(),
 		        this.fop.getCeremonyType()));
@@ -2410,6 +2469,7 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 				sendServerInfo();
 				sendDatabase();
 				sendStartupDataZipBytes();
+				sendCurrentStateToTracker(baseUrl);
 			};
 			
 			WebSocketEventSender sender = WebSocketEventSender.getOrCreate(baseUrl, () -> baseUrl, onOpenCallback, updateKey);
@@ -2777,6 +2837,7 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 							logger.error("Could not send startup flags_zip via WebSocket to {} (socket not ready)", url);
 						}
 					}
+					sendCurrentStateToTracker(url);
 				});
 			}
 		}
