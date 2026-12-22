@@ -362,7 +362,9 @@ public abstract class AthleteGridContent extends BaseContent
 			Integer lift = athlete.getActualLiftOrNull(liftNumber);
 			if (lift != null && lift != 0) {
 				int correctedLift = changeToGoodLift ? Math.abs(lift) : -Math.abs(lift);
-				saveLiftCorrection(fop, athlete, () -> athlete.doLift(liftNumber, Integer.toString(correctedLift)));
+				// a manual edit: the result changes, the lift keeps the time of its decision
+				saveLiftCorrection(fop, athlete,
+				        () -> athlete.setActualLift(liftNumber, Integer.toString(correctedLift)));
 			}
 			dialog.close();
 		});
