@@ -92,6 +92,7 @@ import app.owlcms.fieldofplay.CountdownType;
 import app.owlcms.fieldofplay.FOPEvent;
 import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.fieldofplay.FieldOfPlay;
+import app.owlcms.fieldofplay.RecordsRebuild;
 import app.owlcms.fieldofplay.IBreakTimer;
 import app.owlcms.fieldofplay.IProxyTimer;
 import app.owlcms.fieldofplay.ClockAllocation;
@@ -272,9 +273,13 @@ public abstract class AthleteGridContent extends BaseContent
 	private void saveLiftCorrection(FieldOfPlay fop, Athlete athlete, Runnable correction) {
 		try {
 			synchronized (fop) {
+				Integer[] before = RecordsRebuild.results(athlete);
 				correction.run();
 				AthleteRepository.saveNoMetadata(athlete, FopAudit.clockSnapshot(fop));
 				fop.fopEventPost(new FOPEvent.WeightChange(this, athlete, true));
+				if (RecordsRebuild.goodLiftChanged(before, RecordsRebuild.results(athlete))) {
+					RecordsRebuild.request(fop, "announcer correction for " + athlete.getShortName());
+				}
 			}
 		} catch (RuntimeException e) {
 			NotificationUtils.unexpectedError(logger, e, fop, athlete.getId());

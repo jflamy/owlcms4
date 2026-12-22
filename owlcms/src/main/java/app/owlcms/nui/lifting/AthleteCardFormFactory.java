@@ -66,6 +66,7 @@ import app.owlcms.data.competition.Competition;
 import app.owlcms.data.config.FeatureSwitch;
 import app.owlcms.fieldofplay.FOPEvent;
 import app.owlcms.fieldofplay.FieldOfPlay;
+import app.owlcms.fieldofplay.RecordsRebuild;
 import app.owlcms.i18n.Translator;
 import app.owlcms.init.OwlcmsFactory;
 import app.owlcms.nui.crudui.OwlcmsCrudFormFactory;
@@ -1512,6 +1513,7 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 			                && RegistrationEditCheck.requiresMetadataForm(current)) {
 				        throw new IllegalStateException("The athlete's session is in progress");
 			        }
+			        Integer[] resultsBefore = RecordsRebuild.results(current);
 			        AthleteCardValues.copyTo(values, current);
 			        mutation.accept(current);
 			        if (validate && !accepting) {
@@ -1527,6 +1529,9 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 					                notificationKey, 5000, fop, saved.getFullName()));
 				        }
 				        fop.fopEventPost(new FOPEvent.WeightChange(eventOrigin, this.originalAthlete, resultChanged), actor);
+			        }
+			        if (RecordsRebuild.goodLiftChanged(resultsBefore, RecordsRebuild.results(saved))) {
+				        RecordsRebuild.request(fop, "athlete card correction for " + saved.getShortName());
 			        }
 		        }, () -> {
 			        if (this.sharedEditor) {

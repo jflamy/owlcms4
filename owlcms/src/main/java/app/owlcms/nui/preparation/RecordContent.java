@@ -16,7 +16,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.stream.Collectors;
 
@@ -75,8 +74,8 @@ import app.owlcms.data.records.RecordRepository.RecomputeResult;
 import app.owlcms.data.athlete.MissingLiftTimes.OpenSessionException;
 import app.owlcms.apputils.NotificationUtils;
 import app.owlcms.i18n.Translator;
+import app.owlcms.fieldofplay.RecordsRebuild;
 import app.owlcms.init.OwlcmsSession;
-import app.owlcms.init.OwlcmsFactory;
 import app.owlcms.nui.admin.RecordFederationComparisonReport;
 import app.owlcms.nui.crudui.OwlcmsCrudFormFactory;
 import app.owlcms.nui.crudui.OwlcmsGridLayout;
@@ -481,8 +480,8 @@ public class RecordContent extends BaseContent implements CrudListener<RecordEve
 				AuditOrigin origin = new AuditOrigin(actor != null ? actor.atStation("RESULTS", null, false) : null,
 				        "records recompute");
 				buttonClickEvent.getSource().setEnabled(false);
-				CompletableFuture
-				        .supplyAsync(() -> RecordRepository.recomputeNewRecords(origin))
+				// in sequence with the rebuilds that follow lift corrections
+				RecordsRebuild.inSequence("records recompute", () -> RecordRepository.recomputeNewRecords(origin))
 				        .whenComplete((result, error) -> ui.access(() -> {
 					        buttonClickEvent.getSource().setEnabled(true);
 					        if (error != null) {
@@ -505,15 +504,14 @@ public class RecordContent extends BaseContent implements CrudListener<RecordEve
 			        UI ui = UI.getCurrent();
 			        AuditOrigin origin = AuditOrigin.fromUi("load personal bests");
 			        buttonClickEvent.getSource().setEnabled(false);
-			        CompletableFuture
-			                .supplyAsync(() -> RecordRepository.loadPersonalBests(origin))
+			        // in sequence with the rebuilds that follow lift corrections; the platforms are reloaded after
+			        RecordsRebuild.inSequence("personal bests load", () -> RecordRepository.loadPersonalBests(origin))
 			                .whenComplete((result, error) -> ui.access(() -> {
 				                buttonClickEvent.getSource().setEnabled(true);
 				                if (error != null) {
 					                showRecomputeError(error);
 					                return;
 				                }
-				                OwlcmsFactory.getFOPs().forEach(fieldOfPlay -> fieldOfPlay.refreshRecordMaps());
 				                Notification.show(
 				                        Translator.translate("Records.LoadPersonalBestsResult",
 				                                result.athletes(), result.created(), result.removed()),

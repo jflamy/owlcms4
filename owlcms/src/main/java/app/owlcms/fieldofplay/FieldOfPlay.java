@@ -3605,9 +3605,19 @@ public class FieldOfPlay implements IUnregister {
 
 			// reversal from bad to good should add records
 			// reversal from good to bad must remove records
-			setNewRecords(updateRecords(a, e.success, getLastChallengedRecords(), getLastNewRecords()));
+			// a confirmation keeps the records the lift set: creating them again would leave a copy that a later
+			// reversal to bad does not remove
+			List<RecordEvent> recordsSetByLift = getLastNewRecords() != null ? getLastNewRecords() : List.of();
+			if (reversalToGood || reversalToBad) {
+				setNewRecords(updateRecords(a, e.success, getLastChallengedRecords(), recordsSetByLift));
+			} else {
+				setNewRecords(e.success ? recordsSetByLift : List.of());
+			}
 			if (reversalToGood) {
 				setLastNewRecords(getNewRecords());
+				RecordsRebuild.goodLiftCommitted();
+			} else if (reversalToBad) {
+				setLastNewRecords(List.of());
 			}
 			UIEvent.RecordNotification recordNotification = reversalToGood
 					? createRecordNotification(a, getLastChallengedRecords(), true, curValue)
@@ -3617,6 +3627,16 @@ public class FieldOfPlay implements IUnregister {
 
 			// Now send the notification with the updated data
 			pushOutUIEvent(juryNotificationEvent);
+
+			if (reversalToBad) {
+				// a later lift may now hold the records this lift had set
+				String cause = "jury reversal to no lift for " + a.getShortName();
+				if (isTestingMode()) {
+					RecordsRebuild.rebuildNow(this, cause);
+				} else {
+					RecordsRebuild.request(this, cause);
+				}
+			}
 
 			// tell ourself to reset after 3 secs.
 			new DelayTimer(isTestingMode()).schedule(() -> {
@@ -5136,6 +5156,24 @@ public class FieldOfPlay implements IUnregister {
 	}
 
 	/**
+	 * The provisional records were rebuilt (see {@link RecordsRebuild}): those held here may have been deleted or
+	 * replaced. Reload them and send the displays the current records; the current athlete's display is not otherwise
+	 * affected.
+	 */
+	public synchronized void reloadRecords() {
+		// the records a jury reversal would cancel are gone; the rebuild now settles them
+		setLastNewRecords(List.of());
+		if (getGroup() == null || this.displayOrder == null || this.displayOrder.isEmpty()
+		        || this.liftingOrder == null) {
+			return;
+		}
+		recomputeRecordsMap(this.displayOrder);
+		recomputeRecords(getCurAthlete());
+		Athlete nextAthlete = this.liftingOrder.size() > 1 ? this.liftingOrder.get(1) : null;
+		pushLiftingOrderUpdated(getCurAthlete(), nextAthlete, null, false, false, this, null);
+	}
+
+	/**
 	 * Reset decisions. Invoked when a fresh clock is given.
 	 */
 	private void resetDecisions() {
@@ -5801,6 +5839,10 @@ public class FieldOfPlay implements IUnregister {
 				});
 		setNewRecords(newRecords);
 		setLastNewRecords(newRecords);
+		if (Boolean.TRUE.equals(getGoodLift())) {
+			// judged against this platform's copy of the records, which a running rebuild may be changing
+			RecordsRebuild.goodLiftCommitted();
+		}
 		UIEvent.RecordNotification recordNotification = !newRecords.isEmpty()
 				? createRecordNotification(getAthleteUnderReview(), getLastChallengedRecords(), true, attempted)
 				: null;
@@ -6109,6 +6151,29 @@ public class FieldOfPlay implements IUnregister {
 		endReviewDisplayHold(this);
 	}
 
+	private void pushLiftingOrderUpdated(Athlete curAthlete, Athlete nextAthlete, Athlete changingAthlete,
+	        boolean currentDisplayAffected, boolean displayToggle, Object origin, Integer newWeight) {
+		Integer clock = getAthleteTimer().getTimeRemaining();
+		boolean inBreak = false;
+		if (this.state == FOPState.BREAK) {
+			inBreak = ((this.breakTimer != null && this.breakTimer.isRunning()));
+		}
+		UIEvent.LiftingOrderUpdated lou = new UIEvent.LiftingOrderUpdated(curAthlete, nextAthlete,
+				getPreviousAthlete(),
+				changingAthlete,
+				getLiftingOrder(), getDisplayOrder(), clock, currentDisplayAffected, displayToggle, origin,
+				inBreak, newWeight, this);
+		// carry the authoritative athlete-timer truth so clients can re-assert it if a
+		// StartTime/StopTime
+		// was reordered, dropped, or never emitted. Not meaningful during a break.
+		boolean timerRunning = getAthleteTimer().isRunning();
+		lou.setTimerShouldRun(timerRunning);
+		lou.setTimerMillisRemaining(timerRunning ? getAthleteTimer().liveTimeRemaining()
+				: getAthleteTimer().getTimeRemaining());
+		lou.setTimerStateValid(!inBreak);
+		pushOutUIEvent(lou);
+	}
+
 	private void uiDisplayCurrentAthleteAndTime(boolean currentDisplayAffected, FOPEvent e, boolean displayToggle) {
 		Integer clock = getAthleteTimer().getTimeRemaining();
 
@@ -6123,10 +6188,6 @@ public class FieldOfPlay implements IUnregister {
 		Athlete changingAthlete = null;
 		if (e instanceof WeightChange) {
 			changingAthlete = e.getAthlete();
-		}
-		boolean inBreak = false;
-		if (this.state == FOPState.BREAK) {
-			inBreak = ((this.breakTimer != null && this.breakTimer.isRunning()));
 		}
 		// logger.trace("uiDisplayCurrentAthleteAndTime {} {} {} {} {}",
 		// getCurAthlete(), inBreak, getPreviousAthlete(),
@@ -6145,20 +6206,8 @@ public class FieldOfPlay implements IUnregister {
 		// logger.trace("uiDisplayCurrentAthleteAndTime {} {} {} previous {} current {}
 		// change {} from[{}]", curAthlete2, nextAthlete, newWeight,
 		// getPrevWeight(), curWeight, newWeight, LoggerUtils.whereFrom());
-		UIEvent.LiftingOrderUpdated lou = new UIEvent.LiftingOrderUpdated(curAthlete2, nextAthlete,
-				getPreviousAthlete(),
-				changingAthlete,
-				getLiftingOrder(), getDisplayOrder(), clock, currentDisplayAffected, displayToggle, e.getOrigin(),
-				inBreak, newWeight, this);
-		// carry the authoritative athlete-timer truth so clients can re-assert it if a
-		// StartTime/StopTime
-		// was reordered, dropped, or never emitted. Not meaningful during a break.
-		boolean timerRunning = getAthleteTimer().isRunning();
-		lou.setTimerShouldRun(timerRunning);
-		lou.setTimerMillisRemaining(timerRunning ? getAthleteTimer().liveTimeRemaining()
-				: getAthleteTimer().getTimeRemaining());
-		lou.setTimerStateValid(!inBreak);
-		pushOutUIEvent(lou);
+		pushLiftingOrderUpdated(curAthlete2, nextAthlete, changingAthlete, currentDisplayAffected, displayToggle,
+		        e.getOrigin(), newWeight);
 		setPrevWeight(this.curWeight);
 
 		// cur athlete can be null during some tests.
