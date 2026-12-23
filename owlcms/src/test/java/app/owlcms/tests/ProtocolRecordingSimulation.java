@@ -58,7 +58,7 @@ import app.owlcms.simulation.ProtocolScenario;
 
 /**
  * End-to-end check of the WebSocket protocol: runs {@link ProtocolScenario} against a real tracker started in
- * development mode from the peer {@code tracker} checkout (the way it runs locally, with the linked
+ * development mode from the peer {@code tracker_70/tracker} checkout (the way it runs locally, with the linked
  * {@code tracker-core}), with learning mode recording every frame. Checks the recording and leaves it in
  * {@code target/protocol-recording/latest.jsonl} for protocol assertions and inspection.
  *
@@ -389,8 +389,8 @@ public class ProtocolRecordingSimulation {
 		if (configured != null && !configured.isBlank()) {
 			return new File(configured);
 		}
-		// surefire runs in the owlcms module: the tracker checkout is a peer of the repository
-		return new File("../../tracker").getAbsoluteFile().toPath().normalize().toFile();
+		// surefire runs in the owlcms module: the tracker checkout is in tracker_70, a peer of the repository
+		return new File("../../tracker_70/tracker").getAbsoluteFile().toPath().normalize().toFile();
 	}
 
 	/** Opens the page in the default browser (macOS, Windows or Linux desktop). */
