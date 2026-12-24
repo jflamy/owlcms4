@@ -3,7 +3,7 @@ Lists the translation keys that no source tree uses: candidates for deletion
 from the shared translation sheet.
 
 Usage (from the repository root):
-    python3 scripts/find-unused-translation-keys.py . ../owlcms_68 ../tracker ../tracker-core
+    python3 scripts/find-unused-translation-keys.py . ../owlcms_68 ../owlcms_70 ../tracker_69/tracker ../tracker_69/tracker-core ../tracker_70/tracker ../tracker_70/tracker-core
 
 Every tree that shares the translation sheet must be listed. The keys are the
 union of shared/src/main/resources/i18n/translation4.csv in the trees that have
