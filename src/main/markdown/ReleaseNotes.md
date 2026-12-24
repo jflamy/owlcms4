@@ -13,15 +13,19 @@
 
 **New in Release 69.2**
 
-- 69.2.0-beta02: When starting a session with less than 5 minutes left before the scheduled introduction, the break dialog proposes a countdown duration, rounded up to the minute (00:00 if already late).
-
-- 69.2.0-beta02: Fix: When a tracker reconnects during a session, OWLCMS now immediately sends the current state of every platform, including the athlete clock if shown. Previously it waited until the next event on each platform.
+- 69.2.0: When starting a session with less than 5 minutes left before the scheduled introduction, the break dialog proposes a countdown duration, rounded up to the minute (00:00 if already late).
 
 - 69.2.0: Jury reviews and decisions are shown on the current athlete video displays (lower thirds), all displays show the corrected attempt as soon as the jury decides.
 
 - 69.2.0: The initial votes, review votes and jury decision are recorded for each lift and included in the database export.
 
 - 69.2.0: The settings for lifting order (women first, round-robin, fixed order), jury size and number of referees can be set in advance for each session.
+
+- 69.2.0: Fix: When a tracker reconnects during a session, OWLCMS now immediately sends the current state of every platform, including the athlete clock if shown. Previously it waited until the next event on each platform.
+
+- 69.2.0: Fix: Provisional records are now rebuilt when a jury reversal, an announcer correction or an athlete card correction changes a good lift. Previously a record could remain for a lift that ended as a no lift. (#1458)
+
+- 69.2.0: Fix: When the announcer reverses a lift, the lift keeps the time of the original decision.
 
 <!-- 69.1 -->
 
