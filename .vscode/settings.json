@@ -12,6 +12,8 @@
     "java.autobuild.annotation.processing.enabled": false,
     "java.annotation.processing.enabled": false,
     "java.import.gradle.enabled": false,
+    // launch.json uses the short project names; newer versions of the Java extension add the group id by default
+    "java.import.maven.projectNameTemplate": "[artifactId]",
     "java.configuration.updateBuildConfiguration": "interactive",
     "java.project.importOnFirstTimeStartup": "interactive",
     "java.server.launchMode": "Standard",
