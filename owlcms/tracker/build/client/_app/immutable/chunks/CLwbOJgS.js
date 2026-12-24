@@ -1,0 +1,1 @@
+const a="owlcms.jury.replays.token";function l(o,r,n){const e=o.open("about:blank","_blank");if(!e)throw new Error("The browser blocked the replay window.");try{e.sessionStorage.setItem(a,String(n??"")),e.opener=null,e.location.replace(r)}catch(t){throw e.close(),t}}export{l as o,a as r};

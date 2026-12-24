@@ -1,0 +1,1 @@
+import{m as c,b as o,k as i,e as d,s as m}from"./PXmWlm-i.js";function u(e,n,s){c(()=>{var r=o(()=>n(e,s==null?void 0:s())||{});if(s&&(r!=null&&r.update)){var a=!1,t={};i(()=>{var f=s();d(f),a&&m(t,f)&&(t=f,r.update(f))}),a=!0}if(r!=null&&r.destroy)return()=>r.destroy()})}export{u as a};

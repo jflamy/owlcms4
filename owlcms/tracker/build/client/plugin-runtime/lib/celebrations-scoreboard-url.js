@@ -1,0 +1,1 @@
+function n(o){const t=typeof o=="string"?o.trim():"";if(!t)return"";if(t.startsWith("/"))return t.startsWith("//")?"":t==="/proxy"||t.startsWith("/proxy/")||t.startsWith("/proxy?")?t:`/proxy${t}`;try{const r=new URL(t);return r.protocol!=="http:"&&r.protocol!=="https:"?"":r.toString()}catch{return""}}export{n as normalizeScoreboardUrl};

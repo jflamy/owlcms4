@@ -1,0 +1,1 @@
+import"./CWj6FrbW.js";import"./YCbJj4P9.js";import{p as o}from"./CeLKj0z5.js";import{S as p}from"./CXtfuO1l.js";function f(a,t){let r=o(t,"data",24,()=>({}));p(a,{get data(){return r()}})}export{f as default};

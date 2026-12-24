@@ -1,0 +1,1 @@
+const i=/\d{4}-\d{2}-\d{2} \d{2}h\d{2}$/;function e(t){return String(t).padStart(2,"0")}function a(t=new Date){const r=t.getFullYear(),n=e(t.getMonth()+1),o=e(t.getDate()),s=e(t.getHours()),u=e(t.getMinutes());return`${r}-${n}-${o} ${s}h${u}`}function c(t,r=a()){const n=String(t||"").trim();return n?i.test(n)?n:`${n} - ${r}`:r}export{c as a};

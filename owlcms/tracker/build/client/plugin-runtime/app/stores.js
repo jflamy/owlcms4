@@ -1,0 +1,1 @@
+import{r as t}from"../chunks/index-DdKu5s3R.js";import"../chunks/custom-element-Dub_y21y.js";import"../chunks/index-DIeogL5L.js";const l=t({url:new URL(location.href),params:{},route:{id:null},data:{},status:200,error:null,form:null,state:{}}),e=t(null),n=t(!1);export{e as navigating,l as page,n as updated};
