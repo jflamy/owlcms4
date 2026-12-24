@@ -27,6 +27,8 @@ public class ForwardingDestinationTest {
 	private String originalLauncherProperty;
 	private String originalRemoteProperty;
 	private String originalUpdateKeyProperty;
+	private String originalTrackerKeyProperty;
+	private String originalTrackerProperty;
 	private String originalVideoDataKeyProperty;
 	private String originalVideoDataProperty;
 
@@ -37,6 +39,8 @@ public class ForwardingDestinationTest {
 		this.originalLauncherProperty = System.getProperty("launcher");
 		this.originalRemoteProperty = System.getProperty("remote");
 		this.originalUpdateKeyProperty = System.getProperty("updateKey");
+		this.originalTrackerProperty = System.getProperty("tracker");
+		this.originalTrackerKeyProperty = System.getProperty("trackerKey");
 		this.originalVideoDataProperty = System.getProperty("videodata");
 		this.originalVideoDataKeyProperty = System.getProperty("videoDataKey");
 		System.clearProperty("enableEventForwarding");
@@ -44,6 +48,8 @@ public class ForwardingDestinationTest {
 		System.clearProperty("launcher");
 		System.clearProperty("remote");
 		System.clearProperty("updateKey");
+		System.clearProperty("tracker");
+		System.clearProperty("trackerKey");
 		System.clearProperty("videodata");
 		System.clearProperty("videoDataKey");
 	}
@@ -56,6 +62,8 @@ public class ForwardingDestinationTest {
 		restoreProperty("launcher", this.originalLauncherProperty);
 		restoreProperty("remote", this.originalRemoteProperty);
 		restoreProperty("updateKey", this.originalUpdateKeyProperty);
+		restoreProperty("tracker", this.originalTrackerProperty);
+		restoreProperty("trackerKey", this.originalTrackerKeyProperty);
 		restoreProperty("videodata", this.originalVideoDataProperty);
 		restoreProperty("videoDataKey", this.originalVideoDataKeyProperty);
 	}
@@ -274,6 +282,50 @@ public class ForwardingDestinationTest {
 		assertEquals(2, destinations.size());
 		assertDestination(destinations.get(0), "https://remote.example", "remote-key");
 		assertDestination(destinations.get(1), "https://persisted.example", "db-key");
+	}
+
+	@Test
+	public void builtInTrackerIsAddedToTheOtherConnections() {
+		Config config = configWithConnections(new ForwardingConnection("https://persisted.example", "db-key"));
+		System.setProperty("launcher", "3.12.0");
+		System.setProperty("tracker", "ws://localhost:8096/ws");
+		System.setProperty("trackerKey", "built-in-key");
+		System.setProperty("remote", "https://remote.example/update");
+		System.setProperty("updateKey", "remote-key");
+		System.setProperty("videodata", "wss://tracker.example/ws");
+		System.setProperty("videoDataKey", "external-key");
+
+		List<ForwardingDestination> destinations = ForwardingDestination.fromConfig(config);
+		assertEquals(4, destinations.size());
+		assertDestination(destinations.get(0), "ws://localhost:8096/ws", "built-in-key");
+		assertDestination(destinations.get(1), "https://remote.example", "remote-key");
+		assertDestination(destinations.get(2), "wss://tracker.example/ws", "external-key");
+		assertDestination(destinations.get(3), "https://persisted.example", "db-key");
+
+		List<ForwardingConnection> effective = config.getEffectiveForwardingDestinations();
+		assertTrue(effective.get(0).isControlPanelManaged());
+		config.setForwardingDestinations(effective);
+		assertEquals(1, config.getForwardingDestinations().size());
+	}
+
+	@Test
+	public void builtInTrackerKeyWinsOverAnotherConnectionToTheSameAddress() {
+		System.setProperty("tracker", "ws://localhost:8096/ws");
+		System.setProperty("trackerKey", "built-in-key");
+
+		// same address, saved by an earlier version that used a separate tracker
+		System.setProperty("videodata", "ws://localhost:8096/ws");
+		System.setProperty("videoDataKey", "old-key");
+		List<ForwardingDestination> destinations = ForwardingDestination
+		        .fromConfig(configWithConnections(new ForwardingConnection("ws://localhost:8096/ws", "db-key")));
+		assertEquals(1, destinations.size());
+		assertDestination(destinations.get(0), "ws://localhost:8096/ws", "built-in-key");
+
+		// same program, written differently
+		System.setProperty("videodata", "ws://127.0.0.1:8096/ws");
+		destinations = ForwardingDestination.fromConfig(configWithConnections());
+		assertEquals(1, destinations.size());
+		assertDestination(destinations.get(0), "ws://localhost:8096/ws", "built-in-key");
 	}
 
 	@Test

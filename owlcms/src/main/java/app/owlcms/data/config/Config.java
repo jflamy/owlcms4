@@ -518,15 +518,26 @@ public class Config {
 	}
 
 	/**
-	 * Build the runtime-only environment forwarding connections ({@code OWLCMS_REMOTE}, {@code OWLCMS_VIDEODATA}) for
-	 * the current process. Never persisted or exported.
+	 * Build the runtime-only environment forwarding connections ({@code OWLCMS_TRACKER}, {@code OWLCMS_REMOTE},
+	 * {@code OWLCMS_VIDEODATA}) for the current process. Never persisted or exported.
+	 *
+	 * {@code OWLCMS_TRACKER} is the built-in tracker started with owlcms. It comes first, so its key is the one used when
+	 * another connection has the same address.
 	 */
 	private List<ForwardingConnection> runtimeEnvironmentConnections() {
 		Map<String, ForwardingConnection> byUrl = new LinkedHashMap<>();
+		String trackerUrl = normalizeForwardingUrl(StartupUtils.getStringParam("tracker"));
+		if (trackerUrl != null) {
+			boolean controlPanelManaged = isControlPanelLaunch() && isLoopbackUrl(trackerUrl);
+			boolean active = this.managedForwardingActivity.getOrDefault(trackerUrl, true);
+			byUrl.put(trackerUrl, new ForwardingConnection(trackerUrl,
+			        StartupUtils.getStringParam("trackerKey"), active, controlPanelManaged, true));
+		}
+
 		String remoteUrl = StartupUtils.getStringParam("remote");
 		if (remoteUrl != null && !remoteUrl.isBlank()) {
 			remoteUrl = normalizeForwardingUrl(remoteUrl.replaceFirst("/update$", ""));
-			if (remoteUrl != null) {
+			if (remoteUrl != null && !remoteUrl.equals(trackerUrl)) {
 				boolean active = this.managedForwardingActivity.getOrDefault(remoteUrl, true);
 				byUrl.put(remoteUrl, new ForwardingConnection(remoteUrl,
 				        StartupUtils.getStringParam("updateKey"), active, false, true));
@@ -534,7 +545,7 @@ public class Config {
 		}
 
 		String videoDataUrl = normalizeForwardingUrl(StartupUtils.getStringParam("videodata"));
-		if (videoDataUrl != null) {
+		if (videoDataUrl != null && !videoDataUrl.equals(trackerUrl)) {
 			boolean controlPanelManaged = isControlPanelLaunch() && isLoopbackUrl(videoDataUrl);
 			boolean active = this.managedForwardingActivity.getOrDefault(videoDataUrl, true);
 			byUrl.put(videoDataUrl, new ForwardingConnection(videoDataUrl,

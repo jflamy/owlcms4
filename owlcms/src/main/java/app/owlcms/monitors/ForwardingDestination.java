@@ -122,6 +122,7 @@ public final class ForwardingDestination {
 			logger.info("forwarder database input: connection={}, active={}, URL={}, key={}", connectionNumber++,
 			        connection.isActive(), displayUrl(connection.getUrl()), keyPresence(connection.getUpdateKey()));
 		}
+		logRawEnvironmentInput("OWLCMS_TRACKER", "tracker", "trackerKey");
 		logRawEnvironmentInput("OWLCMS_REMOTE", "remote", "updateKey");
 		logRawEnvironmentInput("OWLCMS_VIDEODATA", "videodata", "videoDataKey");
 	}
