@@ -2,12 +2,14 @@
 Lists the translation keys that no source tree uses: candidates for deletion
 from the shared translation sheet.
 
-Usage (from the repository root):
-    python3 scripts/find-unused-translation-keys.py . ../owlcms_68 ../owlcms_69 ../tracker_69/tracker ../tracker_69/tracker-core ../tracker_70/tracker ../tracker_70/tracker-core
+Usage:
+    python3 scripts/find-unused-translation-keys.py
 
-Every tree that shares the translation sheet must be listed. The keys are the
-union of shared/src/main/resources/i18n/translation4.csv in the trees that have
-one. Prints one "key<TAB>English" line per unused key.
+Every tree that shares the translation sheet is searched: those of TREES, which
+are next to this repository. A missing tree is an error, because its keys would
+be reported as unused. Other trees can be given as arguments instead. The keys
+are the union of shared/src/main/resources/i18n/translation4.csv in the trees
+that have one. Prints one "key<TAB>English" line per unused key.
 
 A key counts as used when it appears in a source or template file (including
 the XML inside .xlsx/.xls/.docx/.odt/.ods templates) and:
@@ -26,6 +28,11 @@ import os
 import re
 import sys
 import zipfile
+
+# relative to the folder that contains this repository; the same in all the branches
+TREES = ('owlcms_69', 'owlcms_70', 'tracker_69/tracker', 'tracker_69/tracker-core',
+         'tracker_70/tracker', 'tracker_70/tracker-core')
+WORKSPACE = os.path.relpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 
 CSV = 'shared/src/main/resources/i18n/translation4.csv'
 TEXT = ('.java', '.js', '.mjs', '.cjs', '.ts', '.svelte', '.html', '.htm', '.ftl', '.css', '.json',
@@ -90,6 +97,9 @@ class Corpus:
 
 
 def main(roots):
+    missing = [root for root in roots if not os.path.isdir(root)]
+    if missing:
+        sys.exit('missing source trees: ' + ', '.join(missing))
     english = {}
     for root in roots:
         path = os.path.join(root, CSV)
@@ -108,4 +118,4 @@ def main(roots):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:] or ['.'])
+    main(sys.argv[1:] or [os.path.join(WORKSPACE, tree) for tree in TREES])
