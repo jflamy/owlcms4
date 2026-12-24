@@ -2,6 +2,7 @@ package app.owlcms.tests;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.lang.reflect.Field;
@@ -306,6 +307,14 @@ public class ForwardingDestinationTest {
 		assertTrue(effective.get(0).isControlPanelManaged());
 		config.setForwardingDestinations(effective);
 		assertEquals(1, config.getForwardingDestinations().size());
+	}
+
+	@Test
+	public void builtInTrackerPageIsKnownOnlyWhenOwlcmsWasStartedWithIt() {
+		System.setProperty("videodata", "ws://localhost:8096/ws");
+		assertNull(Config.getBuiltInTrackerPage());
+		System.setProperty("tracker", "ws://localhost:8097/ws");
+		assertEquals("http://localhost:8097/", Config.getBuiltInTrackerPage());
 	}
 
 	@Test

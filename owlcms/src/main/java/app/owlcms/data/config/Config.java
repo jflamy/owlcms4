@@ -554,6 +554,15 @@ public class Config {
 		return new ArrayList<>(byUrl.values());
 	}
 
+	/**
+	 * @return the address of the home page of the built-in tracker as seen from this computer, or null if owlcms was
+	 *         started without it
+	 */
+	public static String getBuiltInTrackerPage() {
+		String trackerUrl = normalizeForwardingUrl(StartupUtils.getStringParam("tracker"));
+		return trackerUrl == null ? null : trackerUrl.replaceFirst("^ws", "http").replaceFirst("/ws$", "") + "/";
+	}
+
 	private static boolean isControlPanelLaunch() {
 		// Control Panel sets OWLCMS_LAUNCHER on every launch (including --repl start via MainWrapper);
 		// MainWrapper sets OWLCMS_CONTROLPANEL itself as a standalone fallback, so only OWLCMS_LAUNCHER distinguishes

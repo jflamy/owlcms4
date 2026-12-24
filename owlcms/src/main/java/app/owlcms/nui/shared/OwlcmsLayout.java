@@ -523,6 +523,23 @@ public class OwlcmsLayout extends AppLayout implements AfterNavigationObserver {
 		return new Tab(a);
 	}
 
+	/**
+	 * The home page of the built-in tracker. It runs on the same computer as owlcms, so the browser reaches it under the
+	 * name it uses for owlcms.
+	 */
+	private Tab createPluginsTab(String trackerPage) {
+		Tab tab = createTab(new Icon(VaadinIcon.PLUG), Translator.translate("Plugins_Menu"), trackerPage);
+		tab.getElement().executeJs("""
+		        const link = this.querySelector('a');
+		        const page = new URL(link.href);
+		        if (['localhost', '127.0.0.1'].includes(page.hostname)) {
+		        	page.hostname = window.location.hostname;
+		        	link.href = page.href;
+		        }
+		        """);
+		return tab;
+	}
+
 	private Tabs getTabs() {
 		Tabs tabs = new Tabs();
 		Principal principal = this.login;
@@ -554,6 +571,11 @@ public class OwlcmsLayout extends AppLayout implements AfterNavigationObserver {
 		        DisplayNavigationContent.class);
 		addTabIfAllowed(tabs, new Icon(VaadinIcon.PRINT), Translator.translate("Results"), ResultsNavigationContent.class);
 		addTabIfAllowed(tabs, new Icon(VaadinIcon.TROPHY), Translator.translate("RecordEvent.PageTitle"), RecordContent.class);
+		String trackerPage = Config.getBuiltInTrackerPage();
+		if (trackerPage != null
+		        && AccessUi.canOpen(this.principal, DisplayNavigationContent.class, OwlcmsSession.getFop())) {
+			tabs.add(createPluginsTab(trackerPage));
+		}
 		tabs.add(createTab(new Icon(VaadinIcon.QUESTION_CIRCLE), Translator.translate("Documentation_Menu"), docOpener));
 		if (AdminView.isMenuEntryAvailable(this.principal)) {
 			tabs.add(createTab(new Icon(VaadinIcon.TOOLS), Translator.translate("Admin.Menu"), AdminView.class));
