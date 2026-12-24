@@ -9,7 +9,9 @@ Usage: scripts/install-tracker-sidecar.sh [tracker-zip]
 Without argument, unpacks a local package of the tracker that goes with this branch. The package is
 made first if the tracker sources changed. Nothing is released. With argument, unpacks that zip, for example one from a tracker release.
 
-The plugins, cache and logs folders of owlcms/tracker are kept. Everything else is replaced.
+The plugins, cache and logs folders of owlcms/tracker are kept, and so are its two git files.
+Everything else is replaced: it is the tracker that owlcms delivers. Commit it to adopt it, or go back to
+the previous one with: git restore owlcms/tracker && git clean -fd owlcms/tracker
 TRACKER_DIR gives the tracker repository when it is not ../tracker_70/tracker.
 USAGE
 }
@@ -45,7 +47,8 @@ if [[ ! -f "$UNPACKED/start-with-ws.js" ]]; then
 fi
 
 mkdir -p "$SIDECAR/plugins"
-find "$SIDECAR" -mindepth 1 -maxdepth 1 ! -name plugins ! -name cache ! -name logs -exec rm -rf {} +
+find "$SIDECAR" -mindepth 1 -maxdepth 1 ! -name plugins ! -name cache ! -name logs \
+  ! -name .gitignore ! -name .gitattributes -exec rm -rf {} +
 # plugins, cache and logs belong to the installation, never to the package
 rm -rf "$UNPACKED/plugins" "$UNPACKED/cache" "$UNPACKED/logs"
 find "$UNPACKED" -mindepth 1 -maxdepth 1 -exec mv {} "$SIDECAR/" \;

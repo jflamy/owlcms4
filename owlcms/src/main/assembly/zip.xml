@@ -34,6 +34,17 @@
                 <include>css**/**</include>
             </includes>
         </fileSet>
+        <fileSet>
+            <directory>${project.basedir}/tracker</directory>
+            <outputDirectory>tracker</outputDirectory>
+            <excludes>
+                <exclude>plugins/**</exclude>
+                <exclude>cache/**</exclude>
+                <exclude>logs/**</exclude>
+                <exclude>.gitignore</exclude>
+                <exclude>.gitattributes</exclude>
+            </excludes>
+        </fileSet>
     </fileSets>
     <files>
         <file>

@@ -1,0 +1,4 @@
+# made by the packaging of the tracker: kept exactly as it is
+* -text
+/build/** linguist-generated
+/node_modules/** linguist-generated

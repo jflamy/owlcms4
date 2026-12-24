@@ -1,0 +1,6 @@
+# The tracker delivered with owlcms is committed. These folders belong to the installation.
+/plugins/
+/cache/
+/logs/
+# ignored elsewhere in owlcms, needed here
+!package.json
