@@ -16,13 +16,27 @@ Prerelease builds are the usual flow.
 - Ensure your working tree is clean.
 - Pull the latest changes and tags.
 
-### 2) Set the new revision
+### 2) Update the tracker delivered with owlcms
+
+`owlcms/tracker` holds the tracker that owlcms delivers. It is made from the tracker repositories, and committed here. If the
+tracker or tracker-core changed:
+
+1. Commit and push the changes in their own repositories.
+2. Start "owlcms + tracker sidecar" from VS Code, or run `scripts/install-tracker-sidecar.sh`, and test.
+3. Commit `owlcms/tracker`.
+
+`release.sh` stops if the tracker is not committed, or does not match the current sources of the tracker. To release with the
+tracker already in `owlcms/tracker` although work on the tracker continued, use `./release.sh --keepTracker`.
+
+The tracker and tracker-core do not need a release of their own.
+
+### 3) Set the new revision
 
 Edit `release.sh` and update the default revision on line 2 to the new semver prerelease, e.g.:
 
 - `64.0.0-rc08`
 
-### 3) Update release notes sources (if needed)
+### 4) Update release notes sources (if needed)
 
 Edit the maintained notes in:
 
@@ -38,11 +52,11 @@ Optionally update the prefix pages (used for alpha/beta/rc/final headers):
 Do **not** manually edit a root `ReleaseNotes.md` for a release; the workflow assembles the
 release notes from `src/main/markdown/*` during the build.
 
-### 4) Commit your changes
+### 5) Commit your changes
 
 Commit your edits on the prerelease branch.
 
-### 5) Run the release script
+### 6) Run the release script
 
 Run from the repo root:
 

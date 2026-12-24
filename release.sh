@@ -14,10 +14,14 @@ fi
 # The first positional argument is the revision; if omitted, the default above is used.
 # Flags may appear in any order.
 SKIP_TRANSLATIONS="${SKIP_TRANSLATIONS:-false}"
+TRACKER_CHECK_ARGS=()
 for arg in "$@"; do
   case "${arg}" in
     --skipTranslations)
       SKIP_TRANSLATIONS=true
+      ;;
+    --keepTracker)
+      TRACKER_CHECK_ARGS=(--keepTracker)
       ;;
     --*)
       echo "ERROR: unknown option '${arg}'." >&2
@@ -40,6 +44,8 @@ done
 # Options:
 #   --skipTranslations   Skip the translation4.csv vs Google Sheets comparison.
 #                        The build will use the translations committed on the branch.
+#   --keepTracker        Accept the tracker committed in owlcms/tracker although the tracker
+#                        sources changed since it was made.
 #
 # Defaults:
 #   - Commits + pushes release note sources (src/main/markdown/*) and release.sh before triggering
@@ -106,6 +112,10 @@ if git ls-remote --tags origin | grep -q "refs/tags/${REVISION}$"; then
   echo "       Use a new version number." >&2
   exit 3
 fi
+
+# Check that the tracker delivered with owlcms is committed, and made from the current sources.
+echo "Checking the tracker in owlcms/tracker..."
+scripts/check-tracker-package.sh ${TRACKER_CHECK_ARGS[@]+"${TRACKER_CHECK_ARGS[@]}"} || exit 5
 
 # Check that the working-tree translation4.csv matches the Google Sheets source.
 # The release workflow builds from committed files, so if the local file differs
