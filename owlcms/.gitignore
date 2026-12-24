@@ -1,6 +1,7 @@
 /target/
 /pom.xml.versionsBackup
 /database/
+/tracker/
 /logs/
 /node_modules/
 /.apt_generated/

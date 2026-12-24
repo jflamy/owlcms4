@@ -182,6 +182,24 @@
       }
     },
     {
+      // as the real owlcms will run it: the packaged tracker, in the tracker folder next to the database.
+      // The package is made again if the sources in ../tracker_70 changed; its plugins and cache folders are kept
+      "type": "node",
+      "name": "🔳 tracker sidecar",
+      "request": "launch",
+      "preLaunchTask": "install tracker sidecar",
+      "program": "${workspaceFolder}/owlcms/tracker/start-with-ws.js",
+      "cwd": "${workspaceFolder}/owlcms/tracker",
+      "env": {
+        "NODE_ENV": "production",
+        "PORT": "8096"
+      },
+      "console": "integratedTerminal",
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
+    },
+    {
       "type": "node-terminal",
       "name": "⬇️ pull translation4.csv from Google Sheets",
       "request": "launch",
@@ -299,6 +317,13 @@
       "configurations": [
         "🟨 owlcms → tracker",
         "🔳 tracker learning"
+      ]
+    },
+    {
+      "name": "🟪 owlcms + tracker sidecar",
+      "configurations": [
+        "🟨 owlcms → tracker",
+        "🔳 tracker sidecar"
       ]
     }
   ],

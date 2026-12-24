@@ -53,6 +53,15 @@
         }
       },
       "problemMatcher": []
+    },
+    {
+      "label": "install tracker sidecar",
+      "type": "shell",
+      "command": "scripts/install-tracker-sidecar.sh",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
     }
   ]
 }
