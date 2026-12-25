@@ -6,12 +6,14 @@
  *******************************************************************************/
 package app.owlcms.utils;
 
+import java.io.ByteArrayOutputStream;
 import java.io.EOFException;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,6 +51,20 @@ public class ZipUtils {
 	}
 
 	final static Logger logger = (Logger) LoggerFactory.getLogger(ZipUtils.class);
+
+	/**
+	 * @return a valid zip archive without any entry
+	 */
+	public static byte[] emptyZip() {
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+			zip.finish();
+		} catch (IOException e) {
+			// cannot happen, the archive is written in memory
+			throw new UncheckedIOException(e);
+		}
+		return bytes.toByteArray();
+	}
 
 	@SuppressWarnings("deprecation")
 	public static void extractZip(InputStream inputStream, Path target) throws IOException {

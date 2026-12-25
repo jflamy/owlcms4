@@ -19,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
+import java.util.function.Supplier;
 import org.slf4j.LoggerFactory;
 
 import com.google.common.eventbus.EventBus;
@@ -88,6 +89,7 @@ import app.owlcms.utils.TranslationsZipHelper;
 import app.owlcms.utils.JsonUtils;
 import app.owlcms.utils.LoggerUtils;
 import app.owlcms.utils.URLUtils;
+import app.owlcms.utils.ZipUtils;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 
@@ -226,22 +228,21 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 		}
 
 		byte[] translationsZipBytes = TranslationsZipHelper.createTranslationsZipBytes();
-		byte[] flagsZipBytes = FlagsZipHelper.hasFlagsAvailable()
-		        ? FlagsZipHelper.createFlagsZipBytes()
-		        : new byte[0];
-		byte[] picturesZipBytes = PicturesZipHelper.hasPicturesAvailable()
-		        ? PicturesZipHelper.createPicturesZipBytes()
-		        : new byte[0];
-		byte[] logosZipBytes = LogosZipHelper.hasLogosAvailable()
-		        ? LogosZipHelper.createLogosZipBytes()
-		        : new byte[0];
-		byte[] gamxZipBytes = GamxZipHelper.hasGamxAvailable()
-		        ? GamxZipHelper.createGamxZipBytes()
-		        : new byte[0];
+		byte[] flagsZipBytes = archiveOf(FlagsZipHelper.hasFlagsAvailable(), FlagsZipHelper::createFlagsZipBytes);
+		byte[] picturesZipBytes = archiveOf(PicturesZipHelper.hasPicturesAvailable(), PicturesZipHelper::createPicturesZipBytes);
+		byte[] logosZipBytes = archiveOf(LogosZipHelper.hasLogosAvailable(), LogosZipHelper::createLogosZipBytes);
+		byte[] gamxZipBytes = archiveOf(GamxZipHelper.hasGamxAvailable(), GamxZipHelper::createGamxZipBytes);
 
 		startupDataZipBytes = new StartupDataZipBytes(translationsZipBytes, flagsZipBytes,
 		        picturesZipBytes, logosZipBytes, gamxZipBytes);
 		return startupDataZipBytes;
+	}
+
+	/**
+	 * A tracker that asked for files waits for the answer: when there are none, an empty archive says so.
+	 */
+	static byte[] archiveOf(boolean available, Supplier<byte[]> archive) {
+		return available ? archive.get() : ZipUtils.emptyZip();
 	}
 
 	private record StartupDataZipBytes(byte[] translations, byte[] flags, byte[] pictures, byte[] logos, byte[] gamx) {
