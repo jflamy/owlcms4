@@ -14,14 +14,10 @@ fi
 # The first positional argument is the revision; if omitted, the default above is used.
 # Flags may appear in any order.
 SKIP_TRANSLATIONS="${SKIP_TRANSLATIONS:-false}"
-TRACKER_CHECK_ARGS=()
 for arg in "$@"; do
   case "${arg}" in
     --skipTranslations)
       SKIP_TRANSLATIONS=true
-      ;;
-    --keepTracker)
-      TRACKER_CHECK_ARGS=(--keepTracker)
       ;;
     --*)
       echo "ERROR: unknown option '${arg}'." >&2
@@ -44,14 +40,14 @@ done
 # Options:
 #   --skipTranslations   Skip the translation4.csv vs Google Sheets comparison.
 #                        The build will use the translations committed on the branch.
-#   --keepTracker        Accept the tracker committed in owlcms/tracker although the tracker
-#                        sources changed since it was made.
 #
 # Defaults:
+#   - Makes the tracker from its current sources, and commits it in owlcms/tracker
 #   - Commits + pushes release note sources (src/main/markdown/*) and release.sh before triggering
 #     (so CI builds what you see)
 #   - Runs the workflow on the current git branch
-#   - After a successful run, fetches the new release tag from origin
+#   - After a successful run, fetches the new release tag from origin, and tags the tracker and
+#     tracker-core commits delivered with it as owlcms-<revision>
 #   - Retries interrupted monitoring; reports failure only after confirming the run's conclusion
 
 if [[ -z "${REVISION}" ]]; then
@@ -113,9 +109,31 @@ if git ls-remote --tags origin | grep -q "refs/tags/${REVISION}$"; then
   exit 3
 fi
 
-# Check that the tracker delivered with owlcms is committed, and made from the current sources.
-echo "Checking the tracker in owlcms/tracker..."
-scripts/check-tracker-package.sh ${TRACKER_CHECK_ARGS[@]+"${TRACKER_CHECK_ARGS[@]}"} || exit 5
+# Deliver a tracker made from the current sources: build it in owlcms/tracker, and commit it.
+TRACKER_DIR="${TRACKER_DIR:-../tracker_70/tracker}"
+for name in tracker tracker-core; do
+  repo="${TRACKER_DIR}/../${name}"
+  if [[ -n "$(git -C "${repo}" status --porcelain)" ]]; then
+    echo "ERROR: ${name} has changes that are not committed:" >&2
+    git -C "${repo}" status --short >&2
+    exit 5
+  fi
+  if [[ -z "$(git -C "${repo}" branch -r --contains HEAD)" ]]; then
+    echo "ERROR: ${name} has commits that are not pushed." >&2
+    exit 5
+  fi
+done
+echo "Making the tracker from ${TRACKER_DIR}..."
+scripts/install-tracker-sidecar.sh || exit 5
+if [[ -z "$(git status --porcelain -- owlcms/tracker)" ]]; then
+  echo "The tracker did not change."
+elif [[ "${DO_COMMIT}" == "true" ]]; then
+  git add -- owlcms/tracker
+  git commit -q -m "tracker $(node -p "require('./owlcms/tracker/package.json').version"), delivered with owlcms" -- owlcms/tracker
+else
+  echo "ERROR: the tracker changed; commit owlcms/tracker to deliver it." >&2
+  exit 5
+fi
 
 # Check that the working-tree translation4.csv matches the Google Sheets source.
 # The release workflow builds from committed files, so if the local file differs
@@ -324,3 +342,13 @@ if [[ "${DO_GIT_PULL}" == "true" ]]; then
   echo "Fetching release tag ${REVISION} from origin…"
   git fetch --tags origin
 fi
+
+# Tag the sources of the tracker delivered with this release. The prefix keeps the tags apart from the tracker versions.
+TRACKER_TAG="owlcms-${REVISION}"
+for name in tracker tracker-core; do
+  commit="$(node -p "require('./owlcms/tracker/package.json').madeFrom['${name}']")"
+  repo="${TRACKER_DIR}/../${name}"
+  echo "Tagging ${name} ${commit} as ${TRACKER_TAG}…"
+  git -C "${repo}" tag "${TRACKER_TAG}" "${commit}" && git -C "${repo}" push -q origin "refs/tags/${TRACKER_TAG}" \
+    || echo "WARNING: ${name} was not tagged; the release itself is complete." >&2
+done
