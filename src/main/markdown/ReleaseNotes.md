@@ -13,7 +13,7 @@
 
 **New in Release 70.0**
 
-- 70.0.0: **Control Panel version 3.13 or later is required to use the built-in tracker.** Earlier versions start OWLCMS without it.
+- 70.0.0: **Control Panel version 4.0 or later is required to use the built-in tracker.** Earlier versions start OWLCMS without it.
 
 - 70.0.0: Experimental: OWLCMS now includes a tracker, which provides additional scoreboards and displays. The control panel starts and stops it with OWLCMS; there is nothing else to install.
   - It can be turned off for computers that cannot run both, with the **Run the built-in tracker if present** option in the control panel.
