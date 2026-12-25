@@ -1,20 +1,28 @@
 #!/usr/bin/env bash
-# Puts a tracker in owlcms/tracker, next to the database, as the owlcms packaging will do.
+# Puts a tracker next to the database: in owlcms/tracker to deliver it, or in owlcms/tracker-dev to try it.
 set -euo pipefail
 
 usage() {
   cat >&2 <<'USAGE'
-Usage: scripts/install-tracker-sidecar.sh [tracker-zip]
+Usage: scripts/install-tracker-sidecar.sh [--dev] [tracker-zip]
 
-Without argument, unpacks a local package of the tracker that goes with this branch. The package is
-made first if the tracker sources changed. Nothing is released. With argument, unpacks that zip, for example one from a tracker release.
+Without a zip, unpacks a local package of the tracker that goes with this branch. The package is
+made first if the tracker sources changed. Nothing is released. With a zip, unpacks that zip, for example one from a tracker release.
 
-The plugins, cache and logs folders of owlcms/tracker are kept, and so are its two git files.
-Everything else is replaced: it is the tracker that owlcms delivers. Commit it to adopt it, or go back to
-the previous one with: git restore owlcms/tracker && git clean -fd owlcms/tracker
+With --dev, the tracker goes in owlcms/tracker-dev, which git ignores. The "tracker sidecar" launch uses it.
+Without --dev, it goes in owlcms/tracker, which is committed: it is the tracker that owlcms delivers. release.sh does
+this. To go back to the committed one: git restore owlcms/tracker && git clean -fd owlcms/tracker
+
+The plugins, cache and logs folders are kept, and so are the two git files. Everything else is replaced.
 TRACKER_DIR gives the tracker repository when it is not ../tracker_70/tracker.
 USAGE
 }
+
+FOLDER=tracker
+if [[ "${1:-}" == "--dev" ]]; then
+  FOLDER=tracker-dev
+  shift
+fi
 
 if [[ $# -gt 1 || "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   usage
@@ -22,7 +30,7 @@ if [[ $# -gt 1 || "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
 fi
 
 OWLCMS_REPO="$(cd "$(dirname "$0")/.." && pwd)"
-SIDECAR="$OWLCMS_REPO/owlcms/tracker"
+SIDECAR="$OWLCMS_REPO/owlcms/$FOLDER"
 
 if [[ $# -eq 1 ]]; then
   ZIP="$1"

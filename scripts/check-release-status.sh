@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Checks owlcms_69, tracker, tracker-core, firmata, video, and controlpanel
+# Checks owlcms, tracker, tracker-core, firmata, video, and controlpanel
 # to determine whether HEAD matches the latest release tag / release.sh
 # or whether newer commits (or uncommitted changes) mean a build is required.
 #
@@ -33,10 +33,14 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# owlcms_NN goes with tracker_NN/tracker and tracker_NN/tracker-core
+OWLCMS_NAME="$(basename "$(dirname "${SCRIPT_DIR}")")"
+VERSION_SUFFIX="${OWLCMS_NAME##*_}"
+
 REPOS=(
-  owlcms_69
-  tracker
-  tracker-core
+  "${OWLCMS_NAME}"
+  "tracker_${VERSION_SUFFIX}/tracker"
+  "tracker_${VERSION_SUFFIX}/tracker-core"
   firmata
   video
   controlpanel
@@ -44,8 +48,9 @@ REPOS=(
 
 extract_release_sh_tag() {
   local release_file="$1"
+  local names="${2:-REVISION|VERSION|TAG}"
   local line value
-  line="$(grep -m1 -E '^(REVISION|VERSION|TAG)=' "${release_file}" || true)"
+  line="$(grep -m1 -E "^(${names})=" "${release_file}" || true)"
   if [[ -z "${line}" ]]; then
     echo ""
     return
@@ -145,8 +150,9 @@ printf "%-14s %-10s %-15s %-15s %-14s %-6s %-6s %s\n" \
 needs_build=0
 details=()
 
-for repo in "${REPOS[@]}"; do
-  repo_dir="${REPOS_ROOT}/${repo}"
+for repo_path in "${REPOS[@]}"; do
+  repo="${repo_path##*/}"
+  repo_dir="${REPOS_ROOT}/${repo_path}"
   if [[ ! -d "${repo_dir}/.git" && ! -f "${repo_dir}/.git" ]]; then
     printf "%-14s %-10s %-15s %-15s %-14s %-6s %-6s %s\n" \
       "${repo}" "-" "-" "-" "MISSING" "-" "-" "${repo_dir}"
@@ -165,6 +171,16 @@ for repo in "${REPOS[@]}"; do
   release_tag=""
   if [[ -f "${release_file}" ]]; then
     release_tag="$(extract_release_sh_tag "${release_file}")"
+  fi
+  # tracker-core is normally released by tracker/release.sh, which passes it the version
+  via_tracker=false
+  tracker_release_file="${repo_dir%/*}/tracker/release.sh"
+  if [[ "${repo}" == "tracker-core" && -f "${tracker_release_file}" ]]; then
+    core_tag="$(extract_release_sh_tag "${tracker_release_file}" TRACKER_CORE)"
+    if [[ -n "${core_tag}" ]]; then
+      release_tag="${core_tag}"
+      via_tracker=true
+    fi
   fi
 
   latest_tag="$(latest_release_tag "${repo_dir}")"
@@ -246,6 +262,10 @@ for repo in "${REPOS[@]}"; do
     fi
   else
     status="UP TO DATE"
+  fi
+
+  if [[ "${via_tracker}" == "true" && "${release_tag_exists}" == "false" ]]; then
+    detail="${detail}; released by tracker/release.sh"
   fi
 
   printf "%-14s %-10s %-15s %-15s %-14s %-6s %-6s %s\n" \

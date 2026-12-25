@@ -57,7 +57,7 @@
     {
       "label": "install tracker sidecar",
       "type": "shell",
-      "command": "scripts/install-tracker-sidecar.sh",
+      "command": "scripts/install-tracker-sidecar.sh --dev",
       "options": {
         "cwd": "${workspaceFolder}"
       },

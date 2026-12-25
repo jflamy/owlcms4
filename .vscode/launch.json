@@ -199,14 +199,15 @@
       }
     },
     {
-      // as the real owlcms will run it: the packaged tracker, in the tracker folder next to the database.
+      // as the real owlcms will run it: the packaged tracker, in a folder next to the database. It is tracker-dev and not
+      // tracker, which is committed and only changed by release.sh.
       // The package is made again if the sources in ../tracker_70 changed; its plugins and cache folders are kept
       "type": "node",
       "name": "🔳 tracker sidecar",
       "request": "launch",
       "preLaunchTask": "install tracker sidecar",
-      "program": "${workspaceFolder}/owlcms/tracker/start-with-ws.js",
-      "cwd": "${workspaceFolder}/owlcms/tracker",
+      "program": "${workspaceFolder}/owlcms/tracker-dev/start-with-ws.js",
+      "cwd": "${workspaceFolder}/owlcms/tracker-dev",
       "env": {
         "NODE_ENV": "production",
         "PORT": "8096",
