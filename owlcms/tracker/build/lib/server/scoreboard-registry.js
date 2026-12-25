@@ -769,7 +769,12 @@ class ScoreboardRegistry {
 		if (requires.length > 0) {
 			const ready = await competitionHub.ensurePluginPreconditions(requires);
 			if (!ready) {
-				return { status: 'waiting', message: 'Waiting for resources...' };
+				// A document is produced once, on request: better without the missing files than never.
+				if (scoreboard.config.category !== 'documents') {
+					return { status: 'waiting', message: 'Waiting for resources...' };
+				}
+				const missing = competitionHub.checkPluginPreconditions(requires);
+				console.warn(`[ScoreboardRegistry] ${type} produced without ${missing.join(', ')}: not received from OWLCMS`);
 			}
 		}
 

@@ -1,5 +1,5 @@
 import './index-In2huVvy.js';
-import { s as scoreboardRegistry } from './scoreboard-registry-BpGB95do.js';
+import { s as scoreboardRegistry } from './scoreboard-registry-53995GCm.js';
 import fs from 'fs';
 import path from 'path';
 import 'http-proxy-middleware';
@@ -182,4 +182,4 @@ async function handle({ event, resolve }) {
 }
 
 export { handle };
-//# sourceMappingURL=hooks.server-CBozfFEx.js.map
+//# sourceMappingURL=hooks.server-B5h1Qt4Q.js.map

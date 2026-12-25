@@ -1,4 +1,4 @@
-import { s as scoreboardRegistry } from './scoreboard-registry-BpGB95do.js';
+import { s as scoreboardRegistry } from './scoreboard-registry-53995GCm.js';
 import { b as buildOptions } from './build-options-BUvhquwM.js';
 import { f as fileResponse } from './file-response-nXWXQQWq.js';
 import './index-In2huVvy.js';
@@ -51,4 +51,4 @@ async function GET({ url, request }) {
 }
 
 export { GET };
-//# sourceMappingURL=_server-BBYZhoxC.js.map
+//# sourceMappingURL=_server-BINf85UA.js.map

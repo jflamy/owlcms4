@@ -9225,7 +9225,11 @@ class ScoreboardRegistry {
     if (requires.length > 0) {
       const ready = await competitionHub.ensurePluginPreconditions(requires);
       if (!ready) {
-        return { status: "waiting", message: "Waiting for resources..." };
+        if (scoreboard.config.category !== "documents") {
+          return { status: "waiting", message: "Waiting for resources..." };
+        }
+        const missing = competitionHub.checkPluginPreconditions(requires);
+        console.warn(`[ScoreboardRegistry] ${type} produced without ${missing.join(", ")}: not received from OWLCMS`);
       }
     }
     return scoreboard.dataHelper(fopName, options);
@@ -9243,4 +9247,4 @@ class ScoreboardRegistry {
 const scoreboardRegistry = new ScoreboardRegistry();
 
 export { isHidden as i, scoreboardRegistry as s };
-//# sourceMappingURL=scoreboard-registry-BpGB95do.js.map
+//# sourceMappingURL=scoreboard-registry-53995GCm.js.map

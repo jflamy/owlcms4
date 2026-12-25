@@ -10,12 +10,12 @@ return {
 	assets: new Set(["combined-displays.html","favicon.svg","left.png","paged.polyfill.js","plugin-runtime/app/environment.js","plugin-runtime/app/stores.js","plugin-runtime/chunks/actions-ByFNHvWW.js","plugin-runtime/chunks/attributes-BDaqLtPj.js","plugin-runtime/chunks/class-CvpMPzfk.js","plugin-runtime/chunks/custom-element-Dub_y21y.js","plugin-runtime/chunks/each-B4sxF898.js","plugin-runtime/chunks/html-CO4IkuEJ.js","plugin-runtime/chunks/if-BxSPDKi4.js","plugin-runtime/chunks/index-DIeogL5L.js","plugin-runtime/chunks/index-DdKu5s3R.js","plugin-runtime/chunks/input-C6Wmtomm.js","plugin-runtime/chunks/lifecycle-DCuRNiOG.js","plugin-runtime/chunks/loop-BGGTUj09.js","plugin-runtime/chunks/media-query-xM7K3Rp7.js","plugin-runtime/chunks/props-CNwZAnpD.js","plugin-runtime/chunks/props-DgvSgQ46.js","plugin-runtime/chunks/slot-BYx3EFWS.js","plugin-runtime/chunks/snippet-Bhvrzxu4.js","plugin-runtime/chunks/store-flD0OyHX.js","plugin-runtime/chunks/style-CPu7nNH7.js","plugin-runtime/chunks/svelte-component-CZcqui4n.js","plugin-runtime/host.js","plugin-runtime/lib/celebrations-scoreboard-url.js","plugin-runtime/lib/celebrations-video-urls.js","plugin-runtime/lib/components/AthletesGrid.svelte.js","plugin-runtime/lib/components/CountdownTimer.svelte.js","plugin-runtime/lib/components/CurrentAttemptBar.svelte.js","plugin-runtime/lib/components/DecisionBlockBar.svelte.js","plugin-runtime/lib/components/PlatesElement.svelte.js","plugin-runtime/lib/components/PlatesGallery.svelte.js","plugin-runtime/lib/components/RecordsSection.svelte.js","plugin-runtime/lib/components/ScoreboardTimer.svelte.js","plugin-runtime/lib/components/StandardScoreboard.svelte.js","plugin-runtime/lib/components/Timer.svelte.js","plugin-runtime/lib/components/UploadList.svelte.js","plugin-runtime/lib/components/VoteLights.svelte.js","plugin-runtime/lib/decision-block-display.js","plugin-runtime/lib/jury-review-display.js","plugin-runtime/lib/option-visibility.js","plugin-runtime/lib/pdf-filenames.js","plugin-runtime/lib/plugin-upload.js","plugin-runtime/lib/sinclair-coefficients.js","plugin-runtime/lib/sse-client.js","plugin-runtime/lib/stores.js","plugin-runtime/lib/theme.js","plugin-runtime/lib/timer-logic.js","plugin-runtime/svelte/animate.js","plugin-runtime/svelte/easing.js","plugin-runtime/svelte/internal/client.js","plugin-runtime/svelte/internal/disclose-version.js","plugin-runtime/svelte/internal/flags/legacy.js","plugin-runtime/svelte/motion.js","plugin-runtime/svelte/reactivity.js","plugin-runtime/svelte/store.js","plugin-runtime/svelte/transition.js","plugin-runtime/svelte.js"]),
 	mimeTypes: {".html":"text/html",".svg":"image/svg+xml",".png":"image/png",".js":"text/javascript",".xlsx":""},
 	_: {
-		client: {start:"_app/immutable/entry/start.BIeDsKHK.js",app:"_app/immutable/entry/app.DXneNLXt.js",imports:["_app/immutable/entry/start.BIeDsKHK.js","_app/immutable/chunks/COFCJ6Bg.js","_app/immutable/chunks/CUni5J-S.js","_app/immutable/chunks/PXmWlm-i.js","_app/immutable/entry/app.DXneNLXt.js","_app/immutable/chunks/B02OzE3Q.js","_app/immutable/chunks/PXmWlm-i.js","_app/immutable/chunks/CUni5J-S.js","_app/immutable/chunks/CWj6FrbW.js","_app/immutable/chunks/CeLKj0z5.js"],stylesheets:[],fonts:[],uses_env_dynamic_public:false},
+		client: {start:"_app/immutable/entry/start.B8UBXOsR.js",app:"_app/immutable/entry/app.BJzFSMZS.js",imports:["_app/immutable/entry/start.B8UBXOsR.js","_app/immutable/chunks/CKVPzZMk.js","_app/immutable/chunks/CUni5J-S.js","_app/immutable/chunks/PXmWlm-i.js","_app/immutable/entry/app.BJzFSMZS.js","_app/immutable/chunks/B02OzE3Q.js","_app/immutable/chunks/PXmWlm-i.js","_app/immutable/chunks/CUni5J-S.js","_app/immutable/chunks/CWj6FrbW.js","_app/immutable/chunks/CeLKj0z5.js"],stylesheets:[],fonts:[],uses_env_dynamic_public:false},
 		nodes: [
 			__memo(() => import('./chunks/0-BUSe_kkI.js')),
-			__memo(() => import('./chunks/1-iGzgk7-j.js')),
-			__memo(() => import('./chunks/2-D_iIu-wI.js')),
-			__memo(() => import('./chunks/3-CmiGqxU5.js'))
+			__memo(() => import('./chunks/1-D4_SX-Lg.js')),
+			__memo(() => import('./chunks/2-BaK4dcgl.js')),
+			__memo(() => import('./chunks/3-BU0WNbwU.js'))
 		],
 		remotes: {
 			
@@ -75,28 +75,28 @@ return {
 				pattern: /^\/api\/plugin-action\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server-CWhK5WQn.js'))
+				endpoint: __memo(() => import('./chunks/_server-CvGMmgUZ.js'))
 			},
 			{
 				id: "/api/plugin-asset",
 				pattern: /^\/api\/plugin-asset\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server-BBYZhoxC.js'))
+				endpoint: __memo(() => import('./chunks/_server-BINf85UA.js'))
 			},
 			{
 				id: "/api/refresh",
 				pattern: /^\/api\/refresh\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server-4ZrGHfN4.js'))
+				endpoint: __memo(() => import('./chunks/_server-8yxm1FRp.js'))
 			},
 			{
 				id: "/api/scoreboard",
 				pattern: /^\/api\/scoreboard\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server-CmeoaPNt.js'))
+				endpoint: __memo(() => import('./chunks/_server-BxNOibTu.js'))
 			},
 			{
 				id: "/api/status",

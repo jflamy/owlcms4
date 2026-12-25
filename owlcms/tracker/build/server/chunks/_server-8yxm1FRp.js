@@ -1,6 +1,6 @@
 import { j as json } from './index-Djsj11qr.js';
 import { c as competitionHub } from './index-In2huVvy.js';
-import { s as scoreboardRegistry } from './scoreboard-registry-BpGB95do.js';
+import { s as scoreboardRegistry } from './scoreboard-registry-53995GCm.js';
 import 'events';
 import 'path';
 import 'fs';
@@ -72,4 +72,4 @@ async function GET() {
 }
 
 export { GET, POST };
-//# sourceMappingURL=_server-4ZrGHfN4.js.map
+//# sourceMappingURL=_server-8yxm1FRp.js.map

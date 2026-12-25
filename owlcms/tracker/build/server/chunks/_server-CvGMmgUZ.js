@@ -1,5 +1,5 @@
 import { j as json } from './index-Djsj11qr.js';
-import { s as scoreboardRegistry } from './scoreboard-registry-BpGB95do.js';
+import { s as scoreboardRegistry } from './scoreboard-registry-53995GCm.js';
 import { b as buildOptions } from './build-options-BUvhquwM.js';
 import './index-In2huVvy.js';
 import 'events';
@@ -136,4 +136,4 @@ async function handleRequest(url, optionParams = url.searchParams) {
 }
 
 export { GET, POST };
-//# sourceMappingURL=_server-CWhK5WQn.js.map
+//# sourceMappingURL=_server-CvGMmgUZ.js.map

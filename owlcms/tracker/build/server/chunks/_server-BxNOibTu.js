@@ -1,7 +1,7 @@
 import { j as json } from './index-Djsj11qr.js';
 import crypto from 'crypto';
 import { gzipSync, brotliCompressSync, constants } from 'zlib';
-import { s as scoreboardRegistry, i as isHidden } from './scoreboard-registry-BpGB95do.js';
+import { s as scoreboardRegistry, i as isHidden } from './scoreboard-registry-53995GCm.js';
 import { c as competitionHub, l as logger } from './index-In2huVvy.js';
 import { s as sseBroker } from './sse-broker-brwpvwV-.js';
 import { b as buildOptions } from './build-options-BUvhquwM.js';
@@ -213,4 +213,4 @@ async function POST({ request }) {
 }
 
 export { GET, POST };
-//# sourceMappingURL=_server-CmeoaPNt.js.map
+//# sourceMappingURL=_server-BxNOibTu.js.map
