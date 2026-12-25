@@ -1,7 +1,7 @@
 {
-  "trackerVersion": "4.0.0-alpha01",
-  "trackerCommit": "ae0bec1",
+  "trackerVersion": "4.0.0-alpha02",
+  "trackerCommit": "e9b1513",
   "trackerCoreVersion": "2.4.0-alpha01",
-  "trackerCoreCommit": "45c263f",
-  "builtAt": "2026-12-25T01:19:01.347Z"
+  "trackerCoreCommit": "8ccc97ee3a2ebb8fba51e91bcfbc4e769bd5ff2f",
+  "builtAt": "2026-12-25T21:04:54.211Z"
 }

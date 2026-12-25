@@ -1,11 +1,6 @@
 {
   "name": "owlcms-tracker",
-  "version": "4.0.0-alpha01",
+  "version": "4.0.0-alpha02",
   "private": true,
-  "type": "module",
-  "madeFrom": {
-    "tracker": "091d6bcedf",
-    "tracker-core": "45c263f6ec",
-    "fingerprint": "b6861c51ac9dab21a4e28411c996307155f0dca9"
-  }
+  "type": "module"
 }
