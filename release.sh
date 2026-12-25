@@ -36,18 +36,18 @@ done
 #   ./release.sh 67.0.0-beta04
 #   ./release.sh 67.0.0-beta04 --skipTranslations
 #   BUILD_IMAGES=false ./release.sh 67.0.0-beta04
+#   TRACKER_VERSION=4.0.2 ./release.sh 70.0.1     delivers that tracker release instead of the last one
 #
 # Options:
 #   --skipTranslations   Skip the translation4.csv vs Google Sheets comparison.
 #                        The build will use the translations committed on the branch.
 #
 # Defaults:
-#   - Makes the tracker from its current sources, and commits it in owlcms/tracker
+#   - Puts the last published tracker release in owlcms/tracker, and commits it
 #   - Commits + pushes release note sources (src/main/markdown/*) and release.sh before triggering
 #     (so CI builds what you see)
 #   - Runs the workflow on the current git branch
-#   - After a successful run, fetches the new release tag from origin, and tags the tracker and
-#     tracker-core commits delivered with it as owlcms-<revision>
+#   - After a successful run, fetches the new release tag from origin
 #   - Retries interrupted monitoring; reports failure only after confirming the run's conclusion
 
 if [[ -z "${REVISION}" ]]; then
@@ -109,27 +109,50 @@ if git ls-remote --tags origin | grep -q "refs/tags/${REVISION}$"; then
   exit 3
 fi
 
-# Deliver a tracker made from the current sources: build it in owlcms/tracker, and commit it.
+# Deliver a published tracker release: put it in owlcms/tracker, and commit it. By default this is the last release made
+# from the tracker repository, and nothing may have changed there since. TRACKER_VERSION names another one.
 TRACKER_DIR="${TRACKER_DIR:-../tracker_70/tracker}"
-for name in tracker tracker-core; do
-  repo="${TRACKER_DIR}/../${name}"
-  if [[ -n "$(git -C "${repo}" status --porcelain)" ]]; then
-    echo "ERROR: ${name} has changes that are not committed:" >&2
-    git -C "${repo}" status --short >&2
-    exit 5
-  fi
-  if [[ -z "$(git -C "${repo}" branch -r --contains HEAD)" ]]; then
-    echo "ERROR: ${name} has commits that are not pushed." >&2
-    exit 5
-  fi
-done
-echo "Making the tracker from ${TRACKER_DIR}..."
-scripts/install-tracker-sidecar.sh || exit 5
+TRACKER_VERSION="${TRACKER_VERSION:-}"
+if [[ -z "${TRACKER_VERSION}" ]]; then
+  TRACKER_VERSION="$(node -p "require('${TRACKER_DIR}/package.json').version")"
+  # github:owlcms/tracker-core#2.4.0 gives 2.4.0
+  TRACKER_CORE_VERSION="$(node -p "require('${TRACKER_DIR}/package.json').dependencies['@owlcms/tracker-core'].split('#').pop()")"
+  for name in tracker tracker-core; do
+    repo="${TRACKER_DIR}/../${name}"
+    version="${TRACKER_VERSION}"
+    if [[ "${name}" == "tracker-core" ]]; then
+      version="${TRACKER_CORE_VERSION}"
+    fi
+    if [[ -n "$(git -C "${repo}" status --porcelain)" ]]; then
+      echo "ERROR: ${name} has changes that are not committed:" >&2
+      git -C "${repo}" status --short >&2
+      exit 5
+    fi
+    if ! git -C "${repo}" fetch -q origin "refs/tags/${version}:refs/tags/${version}"; then
+      echo "ERROR: ${name} ${version} is not released. Release the tracker first." >&2
+      exit 5
+    fi
+    # documentation, tests and release settings change nothing in the tracker that is delivered
+    CHANGED="$(git -C "${repo}" diff --name-only "refs/tags/${version}" HEAD -- . \
+      ':!*.md' ':!tests' ':!specifications' ':!docs' ':!.vscode' ':!.github' ':!release.sh')"
+    if [[ -n "${CHANGED}" ]]; then
+      echo "ERROR: ${name} has changed since ${version}. Release the tracker first, or name a release with TRACKER_VERSION." >&2
+      echo "${CHANGED}" >&2
+      exit 5
+    fi
+  done
+fi
+if [[ "${REVISION}" != *-* && "${TRACKER_VERSION}" == *-* ]]; then
+  echo "ERROR: ${REVISION} is a final release; it cannot deliver tracker ${TRACKER_VERSION}, which is a pre-release." >&2
+  exit 5
+fi
+echo "Tracker:   ${TRACKER_VERSION}"
+scripts/install-tracker-sidecar.sh "${TRACKER_VERSION}" || exit 5
 if [[ -z "$(git status --porcelain -- owlcms/tracker)" ]]; then
   echo "The tracker did not change."
 elif [[ "${DO_COMMIT}" == "true" ]]; then
   git add -- owlcms/tracker
-  git commit -q -m "tracker $(node -p "require('./owlcms/tracker/package.json').version"), delivered with owlcms" -- owlcms/tracker
+  git commit -q -m "tracker ${TRACKER_VERSION}, delivered with owlcms" -- owlcms/tracker
 else
   echo "ERROR: the tracker changed; commit owlcms/tracker to deliver it." >&2
   exit 5
@@ -342,13 +365,3 @@ if [[ "${DO_GIT_PULL}" == "true" ]]; then
   echo "Fetching release tag ${REVISION} from origin…"
   git fetch --tags origin
 fi
-
-# Tag the sources of the tracker delivered with this release. The prefix keeps the tags apart from the tracker versions.
-TRACKER_TAG="owlcms-${REVISION}"
-for name in tracker tracker-core; do
-  commit="$(node -p "require('./owlcms/tracker/package.json').madeFrom['${name}']")"
-  repo="${TRACKER_DIR}/../${name}"
-  echo "Tagging ${name} ${commit} as ${TRACKER_TAG}…"
-  git -C "${repo}" tag "${TRACKER_TAG}" "${commit}" && git -C "${repo}" push -q origin "refs/tags/${TRACKER_TAG}" \
-    || echo "WARNING: ${name} was not tagged; the release itself is complete." >&2
-done

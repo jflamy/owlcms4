@@ -16,13 +16,16 @@ Prerelease builds are the usual flow.
 - Ensure your working tree is clean.
 - Pull the latest changes and tags.
 
-### 2) Commit and push the tracker sources
+### 2) Release the tracker, if it changed
 
-`release.sh` makes the tracker delivered with owlcms from the current sources, and commits it in `owlcms/tracker`. It stops if
-the tracker or tracker-core has changes that are not committed or not pushed.
+`release.sh` puts a published tracker release in `owlcms/tracker`, and commits it. By default this is the last release made from
+`../tracker_70/tracker`. It stops if the tracker or tracker-core changed since that release: release the tracker first.
+Changes to documentation and tests do not count, but they must be committed.
 
-The tracker and tracker-core do not need a release of their own. After the release, the commits delivered with it are tagged
-`owlcms-<revision>` in both repositories.
+To deliver another release, name it: `TRACKER_VERSION=4.0.2 ./release.sh`. A final release of owlcms cannot deliver a
+pre-release of the tracker.
+
+To try a release beforehand, run `scripts/install-tracker-sidecar.sh 4.0.2`, then the "owlcms + tracker release" launch.
 
 ### 3) Set the new revision
 

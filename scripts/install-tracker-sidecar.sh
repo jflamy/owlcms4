@@ -4,10 +4,13 @@ set -euo pipefail
 
 usage() {
   cat >&2 <<'USAGE'
-Usage: scripts/install-tracker-sidecar.sh [--dev] [tracker-zip]
+Usage: scripts/install-tracker-sidecar.sh version | tracker-zip
+       scripts/install-tracker-sidecar.sh --dev [version | tracker-zip]
 
-Without a zip, unpacks a local package of the tracker that goes with this branch. The package is
-made first if the tracker sources changed. Nothing is released. With a zip, unpacks that zip, for example one from a tracker release.
+With a version, such as 4.0.0-alpha01, downloads that tracker release from GitHub and unpacks it.
+With a zip, unpacks that zip.
+With neither (--dev only), unpacks a local package of the tracker that goes with this branch. The package is made first if the
+tracker sources changed. Nothing is released.
 
 With --dev, the tracker goes in owlcms/tracker-dev, which git ignores. The "tracker sidecar" launch uses it.
 Without --dev, it goes in owlcms/tracker, which is committed: it is the tracker that owlcms delivers. release.sh does
@@ -29,11 +32,34 @@ if [[ $# -gt 1 || "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   exit 1
 fi
 
+if [[ $# -eq 0 && "$FOLDER" == "tracker" ]]; then
+  echo "Give the version of the tracker release to deliver, or use --dev to try the current sources" >&2
+  usage
+  exit 1
+fi
+
 OWLCMS_REPO="$(cd "$(dirname "$0")/.." && pwd)"
 SIDECAR="$OWLCMS_REPO/owlcms/$FOLDER"
 
-if [[ $# -eq 1 ]]; then
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+if [[ "${1:-}" == *.zip ]]; then
   ZIP="$1"
+elif [[ $# -eq 1 ]]; then
+  VERSION="$1"
+  NAME="owlcms-tracker_${VERSION}.zip"
+  ZIP="$WORK/$NAME"
+  echo "Downloading tracker $VERSION..."
+  if ! gh release download "$VERSION" -R owlcms/tracker -p "$NAME" -D "$WORK"; then
+    echo "Tracker $VERSION could not be downloaded; nothing was changed. To see the releases: gh release list -R owlcms/tracker" >&2
+    exit 1
+  fi
+  EXPECTED="$(gh release view "$VERSION" -R owlcms/tracker --json assets -q ".assets[] | select(.name == \"$NAME\") | .digest")"
+  if [[ "$EXPECTED" != "sha256:$(shasum -a 256 "$ZIP" | cut -d ' ' -f 1)" ]]; then
+    echo "The download of $NAME is not complete; nothing was changed" >&2
+    exit 1
+  fi
 else
   TRACKER_DIR="${TRACKER_DIR:-$OWLCMS_REPO/../tracker_70/tracker}"
   if [[ ! -f "$TRACKER_DIR/scripts/build-zip.js" ]]; then
@@ -46,11 +72,11 @@ else
 fi
 
 # Unpacked elsewhere first: if this fails, the tracker already there is still complete
-UNPACKED="$(mktemp -d)"
-trap 'rm -rf "$UNPACKED"' EXIT
+UNPACKED="$WORK/unpacked"
 unzip -q "$ZIP" -d "$UNPACKED"
-if [[ ! -f "$UNPACKED/start-with-ws.js" ]]; then
-  echo "$ZIP is not a tracker package" >&2
+MAJOR="$(node -p "parseInt(require('$UNPACKED/package.json').version)" 2>/dev/null || true)"
+if [[ ! -f "$UNPACKED/start-with-ws.js" || ! "$MAJOR" =~ ^[0-9]+$ || "$MAJOR" -lt 4 ]]; then
+  echo "$(basename "$ZIP") is not a package of tracker 4.0 or later; nothing was changed" >&2
   exit 1
 fi
 
