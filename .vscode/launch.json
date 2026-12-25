@@ -220,6 +220,24 @@
       ]
     },
     {
+      // the tracker release in owlcms/tracker, as delivered with owlcms. Nothing is built.
+      "type": "node",
+      "name": "🔳 tracker release",
+      "request": "launch",
+      "program": "${workspaceFolder}/owlcms/tracker/start-with-ws.js",
+      "cwd": "${workspaceFolder}/owlcms/tracker",
+      "env": {
+        "NODE_ENV": "production",
+        "PORT": "8096",
+        "TRACKER_BUILTIN": "true",
+        "OWLCMS_UPDATEKEY": "sidecar"
+      },
+      "console": "integratedTerminal",
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
+    },
+    {
       "type": "node-terminal",
       "name": "⬇️ pull translation4.csv from Google Sheets",
       "request": "launch",
@@ -344,6 +362,13 @@
       "configurations": [
         "🟨 owlcms → tracker sidecar",
         "🔳 tracker sidecar"
+      ]
+    },
+    {
+      "name": "🟪 owlcms + tracker release",
+      "configurations": [
+        "🟨 owlcms → tracker sidecar",
+        "🔳 tracker release"
       ]
     }
   ],
