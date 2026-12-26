@@ -70,6 +70,27 @@ public class MAthlete extends PAthlete {
 		this.setLiftResult(result == null ? 0 : result);
 	}
 
+	/** Medal sheets and labels are read aloud: they use the preferred name when there is one. */
+	@Override
+	public String getLastName() {
+		return _getAthlete().getDisplayLastName();
+	}
+
+	@Override
+	public String getFirstName() {
+		return _getAthlete().getDisplayFirstName();
+	}
+
+	@Override
+	public String getFullName() {
+		return _getAthlete().getDisplayFullName();
+	}
+
+	@Override
+	public String getFullId() {
+		return _getAthlete().getDisplayFullId();
+	}
+
 	public int getLiftRank() {
 		return this.liftRank;
 	}
