@@ -134,6 +134,7 @@ public class RecordDefinitionReader {
 	        
 	        Map.entry("athletename", (rec, cell) -> RecordEventSetters.setAthleteName(rec, cell)),
 	        Map.entry("name", (rec, cell) -> RecordEventSetters.setAthleteName(rec, cell)), // synonym
+	        Map.entry("preferredname", (rec, cell) -> RecordEventSetters.setPreferredAthleteName(rec, cell)),
 	        
 	        Map.entry("born", (rec, cell) -> RecordEventSetters.setBirthDate(rec, cell)),
 	        Map.entry("birth date", (rec, cell) -> RecordEventSetters.setBirthDate(rec, cell)), // synonym

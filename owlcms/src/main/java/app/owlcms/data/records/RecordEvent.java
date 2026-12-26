@@ -69,7 +69,7 @@ public class RecordEvent implements Comparable<RecordEvent> {
 		newRecord.setAgeGrpLower(rec.getAgeGrpLower());
 		newRecord.setAgeGrpUpper(rec.getAgeGrpUpper());
 		
-		newRecord.setAthleteName(a.getFullName());
+		newRecord.copyNamesFrom(a);
 		newRecord.setBirthDate(a.getFullBirthDate());
 		newRecord.setBirthYear(a.getYearOfBirth());
 		newRecord.setGender(a.getGender());
@@ -146,6 +146,8 @@ public class RecordEvent implements Comparable<RecordEvent> {
 	public int ageGrpLower;
 	public int ageGrpUpper;
 	public String athleteName;
+	/** Full name with the preferred names, for the certificates; null when the athlete has no preferred name. */
+	public String preferredAthleteName;
 	@Column(name = "isoBirthDate", length = 10)
 	public LocalDate birthDate;
 	public Integer birthYear;
@@ -191,6 +193,7 @@ public class RecordEvent implements Comparable<RecordEvent> {
 	public void cleanImportedText() {
 		this.ageGrp = HtmlSanitizer.toPlainText(this.ageGrp);
 		this.athleteName = HtmlSanitizer.toPlainText(this.athleteName);
+		this.preferredAthleteName = HtmlSanitizer.toPlainText(this.preferredAthleteName);
 		this.event = HtmlSanitizer.toPlainText(this.event);
 		this.eventLocation = HtmlSanitizer.toPlainText(this.eventLocation);
 		this.nation = HtmlSanitizer.toPlainText(this.nation);
@@ -522,6 +525,30 @@ public class RecordEvent implements Comparable<RecordEvent> {
 
 	public void setAthleteBW(Double bodyWeight) {
 		this.athleteBW = bodyWeight;
+	}
+
+	public String getPreferredAthleteName() {
+		return this.preferredAthleteName;
+	}
+
+	/** @return the preferred name if there is one, else the registration name. Used by the preferred_* templates. */
+	@JsonIgnore
+	public String getDisplayAthleteName() {
+		return this.preferredAthleteName != null && !this.preferredAthleteName.isBlank()
+		        ? this.preferredAthleteName
+		        : this.athleteName;
+	}
+
+	public void setPreferredAthleteName(String preferredAthleteName) {
+		this.preferredAthleteName = preferredAthleteName;
+	}
+
+	/** Sets the registration name, which identifies the holder, and the preferred name as additional information. */
+	public void copyNamesFrom(Athlete athlete) {
+		this.athleteName = athlete.getFullName();
+		this.preferredAthleteName = athlete.getPreferredLastName() != null || athlete.getPreferredFirstName() != null
+		        ? athlete.getDisplayFullName()
+		        : null;
 	}
 
 	public void setAthleteName(String athleteName) {

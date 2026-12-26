@@ -114,6 +114,11 @@ public class RecordEventSetters {
         rec.setAthleteName(value);
     }
 
+    public static void setPreferredAthleteName(RecordEvent rec, Cell cell) {
+        String value = cell.getStringCellValue();
+        rec.setPreferredAthleteName(value != null && !value.isBlank() ? value.trim() : null);
+    }
+
     public static void setBirthDate(RecordEvent rec, Cell cell) {
         if (cell.getCellType() == CellType.NUMERIC) {
             long numericValue = Math.round(cell.getNumericCellValue());

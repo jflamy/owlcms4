@@ -84,7 +84,7 @@ public final class PersonalRecords {
 		record.setRecordName(identityFor(athlete));
 		record.setRecordLift(lift);
 		record.setRecordValue((double) value);
-		record.setAthleteName(athlete.getFullName());
+		record.copyNamesFrom(athlete);
 		record.setNation(athlete.getTeam());
 		record.setAgeGrp("PB");
 		record.setAgeGrpLower(0);

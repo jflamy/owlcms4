@@ -1483,7 +1483,7 @@ public class RecordRepository {
 	public static RecordEvent improveRecord(ActualLiftInfo ali, RecordEvent mr, int newValue) {
 		RecordEvent nmr = new RecordEvent();
 
-		nmr.setAthleteName(ali.getA().getFullName());
+		nmr.copyNamesFrom(ali.getA());
 		nmr.setBirthDate(ali.getA().getFullBirthDate());
 		nmr.setBirthYear(ali.getA().getYearOfBirth());
 		nmr.setAthleteAge(ali.getA().getAge());
