@@ -24,6 +24,7 @@
 - 70.0.0: Athletes can have a preferred last name and a preferred first name, used instead of the registration name on the scoreboards, the attempt board, the officials' screens, the introduction sheets, and the medal sheets and labels. Start lists, protocols and results keep the registration name.
   - The names can be entered on the registration and weigh-in forms, including while the session is in progress, or in the registration and SBDE spreadsheets.
   - New records keep both names, so that certificates can use the preferred name. The records export and import have an additional `PreferredName` column; files without it can still be imported. The new `preferred_groups` and `preferred_sheets` templates list the records with the preferred names. Recompute the records after changing a name.
+  - With Video 3.3.0, the replay screens also show the preferred name. The replay files are still named after the registration name.
 
 - 70.0.0: Speaker notes, for example how to pronounce a name, can be entered for each athlete. They are shown under the name on the announcer's change of athlete notification, which now also appears for the first athlete at the end of the breaks before the snatch and the clean and jerk, and in parentheses after the name on the introduction sheets. They are never shown on the public displays.
 
