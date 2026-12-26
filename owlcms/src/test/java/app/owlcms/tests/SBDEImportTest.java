@@ -12,6 +12,7 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import static org.junit.Assume.assumeNotNull;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -39,6 +40,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import app.owlcms.i18n.Translator;
 import app.owlcms.data.athlete.Gender;
 import app.owlcms.data.category.Category;
 import app.owlcms.data.category.CategoryRepository;
@@ -104,6 +106,36 @@ public class SBDEImportTest {
         assertNotNull("exported athlete should be re-imported", roundTripped);
         assertEquals("additional JSON data should survive SBDE export/import", extraJson, roundTripped.getExtraJson());
         assertEquals("DMV", roundTripped.getExtra().get("WSO"));
+    }
+
+    @Test
+    public void sbdeRoundTripsPreferredNamesAndSpeakerNotes() throws Exception {
+        // the column headers come from the translations, which are imported separately from the code
+        assumeNotNull(Translator.translateNoOverrideOrElseNull("PreferredLastName", Locale.ENGLISH),
+                Translator.translateNoOverrideOrElseNull("PreferredFirstName", Locale.ENGLISH),
+                Translator.translateNoOverrideOrElseNull("SpeakerNotes", Locale.ENGLISH));
+        resetDatabase();
+        importJsonPart(Set.of("1"));
+        Athlete athlete = firstAthleteInSession("1");
+        athlete.setPreferredLastName("Preferred");
+        athlete.setPreferredFirstName("Sam");
+        athlete.setSpeakerNotes("PREF-erd");
+        AthleteRepository.save(athlete);
+
+        byte[] bytes = exportSbde();
+        resetDatabase();
+        importEmptyJsonFixture();
+        ImportResult imported = loadSbdePartIntoEmptyDatabase(bytes);
+        assertTrue("SBDE import should process athletes", imported.athletesProcessed > 1);
+
+        List<Athlete> withPreferredName = AthleteRepository.findAll().stream()
+                .filter(a -> a.getPreferredLastName() != null).toList();
+        assertEquals("only one athlete has a preferred name", 1, withPreferredName.size());
+        Athlete roundTripped = withPreferredName.get(0);
+        assertEquals(athlete.getLastName(), roundTripped.getLastName());
+        assertEquals("Preferred", roundTripped.getPreferredLastName());
+        assertEquals("Sam", roundTripped.getPreferredFirstName());
+        assertEquals("PREF-erd", roundTripped.getSpeakerNotes());
     }
 
     private void assertExportedAthleteExtra(byte[] bytes, Athlete athlete, String expected) throws Exception {

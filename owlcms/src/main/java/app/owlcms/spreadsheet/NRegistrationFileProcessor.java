@@ -15,6 +15,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.text.MessageFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -761,6 +762,9 @@ public class NRegistrationFileProcessor {
 		base.put("Card.lotNumber", new AthleteHeaderInfo((a, s, c) -> a.setLotNumber(s), null));
 		base.put("LastName", new AthleteHeaderInfo((a, s, c) -> a.setLastName(s), null));
 		base.put("FirstName", new AthleteHeaderInfo((a, s, c) -> a.setFirstName(s), null));
+		base.put("PreferredLastName", new AthleteHeaderInfo((a, s, c) -> a.setPreferredLastName(s), null));
+		base.put("PreferredFirstName", new AthleteHeaderInfo((a, s, c) -> a.setPreferredFirstName(s), null));
+		base.put("SpeakerNotes", new AthleteHeaderInfo((a, s, c) -> a.setSpeakerNotes(s), null));
 		base.put("Scoreboard.Team", new AthleteHeaderInfo((a, s, c) -> a.setTeam(s), null));
 		base.put("Registration.birth", new AthleteHeaderInfo((a, s, c) -> {
 			try {
@@ -1177,6 +1181,9 @@ public class NRegistrationFileProcessor {
 			if (iRow == rowsToSkip) {
 				Map<String, AthleteHeaderInfo> athleteSetterMap = buildAthleteSetterMap();
 				int lastCol = row.getLastCellNum() <= 0 ? 0 : row.getLastCellNum();
+				if (lastCol > this.setterForColumn.length) {
+					this.setterForColumn = Arrays.copyOf(this.setterForColumn, lastCol);
+				}
 				List<AthleteHeaderInfo> orderedAthleteHeaderInfo = new ArrayList<>();
 				for (iColumn = 0; iColumn < lastCol; iColumn++) {
 					Cell cell = row.getCell(iColumn);

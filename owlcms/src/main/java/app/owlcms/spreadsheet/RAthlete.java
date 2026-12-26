@@ -187,6 +187,22 @@ public class RAthlete {
 		this.a.setCustom2(HtmlSanitizer.cleanFormattedText(s));
 	}
 
+	public void setPreferredLastName(String s) {
+		this.a.setPreferredLastName(plainText(s));
+	}
+
+	public void setPreferredFirstName(String s) {
+		this.a.setPreferredFirstName(plainText(s));
+	}
+
+	public void setSpeakerNotes(String s) {
+		this.a.setSpeakerNotes(plainText(s));
+	}
+
+	private static String plainText(String s) {
+		return HtmlSanitizer.toPlainText(s != null ? CharMatcher.javaIsoControl().removeFrom(s) : null);
+	}
+
 	public void setExtraJson(String s) {
 		if (!Athlete.isValidExtraJson(s)) {
 			throw new IllegalArgumentException("Additional JSON Data must be a valid JSON object");
