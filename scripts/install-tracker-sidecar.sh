@@ -17,6 +17,7 @@ Without --dev, it goes in owlcms/tracker, which is committed: it is the tracker 
 this. To go back to the committed one: git restore owlcms/tracker && git clean -fd owlcms/tracker
 
 The plugins, cache and logs folders are kept, and so are the two git files. Everything else is replaced.
+A README.md is written in plugins, so that owlcms is delivered with that folder.
 TRACKER_DIR gives the tracker repository when it is not ../tracker_70/tracker.
 USAGE
 }
@@ -86,4 +87,12 @@ find "$SIDECAR" -mindepth 1 -maxdepth 1 ! -name plugins ! -name cache ! -name lo
 # plugins, cache and logs belong to the installation, never to the package
 rm -rf "$UNPACKED/plugins" "$UNPACKED/cache" "$UNPACKED/logs"
 find "$UNPACKED" -mindepth 1 -maxdepth 1 -exec mv {} "$SIDECAR/" \;
+# owlcms is delivered with a plugins folder that has only this file: git and the zip do not keep an empty folder
+cat > "$SIDECAR/plugins/README.md" <<'README'
+# Tracker plugins
+
+This folder is for your own tracker plugins. Put each plugin in a folder of its own, for example `plugins/my-scoreboard/config.js`.
+
+The control panel copies this folder when it updates OWLCMS to a new version.
+README
 echo "$(basename "$ZIP") is in $SIDECAR"

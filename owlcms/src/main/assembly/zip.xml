@@ -45,6 +45,14 @@
                 <exclude>.gitattributes</exclude>
             </excludes>
         </fileSet>
+        <!-- an otherwise empty plugins folder, for the plugins of the user -->
+        <fileSet>
+            <directory>${project.basedir}/tracker</directory>
+            <outputDirectory>tracker</outputDirectory>
+            <includes>
+                <include>plugins/README.md</include>
+            </includes>
+        </fileSet>
     </fileSets>
     <files>
         <file>
