@@ -125,7 +125,7 @@ public class LiftingSessionStatusTest {
 		// The platform is selected after the card was opened. Resolve it on save, not from the UI's origin.
 		select(this.gA);
 		AthleteMetadata original = AthleteMetadata.from(draft);
-		AthleteMetadata corrected = new AthleteMetadata(original.firstName(), "Corrected", original.team(),
+		AthleteMetadata corrected = new AthleteMetadata(original.firstName(), "Corrected", original.preferredFirstName(), original.preferredLastName(), original.speakerNotes(), original.team(),
 		        original.federationCodes(), original.eligibleForIndividualRanking(), original.individualEligibilityStatus(),
 		        original.extraTime());
 		Long metadataStamp;

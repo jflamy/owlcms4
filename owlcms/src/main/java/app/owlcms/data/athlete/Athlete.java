@@ -24,6 +24,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import javax.persistence.Cacheable;
 import javax.persistence.CascadeType;
@@ -191,6 +192,9 @@ public class Athlete {
 			if (copyMetadata) {
 				dest.setLastName(src.getLastName());
 				dest.setFirstName(src.getFirstName());
+				dest.setPreferredLastName(src.getPreferredLastName());
+				dest.setPreferredFirstName(src.getPreferredFirstName());
+				dest.setSpeakerNotes(src.getSpeakerNotes());
 			}
 			dest.setIsoBirthDate(src.getIsoBirthDate());
 
@@ -538,6 +542,13 @@ public class Athlete {
 	// @GeneratedValue(strategy = GenerationType.AUTO)
 	private Long id;
 	private String lastName = "";
+	/** Shown and announced instead of the last name; null when the registration name is used. */
+	private String preferredLastName;
+	/** Shown and announced instead of the first name; null when the registration name is used. */
+	private String preferredFirstName;
+	/** For the speaker only (pronunciation, for example), never shown to the public. */
+	@Column(name = "speakerNotes", columnDefinition = "TEXT")
+	private String speakerNotes;
 	private Integer lotNumber = null;
 	private String membership = "";
 	@JsonIgnore
@@ -1238,8 +1249,12 @@ public class Athlete {
 		if (fn.isBlank()) {
 			return fn;
 		}
-		String upperCase = this.getLastName() != null ? this.getLastName().toUpperCase() : "";
-		String firstName2 = this.getFirstName() != null ? this.getFirstName() : "";
+		return abbreviatedName(this.getLastName(), this.getFirstName());
+	}
+
+	private static String abbreviatedName(String lastName, String firstName) {
+		String upperCase = lastName != null ? lastName.toUpperCase() : "";
+		String firstName2 = firstName != null ? firstName : "";
 		String[] hyphenatedParts = firstName2.split("-");
 		String abbreviated = Arrays.stream(hyphenatedParts).map(hpart -> {
 			return Arrays.stream(hpart.split("[ .]+"))
@@ -1256,6 +1271,122 @@ public class Athlete {
 		} else {
 			return "?";
 		}
+	}
+
+	private boolean hasPreferredName() {
+		return this.getPreferredLastName() != null || this.getPreferredFirstName() != null;
+	}
+
+	/**
+	 * @return the preferred last name, or the registration last name when there is none. Used on the displays and by
+	 *         the speaker; results use {@link #getLastName()}.
+	 */
+	@JsonIgnore
+	public String getDisplayLastName() {
+		String preferred = this.getPreferredLastName();
+		return preferred != null ? preferred : this.getLastName();
+	}
+
+	/**
+	 * @return the preferred first name, or the registration first name when there is none. Used on the displays and by
+	 *         the speaker; results use {@link #getFirstName()}.
+	 */
+	@JsonIgnore
+	public String getDisplayFirstName() {
+		String preferred = this.getPreferredFirstName();
+		if (preferred == null) {
+			return this.getFirstName();
+		}
+		return this.fixNames ? this.computeFixedFirstName(OwlcmsSession.getLocale(), preferred) : preferred;
+	}
+
+	/** @return the full name with the preferred names, formatted like {@link #getFullName()}. */
+	@JsonIgnore
+	public String getDisplayFullName() {
+		if (!hasPreferredName()) {
+			return this.getFullName();
+		}
+		String last = this.getDisplayLastName();
+		String first = this.getDisplayFirstName();
+		if (isEmpty(last) || isEmpty(first)) {
+			return isEmpty(last) ? (first != null ? first : "") : last.toUpperCase();
+		}
+		return Translator.translate(this.fixNames ? "AbbreviatedNameFormat" : "FullNameFormat", last.toUpperCase(),
+		        first);
+	}
+
+	/** @return the abbreviated name with the preferred names, formatted like {@link #getAbbreviatedName()}. */
+	@JsonIgnore
+	public String getDisplayAbbreviatedName() {
+		return hasPreferredName() ? abbreviatedName(this.getDisplayLastName(), this.getDisplayFirstName())
+		        : this.getAbbreviatedName();
+	}
+
+	/** @return the display name and category, formatted like {@link #getFullId()}. */
+	@JsonIgnore
+	public String getDisplayFullId() {
+		String fullName = this.getDisplayFullName();
+		Category category2 = getCategory();
+		return isEmpty(fullName) ? "" : fullName + " " + (category2 != null ? category2 : "");
+	}
+
+	/** @return the display name followed by the speaker notes in parentheses. For the speaker only. */
+	@JsonIgnore
+	public String getSpeakerFullName() {
+		String notes = this.getSpeakerNotes();
+		String shownName = this.getDisplayFullName();
+		return notes == null ? shownName : shownName + " (" + notes + ")";
+	}
+
+	/** @return true if the registration or the preferred last name starts with the prefix, ignoring case. */
+	public boolean lastNameStartsWith(String prefix) {
+		String lowerCasePrefix = prefix != null ? prefix.toLowerCase() : "";
+		return Stream.of(this.getLastName(), this.getDisplayLastName())
+		        .anyMatch(n -> n != null && n.toLowerCase().startsWith(lowerCasePrefix));
+	}
+
+	public String getPreferredLastName() {
+		return blankToNull(this.preferredLastName);
+	}
+
+	public String getPreferredFirstName() {
+		return blankToNull(this.preferredFirstName);
+	}
+
+	public String getSpeakerNotes() {
+		return blankToNull(this.speakerNotes);
+	}
+
+	public void setPreferredLastName(String preferredLastName) {
+		this.preferredLastName = blankToNull(preferredLastName);
+	}
+
+	public void setPreferredFirstName(String preferredFirstName) {
+		this.preferredFirstName = blankToNull(preferredFirstName);
+	}
+
+	public void setSpeakerNotes(String speakerNotes) {
+		this.speakerNotes = blankToNull(speakerNotes);
+	}
+
+	private static String blankToNull(String value) {
+		return value == null || value.isBlank() ? null : value.trim();
+	}
+
+	/**
+	 * Copies only the names and speaker notes, on an athlete kept in memory by a platform.
+	 *
+	 * @return true if a name or the notes changed
+	 */
+	public boolean applyNames(AthleteMetadata metadata) {
+		boolean changed = AthleteMetadataEdit.normalize(this.metadata())
+		        .namesDiffer(AthleteMetadataEdit.normalize(metadata));
+		this.setLastName(metadata.lastName());
+		this.setFirstName(metadata.firstName());
+		this.setPreferredLastName(metadata.preferredLastName());
+		this.setPreferredFirstName(metadata.preferredFirstName());
+		this.setSpeakerNotes(metadata.speakerNotes());
+		return changed;
 	}
 
 	@JsonIgnore
@@ -4708,6 +4839,9 @@ public class Athlete {
 	public void cleanImportedText() {
 		this.lastName = HtmlSanitizer.toPlainText(this.lastName);
 		this.firstName = HtmlSanitizer.toPlainText(this.firstName);
+		this.preferredLastName = HtmlSanitizer.toPlainText(this.preferredLastName);
+		this.preferredFirstName = HtmlSanitizer.toPlainText(this.preferredFirstName);
+		this.speakerNotes = HtmlSanitizer.toPlainText(this.speakerNotes);
 		this.coach = HtmlSanitizer.toPlainText(this.coach);
 		this.custom1 = HtmlSanitizer.cleanFormattedText(this.custom1);
 		this.custom2 = HtmlSanitizer.cleanFormattedText(this.custom2);
@@ -4856,7 +4990,8 @@ public class Athlete {
 
 	/** Raw stored values: the public getters trim names, may fix their case, and derive the eligibility boolean. */
 	AthleteMetadata metadata() {
-		return new AthleteMetadata(this.firstName, this.lastName, this.team, this.federationCodes,
+		return new AthleteMetadata(this.firstName, this.lastName, this.getPreferredFirstName(),
+		        this.getPreferredLastName(), this.getSpeakerNotes(), this.team, this.federationCodes,
 		        this.eligibleForIndividualRanking, this.individualEligibilityStatus, this.extraTime);
 	}
 
@@ -4864,6 +4999,9 @@ public class Athlete {
 	void applyMetadata(AthleteMetadata metadata) {
 		this.firstName = metadata.firstName();
 		this.lastName = metadata.lastName();
+		this.setPreferredFirstName(metadata.preferredFirstName());
+		this.setPreferredLastName(metadata.preferredLastName());
+		this.setSpeakerNotes(metadata.speakerNotes());
 		this.team = metadata.team();
 		this.federationCodes = metadata.federationCodes();
 		this.eligibleForIndividualRanking = metadata.eligibleForIndividualRanking();

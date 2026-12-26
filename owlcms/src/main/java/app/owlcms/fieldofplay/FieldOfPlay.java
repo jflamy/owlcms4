@@ -2810,14 +2810,14 @@ public class FieldOfPlay implements IUnregister {
 	}
 
 	/**
-	 * Saves a name, team, federation, individual-eligibility or extra-time correction while this platform may be
-	 * lifting.
+	 * Saves a name, speaker notes, team, federation, individual-eligibility or extra-time correction while this
+	 * platform may be lifting.
 	 * <p>
 	 * Only the metadata columns are written, so the lift, decision, clock and jury state are not touched and nothing
 	 * is reloaded. The athletes retained here, and the record maps, pick up the change when the lifting order is next
-	 * recomputed, except the extra-time flag, which is applied at once so that the next clock reset uses it. Holding
-	 * the platform monitor serializes this save with the other live writers. Failures propagate; a stale result means
-	 * nothing was written.
+	 * recomputed, except the extra-time flag, which is applied at once so that the next clock reset uses it, and the
+	 * names and speaker notes, which are applied and sent to the displays at once. Holding the platform monitor
+	 * serializes this save with the other live writers. Failures propagate; a stale result means nothing was written.
 	 *
 	 * @param expectedUpdatedAt the metadata stamp the form was opened with
 	 * @param origin            captured on the UI thread where the action started
@@ -2827,6 +2827,9 @@ public class FieldOfPlay implements IUnregister {
 		MetadataSaveResult result = AthleteRepository.saveMetadata(athleteId, metadata, expectedUpdatedAt, origin);
 		if (result.saved()) {
 			this.recordMapsStale = true;
+			if (applyNamesToRetainedAthletes(athleteId, metadata)) {
+				refreshDisplayedNames();
+			}
 			// the next clock reset for this athlete must see the change; the clock already set is not touched
 			if (applyExtraTimeToRetainedAthletes(athleteId, metadata.extraTime())) {
 				pushOutUIEvent(new UIEvent.ExtraTimeChanged(athleteId, metadata.extraTime(), origin, this));
@@ -2840,6 +2843,43 @@ public class FieldOfPlay implements IUnregister {
 	/** Updates the retained athletes in place: their identity matters to the clock and decision logic. */
 	private boolean applyExtraTimeToRetainedAthletes(Long athleteId, boolean extraTime) {
 		boolean changed = false;
+		for (Athlete a : retainedAthletes(athleteId)) {
+			if (a.isExtraTime() != extraTime) {
+				changed = true;
+			}
+			a.setExtraTime(extraTime);
+		}
+		return changed;
+	}
+
+	/** Updates the retained athletes in place, like the extra time. */
+	private boolean applyNamesToRetainedAthletes(Long athleteId, AthleteMetadata metadata) {
+		boolean changed = false;
+		List<Athlete> athletes = retainedAthletes(athleteId);
+		if (getMedals() != null) {
+			getMedals().values().stream().filter(Objects::nonNull).flatMap(List::stream)
+					.filter(a -> a != null && athleteId.equals(a.getId())).forEach(athletes::add);
+		}
+		for (Athlete a : athletes) {
+			changed |= a.applyNames(metadata);
+		}
+		return changed;
+	}
+
+	/**
+	 * Sends the displays the current order, with the clock as it is. While a decision is shown the displays stay on
+	 * the athlete judged: they get the names with the update that follows the decision.
+	 */
+	private void refreshDisplayedNames() {
+		if (getGroup() == null || this.liftingOrder == null || this.liftingOrder.isEmpty()
+				|| this.state == FOPState.DOWN_SIGNAL_VISIBLE || this.state == FOPState.DECISION_VISIBLE) {
+			return;
+		}
+		Athlete nextAthlete = this.liftingOrder.size() > 1 ? this.liftingOrder.get(1) : null;
+		pushLiftingOrderUpdated(getCurAthlete(), nextAthlete, null, true, false, this, null);
+	}
+
+	private List<Athlete> retainedAthletes(Long athleteId) {
 		List<Athlete> retained = new ArrayList<>();
 		for (List<Athlete> list : Arrays.asList(this.liftingOrder, this.displayOrder, this.resultsOrder, this.leaders)) {
 			if (list != null) {
@@ -2848,15 +2888,8 @@ public class FieldOfPlay implements IUnregister {
 		}
 		retained.addAll(Arrays.asList(this.curAthlete, this.nextAthlete, this.previousAthlete, this.clockOwner,
 		        this.athleteUnderReview));
-		for (Athlete a : retained) {
-			if (a != null && athleteId.equals(a.getId())) {
-				if (a.isExtraTime() != extraTime) {
-					changed = true;
-				}
-				a.setExtraTime(extraTime);
-			}
-		}
-		return changed;
+		retained.removeIf(a -> a == null || !athleteId.equals(a.getId()));
+		return retained;
 	}
 
 	public void recomputeRecords(Athlete curAthlete) {

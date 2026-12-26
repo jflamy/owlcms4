@@ -248,7 +248,7 @@ public class DecisionEventAthleteTest {
     private Corrected correctMetadata(Athlete lifter) {
         Athlete stored = AthleteRepository.findById(lifter.getId());
         AthleteMetadata original = AthleteMetadata.from(stored);
-        AthleteMetadata corrected = new AthleteMetadata("Fixed", "Corrected", "Other team", "IWF,EWF",
+        AthleteMetadata corrected = new AthleteMetadata("Fixed", "Corrected", null, null, null, "Other team", "IWF,EWF",
                 original.eligibleForIndividualRanking(), original.individualEligibilityStatus(), original.extraTime());
         AthleteRepository.MetadataSaveResult result = AthleteRepository.saveMetadata(lifter.getId(), corrected,
                 stored.getMetadataUpdatedAt(), AuditOrigin.system("metadata test"));

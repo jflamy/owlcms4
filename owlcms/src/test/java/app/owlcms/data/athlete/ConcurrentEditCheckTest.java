@@ -152,7 +152,7 @@ public class ConcurrentEditCheckTest {
 		cardDraft.setSnatch1Declaration("95");
 
 		AthleteMetadata original = AthleteMetadata.from(platformCopy);
-		AthleteMetadata corrected = new AthleteMetadata("Fixed", "Corrected", "Other team", "IWF,EWF",
+		AthleteMetadata corrected = new AthleteMetadata("Fixed", "Corrected", null, null, null, "Other team", "IWF,EWF",
 		        original.eligibleForIndividualRanking(), original.individualEligibilityStatus(), original.extraTime());
 		AthleteRepository.MetadataSaveResult correction = AthleteRepository.saveMetadata(created.getId(), corrected,
 		        platformCopy.getMetadataUpdatedAt(), AuditOrigin.system("metadata test"));

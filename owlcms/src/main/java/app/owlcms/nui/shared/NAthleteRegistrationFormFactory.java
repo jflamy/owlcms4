@@ -165,6 +165,9 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 	private boolean warningRefreshPending;
 	private Category initialCategory;
 	private TextField lastNameField;
+	private TextField preferredLastNameField;
+	private TextField preferredFirstNameField;
+	private TextField speakerNotesField;
 	private LocalizedIntegerField lotNumberField;
 	private TextField membershipField;
 	private LocalizedIntegerField qualifyingTotalField;
@@ -1190,6 +1193,27 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 		layout.add(title);
 		layout.setColspan(title, NB_COLUMNS);
 
+		this.preferredLastNameField = new TextField();
+		this.preferredLastNameField.setSizeFull();
+		bindField(this.binder.forField(this.preferredLastNameField).withNullRepresentation(""),
+		        this.preferredLastNameField, Athlete::getPreferredLastName, Athlete::setPreferredLastName);
+		layoutAddFormItem(layout, this.preferredLastNameField, Translator.translate("PreferredLastName"));
+
+		this.preferredFirstNameField = new TextField();
+		this.preferredFirstNameField.setSizeFull();
+		bindField(this.binder.forField(this.preferredFirstNameField).withNullRepresentation(""),
+		        this.preferredFirstNameField, Athlete::getPreferredFirstName, Athlete::setPreferredFirstName);
+		layoutAddFormItem(layout, this.preferredFirstNameField, Translator.translate("PreferredFirstName"));
+		layout.add(new Div());
+
+		this.speakerNotesField = new TextField();
+		this.speakerNotesField.setSizeFull();
+		bindField(this.binder.forField(this.speakerNotesField).withNullRepresentation(""), this.speakerNotesField,
+		        Athlete::getSpeakerNotes, Athlete::setSpeakerNotes);
+		FormItem speakerNotesItem = layoutAddFormItem(layout, this.speakerNotesField, Translator.translate("SpeakerNotes"));
+		layout.setColspan(speakerNotesItem, 2);
+		layout.add(new Div());
+
 		this.coachField = new TextField();
 		bindField(this.binder.forField(this.coachField), this.coachField, Athlete::getCoach, Athlete::setCoach);
 		FormItem formItem = layoutAddFormItem(layout, this.coachField, Translator.translate("Coach"));
@@ -1549,6 +1573,9 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 		if (this.metadataWritable) {
 			this.firstNameField.setReadOnly(false);
 			this.lastNameField.setReadOnly(false);
+			this.preferredFirstNameField.setReadOnly(false);
+			this.preferredLastNameField.setReadOnly(false);
+			this.speakerNotesField.setReadOnly(false);
 			this.teamField.setReadOnly(false);
 			this.federationCodesField.setReadOnly(false);
 			this.individualEligibilityField.setReadOnly(false);
@@ -1565,7 +1592,8 @@ public final class NAthleteRegistrationFormFactory extends OwlcmsCrudFormFactory
 			return;
 		}
 		AthleteMetadata values = AthleteMetadataEdit.fromForm(this.firstNameField.getValue(), this.lastNameField.getValue(),
-		        this.teamField.getValue(), this.federationCodesField.getValue(), this.individualEligibilityField.getValue(),
+		        this.preferredFirstNameField.getValue(), this.preferredLastNameField.getValue(),
+		        this.speakerNotesField.getValue(), this.teamField.getValue(), this.federationCodesField.getValue(), this.individualEligibilityField.getValue(),
 		        this.extraTimeField.getValue());
 		this.saveTask.execute(() -> {
 			if (!this.metadataWritable) {

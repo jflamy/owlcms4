@@ -58,7 +58,7 @@ public class ProtocolScenarioSaveTest {
 		}, 0, false);
 
 		AthleteMetadata original = AthleteMetadata.from(athlete);
-		AthleteMetadata corrected = new AthleteMetadata("Fixed", "Corrected", "Other team", "IWF,EWF",
+		AthleteMetadata corrected = new AthleteMetadata("Fixed", "Corrected", null, null, null, "Other team", "IWF,EWF",
 		        original.eligibleForIndividualRanking(), original.individualEligibilityStatus(), original.extraTime());
 		Long stamp;
 		synchronized (fop) {

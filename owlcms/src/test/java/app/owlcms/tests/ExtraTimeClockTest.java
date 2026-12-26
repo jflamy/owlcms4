@@ -404,7 +404,7 @@ public class ExtraTimeClockTest {
     private void setExtraTime(FieldOfPlay fopState, Athlete athlete, boolean extraTime) {
         Athlete stored = AthleteRepository.findById(athlete.getId());
         AthleteMetadata m = AthleteMetadata.from(stored);
-        AthleteMetadata changed = new AthleteMetadata(m.firstName(), m.lastName(), m.team(), m.federationCodes(),
+        AthleteMetadata changed = new AthleteMetadata(m.firstName(), m.lastName(), m.preferredFirstName(), m.preferredLastName(), m.speakerNotes(), m.team(), m.federationCodes(),
                 m.eligibleForIndividualRanking(), m.individualEligibilityStatus(), extraTime);
         assertTrue(fopState.updateAthlete(athlete.getId(), changed, stored.getMetadataUpdatedAt(),
                 AuditOrigin.system("extra time test")).saved());

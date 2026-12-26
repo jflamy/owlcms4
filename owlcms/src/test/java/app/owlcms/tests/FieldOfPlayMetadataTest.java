@@ -20,9 +20,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+
+import com.google.common.eventbus.Subscribe;
 
 import org.junit.After;
 import org.junit.AfterClass;
@@ -61,10 +65,11 @@ import app.owlcms.fieldofplay.MockFieldOfPlay;
 import app.owlcms.init.OwlcmsSession;
 import app.owlcms.init.TestPlatforms;
 import app.owlcms.uievents.BreakType;
+import app.owlcms.uievents.UIEvent;
 
 /**
  * Metadata corrections saved through the platform leave the lift, clock and decision state alone, and are picked up
- * by the next normal recomputation.
+ * by the next normal recomputation, except the names and speaker notes, which are sent to the displays at once.
  */
 public class FieldOfPlayMetadataTest {
 
@@ -147,7 +152,7 @@ public class FieldOfPlayMetadataTest {
             Athlete other = fop.getLiftingOrder().get(1);
             fop.fopEventPost(new FOPEvent.TimeStarted(this));
             Opening opening = AthleteMetadataEdit.open(lifter.getId());
-            AthleteMetadata values = AthleteMetadataEdit.fromForm("Fixed", "Corrected", "Other team", "EWF",
+            AthleteMetadata values = AthleteMetadataEdit.fromForm("Fixed", "Corrected", "", "", "", "Other team", "EWF",
                     EligibleForIndividualRankingStatus.ELIGIBLE, false);
             long sequence = fop.getUiEventSequence();
             int remaining = this.athleteTimer.getTimeRemaining();
@@ -169,7 +174,7 @@ public class FieldOfPlayMetadataTest {
             assertTrue(this.athleteTimer.isRunning());
             assertEquals(remaining, this.athleteTimer.getTimeRemaining());
             assertSame(lifter, fop.getCurAthlete());
-            assertEquals(sequence, fop.getUiEventSequence());
+            assertEquals("the corrected name is sent to the displays once", sequence + 1, fop.getUiEventSequence());
             assertRecordDisplay(fop.getRecordsJson(), false, "IWF");
 
             changeOpeningWeight(fop, other, "70");
@@ -239,9 +244,78 @@ public class FieldOfPlayMetadataTest {
         assertArrayEquals(new Boolean[] { true, null, null }, fop.getRefereeDecision());
         assertArrayEquals(refereeTimes, fop.getRefereeTime());
         assertArrayEquals(new Boolean[] { false, null, null, null, null }, fop.getJuryMemberDecision());
-        assertEquals("metadata saves emit no FOP display/timer events", sequence, fop.getUiEventSequence());
+        assertEquals("the corrected name is sent to the displays once, with no timer event", sequence + 1,
+                fop.getUiEventSequence());
         assertEquals(0, AthleteRepository.findById(lifter.getId()).getAttemptsDone().intValue());
         assertEquals("EWF", AthleteRepository.findById(lifter.getId()).getFederationCodes());
+    }
+
+    @Test
+    public void namesAndSpeakerNotesReachTheDisplaysAtOnce() throws InterruptedException {
+        FieldOfPlay fop = startFop();
+        Athlete lifter = fop.getCurAthlete();
+        fop.fopEventPost(new FOPEvent.TimeStarted(this));
+        int remaining = this.athleteTimer.getTimeRemaining();
+        BlockingQueue<UIEvent.LiftingOrderUpdated> updates = new LinkedBlockingQueue<>();
+        Object recorder = new Object() {
+            @Subscribe
+            public void orderUpdated(UIEvent.LiftingOrderUpdated e) {
+                updates.add(e);
+            }
+        };
+        fop.getUiEventBus().register(recorder);
+
+        long before = fop.getUiEventSequence();
+        assertTrue(savePreferred(fop, lifter, "Sam", "Preferred", "PREF-erd").saved());
+
+        assertSame(lifter, fop.getCurAthlete());
+        assertEquals("PREFERRED, Sam", fop.getCurAthlete().getDisplayFullName());
+        assertEquals("PREFERRED, Sam (PREF-erd)", fop.getCurAthlete().getSpeakerFullName());
+        assertEquals("one display update", before + 1, fop.getUiEventSequence());
+        UIEvent.LiftingOrderUpdated update = updates.poll(3, TimeUnit.SECONDS);
+        assertNotNull("the displays receive the update", update);
+        assertSame(lifter, update.getAthlete());
+        assertTrue(update.isTimerShouldRun());
+        assertEquals(FOPState.TIME_RUNNING, fop.getState());
+        assertTrue(this.athleteTimer.isRunning());
+        assertEquals(remaining, this.athleteTimer.getTimeRemaining());
+
+        long sequence = fop.getUiEventSequence();
+        Athlete stored = AthleteRepository.findById(lifter.getId());
+        AthleteMetadata same = AthleteMetadata.from(stored);
+        AthleteMetadata federationOnly = new AthleteMetadata(same.firstName(), same.lastName(),
+                same.preferredFirstName(), same.preferredLastName(), same.speakerNotes(), same.team(), "EWF",
+                same.eligibleForIndividualRanking(), same.individualEligibilityStatus(), same.extraTime());
+        assertTrue(fop.updateAthlete(lifter.getId(), federationOnly, stored.getMetadataUpdatedAt(),
+                AuditOrigin.system("metadata test")).saved());
+        assertEquals("no display update when the names are the same", sequence, fop.getUiEventSequence());
+    }
+
+    @Test
+    public void namesSavedWhileADecisionIsShownWaitForTheNextUpdate() {
+        FieldOfPlay fop = startFop();
+        Athlete lifter = fop.getCurAthlete();
+        for (FOPState shown : List.of(FOPState.DOWN_SIGNAL_VISIBLE, FOPState.DECISION_VISIBLE)) {
+            fop.setState(shown);
+            long sequence = fop.getUiEventSequence();
+
+            assertTrue(savePreferred(fop, lifter, "Sam", shown.name(), null).saved());
+
+            assertEquals(sequence, fop.getUiEventSequence());
+            assertEquals(shown.name(), fop.getCurAthlete().getDisplayLastName());
+        }
+    }
+
+    private MetadataSaveResult savePreferred(FieldOfPlay fop, Athlete athlete, String preferredFirstName,
+            String preferredLastName, String speakerNotes) {
+        Athlete stored = AthleteRepository.findById(athlete.getId());
+        AthleteMetadata original = AthleteMetadata.from(stored);
+        return fop.updateAthlete(athlete.getId(),
+                new AthleteMetadata(original.firstName(), original.lastName(), preferredFirstName, preferredLastName,
+                        speakerNotes, original.team(), original.federationCodes(),
+                        original.eligibleForIndividualRanking(), original.individualEligibilityStatus(),
+                        original.extraTime()),
+                stored.getMetadataUpdatedAt(), AuditOrigin.system("metadata test"));
     }
 
     @Test
@@ -254,7 +328,7 @@ public class FieldOfPlayMetadataTest {
 
         MetadataSaveResult first = fop.updateAthlete(lifter.getId(), corrected(stored, "IWF"), openedWith, origin);
         MetadataSaveResult second = fop.updateAthlete(lifter.getId(),
-                new AthleteMetadata("Other", "Person", "Elsewhere", "IWF", true, null, false), openedWith, origin);
+                new AthleteMetadata("Other", "Person", null, null, null, "Elsewhere", "IWF", true, null, false), openedWith, origin);
 
         assertTrue(first.saved());
         assertTrue(second.stale());
@@ -320,7 +394,7 @@ public class FieldOfPlayMetadataTest {
 
         assertTrue(saveCorrection(fop, lifter, "EWF").saved());
 
-        assertEquals(sequence, fop.getUiEventSequence());
+        assertEquals("the corrected name is sent to the displays once", sequence + 1, fop.getUiEventSequence());
         assertEquals(display, fop.getRecordsJson());
         assertEquals(evidence, fop.getChallengedRecords());
         fop.fopEventPost(new FOPEvent.ExplicitDecision(lifter, this, true, true, true, true));
@@ -351,7 +425,7 @@ public class FieldOfPlayMetadataTest {
         MetadataSaveResult saved = saveCorrection(fop, lifter, "EWF");
 
         assertTrue(saved.saved());
-        assertEquals(sequence, fop.getUiEventSequence());
+        assertEquals("the corrected name is sent to the displays once", sequence + 1, fop.getUiEventSequence());
         assertEquals(FOPState.BREAK, fop.getState());
         assertEquals(BreakType.JURY, fop.getBreakType());
         assertTrue(fop.isPanelVoteOpen());
@@ -428,7 +502,7 @@ public class FieldOfPlayMetadataTest {
 
         assertTrue(saveCorrection(fop, lifter, "EWF").saved());
 
-        assertEquals("saving metadata does not refresh the display", sequence, fop.getUiEventSequence());
+        assertEquals("the corrected name is sent to the displays once", sequence + 1, fop.getUiEventSequence());
         assertEquals(originalDisplay, fop.getRecordsJson());
         assertEquals(challenges, fop.getChallengedRecords());
         changeOpeningWeight(fop, other, "70");
@@ -545,7 +619,7 @@ public class FieldOfPlayMetadataTest {
 
     private static AthleteMetadata corrected(Athlete stored, String federations, String firstName) {
         AthleteMetadata original = AthleteMetadata.from(stored);
-        return new AthleteMetadata(firstName, "Corrected", "Other team", federations,
+        return new AthleteMetadata(firstName, "Corrected", null, null, null, "Other team", federations,
                 original.eligibleForIndividualRanking(), original.individualEligibilityStatus(), original.extraTime());
     }
 

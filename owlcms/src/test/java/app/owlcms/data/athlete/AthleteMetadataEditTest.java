@@ -78,12 +78,12 @@ public class AthleteMetadataEditTest {
 	@Test
 	public void normalizationTrimsAndMakesTheEligibilityStatusExplicit() {
 		AthleteMetadata eligible = AthleteMetadataEdit
-		        .normalize(new AthleteMetadata("  Ann ", " Lee", null, " IWF ", true, null, false));
-		assertEquals(new AthleteMetadata("Ann", "Lee", "", "IWF", true, EligibleForIndividualRankingStatus.ELIGIBLE, false),
+		        .normalize(new AthleteMetadata("  Ann ", " Lee", "", "", "", null, " IWF ", true, null, false));
+		assertEquals(new AthleteMetadata("Ann", "Lee", "", "", "", "", "IWF", true, EligibleForIndividualRankingStatus.ELIGIBLE, false),
 		        eligible);
 
 		AthleteMetadata invited = AthleteMetadataEdit
-		        .normalize(new AthleteMetadata("Ann", "Lee", "T", null, false, null, false));
+		        .normalize(new AthleteMetadata("Ann", "Lee", "", "", "", "T", null, false, null, false));
 		assertEquals(EligibleForIndividualRankingStatus.OOC_INVITED, invited.individualEligibilityStatus());
 		assertFalse(invited.eligibleForIndividualRanking());
 		assertEquals("", invited.federationCodes());
@@ -91,13 +91,13 @@ public class AthleteMetadataEditTest {
 
 	@Test
 	public void theBooleanAlwaysFollowsTheStatus() {
-		assertFalse(AthleteMetadataEdit.fromForm("A", "B", "T", "IWF",
+		assertFalse(AthleteMetadataEdit.fromForm("A", "B", "", "", "", "T", "IWF",
 		        EligibleForIndividualRankingStatus.DSQ_DOPING, false).eligibleForIndividualRanking());
-		assertTrue(AthleteMetadataEdit.fromForm("A", "B", "T", "IWF",
+		assertTrue(AthleteMetadataEdit.fromForm("A", "B", "", "", "", "T", "IWF",
 		        EligibleForIndividualRankingStatus.ELIGIBLE, false).eligibleForIndividualRanking());
-		assertFalse(AthleteMetadataEdit.normalize(new AthleteMetadata("A", "B", "T", "IWF", true,
+		assertFalse(AthleteMetadataEdit.normalize(new AthleteMetadata("A", "B", "", "", "", "T", "IWF", true,
 		        EligibleForIndividualRankingStatus.OOC_OTHER, false)).eligibleForIndividualRanking());
-		assertThrows(NullPointerException.class, () -> AthleteMetadataEdit.fromForm("A", "B", "T", "IWF", null, false));
+		assertThrows(NullPointerException.class, () -> AthleteMetadataEdit.fromForm("A", "B", "", "", "", "T", "IWF", null, false));
 	}
 
 	@Test
@@ -110,7 +110,8 @@ public class AthleteMetadataEditTest {
 
 		Opening opening = AthleteMetadataEdit.open(legacy.getId());
 		AthleteMetadata fromUntouchedForm = AthleteMetadataEdit.fromForm(opening.values().firstName(),
-		        opening.values().lastName(), opening.values().team(), opening.values().federationCodes(),
+		        opening.values().lastName(), opening.values().preferredFirstName(),
+		        opening.values().preferredLastName(), opening.values().speakerNotes(), opening.values().team(), opening.values().federationCodes(),
 		        opening.values().individualEligibilityStatus(),
 		        opening.values().extraTime());
 
@@ -123,7 +124,7 @@ public class AthleteMetadataEditTest {
 	public void openingReadsTheStoredRowAndItsStamp() {
 		Athlete created = stored("Opening");
 		MetadataSaveResult changed = AthleteRepository.saveMetadata(created.getId(),
-		        new AthleteMetadata("Fixed", "Opening", "Team B", "EWF", true,
+		        new AthleteMetadata("Fixed", "Opening", "", "", "", "Team B", "EWF", true,
 		                EligibleForIndividualRankingStatus.ELIGIBLE, false),
 		        created.getMetadataUpdatedAt(), ORIGIN);
 		assertTrue(changed.saved());
@@ -148,7 +149,7 @@ public class AthleteMetadataEditTest {
 	public void aSaveWithNoPlatformWritesOnlyMetadata() {
 		Athlete created = stored("Offline");
 		Opening opening = AthleteMetadataEdit.open(created.getId());
-		AthleteMetadata values = AthleteMetadataEdit.fromForm("Ann", "Offline", "Team B", "IWF, EWF",
+		AthleteMetadata values = AthleteMetadataEdit.fromForm("Ann", "Offline", "", "", "", "Team B", "IWF, EWF",
 		        EligibleForIndividualRankingStatus.OOC_INVITED, false);
 
 		MetadataSaveResult result = AthleteMetadataEdit.save(opening, values, ORIGIN);
@@ -166,9 +167,9 @@ public class AthleteMetadataEditTest {
 		Opening first = AthleteMetadataEdit.open(created.getId());
 		Opening second = AthleteMetadataEdit.open(created.getId());
 
-		assertTrue(AthleteMetadataEdit.save(first, AthleteMetadataEdit.fromForm("One", "Stale", "T1", "IWF",
+		assertTrue(AthleteMetadataEdit.save(first, AthleteMetadataEdit.fromForm("One", "Stale", "", "", "", "T1", "IWF",
 		        EligibleForIndividualRankingStatus.ELIGIBLE, false), ORIGIN).saved());
-		MetadataSaveResult refused = AthleteMetadataEdit.save(second, AthleteMetadataEdit.fromForm("Two", "Stale",
+		MetadataSaveResult refused = AthleteMetadataEdit.save(second, AthleteMetadataEdit.fromForm("Two", "Stale", "", "", "",
 		        "T2", "EWF", EligibleForIndividualRankingStatus.ELIGIBLE, false), ORIGIN);
 
 		assertTrue(refused.stale());
@@ -186,7 +187,7 @@ public class AthleteMetadataEditTest {
 		lifting.setSnatch1Declaration("95");
 		AthleteRepository.saveNoMetadata(lifting);
 
-		MetadataSaveResult result = AthleteMetadataEdit.save(opening, AthleteMetadataEdit.fromForm("Ann", "Lifting",
+		MetadataSaveResult result = AthleteMetadataEdit.save(opening, AthleteMetadataEdit.fromForm("Ann", "Lifting", "", "", "",
 		        "Team B", "IWF", EligibleForIndividualRankingStatus.ELIGIBLE, false), ORIGIN);
 
 		assertTrue(result.saved());
@@ -202,7 +203,7 @@ public class AthleteMetadataEditTest {
 
 		Opening opening = AthleteMetadataEdit.open(legacy.getId());
 		assertNull(opening.updatedAt());
-		MetadataSaveResult result = AthleteMetadataEdit.save(opening, AthleteMetadataEdit.fromForm("Ann", "NoStamp",
+		MetadataSaveResult result = AthleteMetadataEdit.save(opening, AthleteMetadataEdit.fromForm("Ann", "NoStamp", "", "", "",
 		        "Team B", "IWF", EligibleForIndividualRankingStatus.ELIGIBLE, false), ORIGIN);
 
 		assertTrue(result.saved());

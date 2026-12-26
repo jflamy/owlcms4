@@ -22,6 +22,9 @@ public final class AthleteDiff {
 		}
 		values.put("lastName", athlete.getLastName());
 		values.put("firstName", athlete.getFirstName());
+		values.put("preferredLastName", athlete.getPreferredLastName());
+		values.put("preferredFirstName", athlete.getPreferredFirstName());
+		values.put("speakerNotes", athlete.getSpeakerNotes());
 		values.put("team", athlete.getTeam());
 		values.put("federationCodes", athlete.getFederationCodes());
 		values.put("gender", athlete.getGender());

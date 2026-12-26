@@ -8,6 +8,7 @@ package app.owlcms.nui.shared;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -100,6 +101,16 @@ public final class AthleteMetadataForm {
 		firstName.setValue(initial.firstName());
 		firstName.setWidthFull();
 
+		TextField preferredLastName = new TextField();
+		preferredLastName.setValue(Objects.requireNonNullElse(initial.preferredLastName(), ""));
+		preferredLastName.setWidthFull();
+		TextField preferredFirstName = new TextField();
+		preferredFirstName.setValue(Objects.requireNonNullElse(initial.preferredFirstName(), ""));
+		preferredFirstName.setWidthFull();
+		TextField speakerNotes = new TextField();
+		speakerNotes.setValue(Objects.requireNonNullElse(initial.speakerNotes(), ""));
+		speakerNotes.setWidthFull();
+
 		ComboBox<String> team = new ComboBox<>();
 		List<String> allTeams = new ArrayList<>(AthleteRepository.findAllTeams());
 		allTeams.sort(new NaturalOrderComparator<>());
@@ -125,13 +136,17 @@ public final class AthleteMetadataForm {
 		Checkbox extraTime = new Checkbox(Translator.translate("Athlete.ExtraTime"));
 		extraTime.setValue(initial.extraTime());
 		Supplier<AthleteMetadata> currentValues = () -> AthleteMetadataEdit.fromForm(firstName.getValue(),
-		        lastName.getValue(), team.getValue(), federationCodes.getValue(), eligibility.getValue(),
+		        lastName.getValue(), preferredFirstName.getValue(), preferredLastName.getValue(),
+		        speakerNotes.getValue(), team.getValue(), federationCodes.getValue(), eligibility.getValue(),
 		        extraTime.getValue());
 
 		FormLayout layout = new FormLayout();
 		layout.setResponsiveSteps(new ResponsiveStep("0", 1));
 		layout.addFormItem(lastName, Translator.translate("LastName"));
 		layout.addFormItem(firstName, Translator.translate("FirstName"));
+		layout.addFormItem(preferredLastName, Translator.translate("PreferredLastName"));
+		layout.addFormItem(preferredFirstName, Translator.translate("PreferredFirstName"));
+		layout.addFormItem(speakerNotes, Translator.translate("SpeakerNotes"));
 		layout.addFormItem(team, Translator.translate("Team"));
 		layout.addFormItem(federationCodes, Translator.translate("Registration.Federations"));
 		layout.addFormItem(eligibility, Translator.translate("Eligibility.Status"));
@@ -188,6 +203,9 @@ public final class AthleteMetadataForm {
 		save.setVisible(editable);
 		lastName.setReadOnly(!editable);
 		firstName.setReadOnly(!editable);
+		preferredLastName.setReadOnly(!editable);
+		preferredFirstName.setReadOnly(!editable);
+		speakerNotes.setReadOnly(!editable);
 		team.setReadOnly(!editable);
 		federationCodes.setReadOnly(!editable);
 		eligibility.setReadOnly(!editable);

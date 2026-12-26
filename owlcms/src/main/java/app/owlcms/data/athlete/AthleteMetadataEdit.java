@@ -14,7 +14,7 @@ import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.init.OwlcmsFactory;
 
 /**
- * Editing of the name, team, record federations, individual eligibility and extra countdown time of an athlete,
+ * Editing of the names, speaker notes, team, record federations, individual eligibility and extra countdown time of an athlete,
  * without touching lifting data. The restricted metadata form uses this class: it opens from the stored row and saves
  * under the monitor of the platform holding the athlete's session.
  */
@@ -52,7 +52,7 @@ public final class AthleteMetadataEdit {
 	}
 
 	/**
-	 * The values the form shows and saves: names, federation codes trimmed, no null team, an explicit eligibility
+	 * The values the form shows and saves: names, notes, federation codes trimmed, no null team, an explicit eligibility
 	 * status (a legacy row with only the boolean gets the status that boolean implies), and the boolean derived from
 	 * the status.
 	 */
@@ -61,16 +61,18 @@ public final class AthleteMetadataEdit {
 		        ? raw.individualEligibilityStatus()
 		        : (raw.eligibleForIndividualRanking() ? EligibleForIndividualRankingStatus.ELIGIBLE
 		                : EligibleForIndividualRankingStatus.OOC_INVITED);
-		return new AthleteMetadata(trim(raw.firstName()), trim(raw.lastName()), trim(raw.team()),
-		        trim(raw.federationCodes()), status.isInclusion(), status, raw.extraTime());
+		return new AthleteMetadata(trim(raw.firstName()), trim(raw.lastName()), raw.preferredFirstName(),
+		        raw.preferredLastName(), raw.speakerNotes(), trim(raw.team()), trim(raw.federationCodes()),
+		        status.isInclusion(), status, raw.extraTime());
 	}
 
 	/** The values entered in the form. */
-	public static AthleteMetadata fromForm(String firstName, String lastName, String team, String federationCodes,
+	public static AthleteMetadata fromForm(String firstName, String lastName, String preferredFirstName,
+	        String preferredLastName, String speakerNotes, String team, String federationCodes,
 	        EligibleForIndividualRankingStatus status, boolean extraTime) {
 		Objects.requireNonNull(status, "Eligibility status");
-		return normalize(new AthleteMetadata(firstName, lastName, team, federationCodes, status.isInclusion(), status,
-		        extraTime));
+		return normalize(new AthleteMetadata(firstName, lastName, preferredFirstName, preferredLastName, speakerNotes,
+		        team, federationCodes, status.isInclusion(), status, extraTime));
 	}
 
 	/**

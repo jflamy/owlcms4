@@ -80,7 +80,7 @@ public class AthleteMetadataSaveTest {
 	}
 
 	private static AthleteMetadata metadata(String lastName) {
-		return new AthleteMetadata("Fixed", lastName, "Team B", "IWF,EWF", true,
+		return new AthleteMetadata("Fixed", lastName, null, null, null, "Team B", "IWF,EWF", true,
 		        EligibleForIndividualRankingStatus.ELIGIBLE, false);
 	}
 

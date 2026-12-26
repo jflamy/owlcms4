@@ -618,6 +618,41 @@ public class XAthlete extends Athlete {
 		return this.a.getFirstAttemptedLiftTime();
 	}
 
+	@Override
+	public String getPreferredLastName() {
+		return this.a.getPreferredLastName();
+	}
+
+	@Override
+	public String getPreferredFirstName() {
+		return this.a.getPreferredFirstName();
+	}
+
+	@Override
+	public String getSpeakerNotes() {
+		return this.a.getSpeakerNotes();
+	}
+
+	@Override
+	public void setPreferredLastName(String preferredLastName) {
+		this.a.setPreferredLastName(preferredLastName);
+	}
+
+	@Override
+	public void setPreferredFirstName(String preferredFirstName) {
+		this.a.setPreferredFirstName(preferredFirstName);
+	}
+
+	@Override
+	public void setSpeakerNotes(String speakerNotes) {
+		this.a.setSpeakerNotes(speakerNotes);
+	}
+
+	@Override
+	public boolean applyNames(AthleteMetadata metadata) {
+		return this.a.applyNames(metadata);
+	}
+
 	/**
 	 * @return
 	 * @see app.owlcms.data.athlete.Athlete#getFirstName()
