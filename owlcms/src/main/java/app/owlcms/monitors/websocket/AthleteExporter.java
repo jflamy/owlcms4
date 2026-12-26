@@ -301,7 +301,7 @@ public class AthleteExporter {
 		displayInfo.put("cattempts", cattemptsList);
 
 		// Basic display fields
-		displayInfo.put("fullName", athlete.getFullName() != null ? athlete.getFullName() : "");
+		displayInfo.put("fullName", athlete.getDisplayFullName() != null ? athlete.getDisplayFullName() : "");
 		displayInfo.put("teamName", athlete.getTeam() != null ? athlete.getTeam() : "");
 		displayInfo.put("yearOfBirth", athlete.getYearOfBirth() != null ? athlete.getYearOfBirth().toString() : "");
 		displayInfo.put("gender", athlete.getGender() != null ? athlete.getGender().toString() : "");

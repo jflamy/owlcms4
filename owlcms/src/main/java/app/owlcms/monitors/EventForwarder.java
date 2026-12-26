@@ -1072,8 +1072,8 @@ public class EventForwarder implements BreakDisplay, HasBoardMode, IUnregister {
 			mapPut(sb, "decisionEventType", "JURY_DECISION");
 			mapPut(sb, "juryDecision", det.name());
 			mapPut(sb, "juryReversal", e.getReversal().toString());
-			mapPut(sb, "athleteFull", e.getAthlete().getFullName());
-			mapPut(sb, "athleteAbbreviated", e.getAthlete().getAbbreviatedName());
+			mapPut(sb, "athleteFull", e.getAthlete().getDisplayFullName());
+			mapPut(sb, "athleteAbbreviated", e.getAthlete().getDisplayAbbreviatedName());
 			mapPut(sb, "waitForAnnouncer", Boolean.toString(e.isWaitForAnnouncer()));
 			mapPut(sb, "recordKind", getFop().getLastChallengedRecords().isEmpty() ? "none" : (e.getNewRecord() ? "new" : "denied"));
 			if (e.getActualLift() != null) {
@@ -1559,7 +1559,7 @@ public class EventForwarder implements BreakDisplay, HasBoardMode, IUnregister {
 		if (a != null && a.getAttemptsDone() < 6) {
 			if (!leaveTopAlone) {
 				logger.trace("ef updating top {}", a.getFullName());
-				setFullName(a.getFullName());
+				setFullName(a.getDisplayFullName());
 				setTeamName(a.getTeam());
 				setStartNumber(a.getStartNumber());
 				String formattedAttempt = formatAttempt(a.getAttemptsDone());
@@ -1632,7 +1632,7 @@ public class EventForwarder implements BreakDisplay, HasBoardMode, IUnregister {
 	private void getAthleteJson(Athlete a, ObjectNode ja, Category curCat, int liftOrderRank) {
 		String category;
 		category = curCat != null ? curCat.getNameWithAgeGroup() : "";
-		ja.put("fullName", a.getFullName() != null ? a.getFullName() : "");
+		ja.put("fullName", a.getDisplayFullName() != null ? a.getDisplayFullName() : "");
 		ja.put("teamName", a.getTeam() != null ? a.getTeam() : "");
 		ja.put("yearOfBirth", a.getYearOfBirth() != null ? a.getYearOfBirth().toString() : "");
 		Integer startNumber = a.getStartNumber();

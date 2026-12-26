@@ -91,7 +91,7 @@ public class MarshallContent extends AthleteGridContent implements HasDynamicTit
 			final String filterValue;
 			if (this.lastNameFilter.getValue() != null) {
 				filterValue = this.lastNameFilter.getValue().toLowerCase();
-				return fop.getLiftingOrder().stream().filter(a -> a.getLastName().toLowerCase().startsWith(filterValue))
+				return fop.getLiftingOrder().stream().filter(a -> a.lastNameStartsWith(filterValue))
 				        .collect(Collectors.toList());
 			} else {
 				return fop.getLiftingOrder();
@@ -144,7 +144,7 @@ public class MarshallContent extends AthleteGridContent implements HasDynamicTit
 			hideLiveDecisions();
 
 			int d = e.decision ? 1 : 0;
-			String text = "["+e.getAthlete().getStartNumber()+"] "+Translator.translate("NoLift_GoodLift", d, e.getAthlete().getFullName());
+			String text = "["+e.getAthlete().getStartNumber()+"] "+Translator.translate("NoLift_GoodLift", d, e.getAthlete().getDisplayFullName());
 
 			Notification n = new Notification();
 			String themeName = e.decision ? "success" : "error";

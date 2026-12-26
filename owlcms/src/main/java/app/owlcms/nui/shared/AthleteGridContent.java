@@ -330,7 +330,7 @@ public abstract class AthleteGridContent extends BaseContent
 		if (athleteStartNumber == null || athleteStartNumber <= 0) {
 			dialogStartNumber.setTitle(Translator.translate("StartNumbersNotSet"));
 		}
-		Span athleteName = new Span(athlete.getAbbreviatedName());
+		Span athleteName = new Span(athlete.getDisplayAbbreviatedName());
 		athleteName.getStyle().set("font-size", "var(--lumo-font-size-xl)").set("font-weight", "bold");
 		HorizontalLayout athleteLine = new HorizontalLayout(dialogStartNumber, athleteName);
 		athleteLine.setAlignItems(FlexComponent.Alignment.CENTER);
@@ -479,14 +479,14 @@ public abstract class AthleteGridContent extends BaseContent
 		return LitRenderer.<Athlete>of(
 		        "<div class='${item.nameClass}'>${item.name}</div>")
 		        .withProperty("nameClass", (a) -> computeNameClass(a))
-		        .withProperty("name", Athlete::getFirstName);
+		        .withProperty("name", Athlete::getDisplayFirstName);
 	}
 
 	private static Renderer<Athlete> createLastNameRenderer() {
 		return LitRenderer.<Athlete>of(
 		        "<div class='${item.nameClass}'>${item.name}</div>")
 		        .withProperty("nameClass", (a) -> computeNameClass(a))
-		        .withProperty("name", a -> a.getLastName().toUpperCase());
+		        .withProperty("name", a -> a.getDisplayLastName().toUpperCase());
 	}
 
 	protected TimerElement breakTimerElement;
@@ -812,7 +812,7 @@ public abstract class AthleteGridContent extends BaseContent
 			final String filterValue;
 			if (this.lastNameFilter.getValue() != null) {
 				filterValue = this.lastNameFilter.getValue().toLowerCase();
-				return fop.getDisplayOrder().stream().filter(a -> a.getLastName().toLowerCase().startsWith(filterValue))
+				return fop.getDisplayOrder().stream().filter(a -> a.lastNameStartsWith(filterValue))
 				        .collect(Collectors.toList());
 			} else {
 				return fop.getDisplayOrder();
@@ -1127,7 +1127,7 @@ public abstract class AthleteGridContent extends BaseContent
 		int previousAttemptNo = e.getAthlete().getAttemptsDone() - 1;
 		boolean good = e.getDeliberationEventType() == JuryDeliberationEventType.GOOD_LIFT;
 		String text = Translator.translate(good ? "JuryNotification.GoodLift" : "JuryNotification.BadLift",
-		        reversalText, e.getAthlete().getFullName(), previousAttemptNo % 3 + 1);
+		        reversalText, e.getAthlete().getDisplayFullName(), previousAttemptNo % 3 + 1);
 		String reason = JuryRejectionReasons.label(e.getReasonCode());
 		if (reason != null) {
 			text = text + " \u2014 " + reason;
@@ -1832,11 +1832,24 @@ public abstract class AthleteGridContent extends BaseContent
 	}
 
 	protected void doNotification(String text, String theme, String diagnosticTag) {
+		doNotification(text, null, theme, diagnosticTag);
+	}
+
+	/**
+	 * @param text  can contain HTML, comes from the translations
+	 * @param notes plain text shown on its own line under the text, null if there is none
+	 */
+	protected void doNotification(String text, String notes, String theme, String diagnosticTag) {
 		Notification n = new Notification();
 		n.addThemeNames(theme.split(" "));
 		n.setDuration(6000);
 		Div label = new Div();
-		label.getElement().setProperty("innerHTML", text);
+		Div message = new Div();
+		message.getElement().setProperty("innerHTML", text);
+		label.add(message);
+		if (notes != null) {
+			label.add(new Div(notes));
+		}
 		label.addClickListener((event) -> n.close());
 
 		if (isCenterNotifications()) {
@@ -2141,9 +2154,9 @@ public abstract class AthleteGridContent extends BaseContent
 			// attemptsDone);
 			if (athlete != null && attemptsDone < 6) {
 				if (!this.initialBar) {
-					String lastName2 = athlete.getLastName();
+					String lastName2 = athlete.getDisplayLastName();
 					this.lastName.setText(lastName2 != null ? lastName2.toUpperCase() : "");
-					String firstName2 = athlete.getFirstName();
+					String firstName2 = athlete.getDisplayFirstName();
 					this.firstName.setText(firstName2 != null ? firstName2 : "");
 					Integer startNumber2 = athlete.getStartNumber();
 					String startNumberText = (startNumber2 != null && startNumber2 > 0 ? startNumber2.toString()
@@ -2547,13 +2560,13 @@ public abstract class AthleteGridContent extends BaseContent
 			String diagnosticTag = null;
 			int declaring = curDisplayAthlete.isDeclaring();
 			if (declaring > 0) {
-				text = Translator.translate("Declaration_current_athlete_with_change", curDisplayAthlete.getFullName());
+				text = Translator.translate("Declaration_current_athlete_with_change", curDisplayAthlete.getDisplayFullName());
 				diagnosticTag = "declaration[currentWithChange]";
 			} else if (declaring == 0) {
-				text = Translator.translate("Declaration_current_athlete", curDisplayAthlete.getFullName());
+				text = Translator.translate("Declaration_current_athlete", curDisplayAthlete.getDisplayFullName());
 				diagnosticTag = "declaration[current]";
 			} else {
-				text = Translator.translate("Weight_change_current_athlete", curDisplayAthlete.getFullName());
+				text = Translator.translate("Weight_change_current_athlete", curDisplayAthlete.getDisplayFullName());
 				diagnosticTag = "marshalWeightChange[currentAthlete]";
 			}
 			if (text != null && !ackDialogIsOpened()) {
@@ -2581,14 +2594,19 @@ public abstract class AthleteGridContent extends BaseContent
 			}
 
 			if (e instanceof UIEvent.LiftingOrderUpdated && curDisplayAthlete != null && !curDisplayAthlete.equals(curAthlete)) {
-				String text = Translator.translate("ChangeOfAthlete", curAthlete.getFullName());
+				String text = Translator.translate("ChangeOfAthlete", curAthlete.getDisplayFullName());
 				if (text != null && !ackDialogIsOpened()) {
-					doNotification(text, "warning", "changeOfAthlete");
+					doNotification(text, changeOfAthleteNotes(curAthlete), "warning", "changeOfAthlete");
 				}
 			}
 				
 		}
 
+	}
+
+	/** @return what to show under the name of the athlete being called, null if nothing. Overridden for the speaker. */
+	protected String changeOfAthleteNotes(Athlete athlete) {
+		return null;
 	}
 
 	public boolean ackDialogIsOpened() {

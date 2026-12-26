@@ -1623,7 +1623,7 @@ public class UIEvent {
 			String title = Translator.translate(
 			        "Scoreboard." + (this.newRecord ? "NewRecord(s)" : "RecordAttempt(s)"), this.records.size());
 			return Translator.translate("RecordNotification.Title", title, this.newRecordValue,
-			        getAthlete().getFullName());
+			        getAthlete().getDisplayFullName());
 		}
 
 		public boolean isNewRecord() {

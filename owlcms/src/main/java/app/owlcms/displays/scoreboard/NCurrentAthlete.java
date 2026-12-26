@@ -483,7 +483,7 @@ public class NCurrentAthlete extends LowerThird {
 		if (mode == BoardMode.SESSION_DONE) {
 			builder.fullName(group != null ? Translator.translate("Group_number_done", group.toString()) : "");
 		} else if (mode == BoardMode.CURRENT_ATHLETE && athlete != null) {
-			builder.fullName(athlete.getFullName())
+			builder.fullName(athlete.getDisplayFullName())
 			        .team(formatTeam(athlete))
 			        .lift(formatAttempt(attemptedLift ? fop.getLiftsDoneAtLastStart() : athlete.getAttemptsDone()));
 		} else if (mode == BoardMode.WAIT) {
@@ -511,7 +511,7 @@ public class NCurrentAthlete extends LowerThird {
 		        .juryDecisions(lights(review.jury()))
 		        .juryLabel(statusText(review))
 		        .verdict(review.verdict(), verdictText(review), verdictRule(review))
-		        .fullName(athlete.getFullName())
+		        .fullName(athlete.getDisplayFullName())
 		        .team(formatTeam(athlete))
 		        .lift(formatAttempt(liftIndex))
 		        .snIndicators(indicators.snIndicators)

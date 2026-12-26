@@ -1337,7 +1337,7 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 		}
 		this.reviewStartNumber
 		        .setText(athlete.getStartNumber() != null ? athlete.getStartNumber().toString() : "-");
-		this.reviewName.setText(athlete.getFullName() != null ? athlete.getFullName() : "");
+		this.reviewName.setText(athlete.getDisplayFullName() != null ? athlete.getDisplayFullName() : "");
 		this.reviewAttempt.setText(formatReviewAttempt(athlete));
 		Integer weight = athlete.getNextAttemptRequestedWeight();
 		String kgSymbol = Translator.translate("KgSymbol");

@@ -133,7 +133,7 @@ public class WodBoard extends LitTemplate implements DisplayParameters, SafeEven
                     ObjectNode ja = JsonUtils.object();
                     if (displayOrder != null && i < displayOrder.size()) {
                         var a = displayOrder.get(i);
-                        ja.put("name", a.getFullName());
+                        ja.put("name", a.getDisplayFullName());
                         ja.put("club", a.getTeam());
                     } else {
                         ja.put("name", "");

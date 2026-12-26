@@ -1143,7 +1143,9 @@ public class MQTTMonitor extends Thread implements IUnregister, SafeEventBusRegi
 
 			if (currentAthlete != null) {
 				Map<String, Object> payload = new TreeMap<>();
+				// the replay files are named after the registration name, the replay screens show the display name
 				payload.put("athleteName", currentAthlete.getFullName());
+				payload.put("displayName", currentAthlete.getDisplayFullName());
 				payload.put("liftType", liftType.toString());
 				payload.put("attemptNumber", attemptNumber);
 				payload.put("session", getFop().getGroup().getName());
@@ -1314,6 +1316,7 @@ public class MQTTMonitor extends Thread implements IUnregister, SafeEventBusRegi
 
 			Map<String, Object> payload = new TreeMap<>();
 			payload.put("athleteName", currentAthlete.getFullName());
+			payload.put("displayName", currentAthlete.getDisplayFullName());
 			payload.put("liftType", liftType.toString());
 			payload.put("attemptNumber", attemptNumber);
 			payload.put("session", group.getName());
@@ -1927,7 +1930,7 @@ public class MQTTMonitor extends Thread implements IUnregister, SafeEventBusRegi
 		}
 		Athlete athlete = e.getAthlete();
 		Map<String, Object> payload = new TreeMap<>();
-		payload.put("athleteName", athlete == null ? "" : athlete.getFullName());
+		payload.put("athleteName", athlete == null ? "" : athlete.getDisplayFullName());
 		payload.put("displayName", athlete == null ? "" : formatPlaywrightDisplayName(athlete));
 		payload.put("attempt", athlete == null ? "" : formatPlaywrightAttempt(athlete));
 		payload.put("attemptNumber", athlete == null ? null : athlete.getAttemptNumber());
@@ -1966,8 +1969,8 @@ public class MQTTMonitor extends Thread implements IUnregister, SafeEventBusRegi
 	}
 
 	private String formatPlaywrightDisplayName(Athlete athlete) {
-		String lastName = athlete.getLastName() == null ? "" : athlete.getLastName().toUpperCase();
-		String firstName = athlete.getFirstName() == null ? "" : athlete.getFirstName();
+		String lastName = athlete.getDisplayLastName() == null ? "" : athlete.getDisplayLastName().toUpperCase();
+		String firstName = athlete.getDisplayFirstName() == null ? "" : athlete.getDisplayFirstName();
 		Integer startNumber = athlete.getStartNumber();
 		String startNumberText = startNumber != null && startNumber > 0 ? startNumber.toString() : "";
 		return (lastName + " " + firstName + startNumberText).trim();

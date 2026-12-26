@@ -373,9 +373,9 @@ public class BaseResults extends LitTemplate
 		if (athlete == null) {
 			return "";
 		}
-		String fullName = athlete.getFullName() != null ? athlete.getFullName() : "";
+		String fullName = athlete.getDisplayFullName() != null ? athlete.getDisplayFullName() : "";
 		if (isAbbreviatedName() && fullName.length() >= ABBREVIATED_NAME_MIN_LENGTH) {
-			return athlete.getAbbreviatedName() != null ? athlete.getAbbreviatedName() : "";
+			return athlete.getDisplayAbbreviatedName() != null ? athlete.getDisplayAbbreviatedName() : "";
 		}
 		return fullName;
 	}

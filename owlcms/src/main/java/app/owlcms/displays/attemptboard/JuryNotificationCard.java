@@ -57,7 +57,7 @@ public class JuryNotificationCard extends Div {
 
 		Div athleteDiv = new Div();
 		athleteDiv.addClassName("jury-notification-athlete");
-		athleteDiv.setText(athlete != null ? athlete.getFullName() : "");
+		athleteDiv.setText(athlete != null ? athlete.getDisplayFullName() : "");
 
 		Div attemptDiv = new Div();
 		attemptDiv.addClassName("jury-notification-attempt");

@@ -74,7 +74,7 @@ public class JuryDecisionDialog extends Dialog {
 			int previousAttemptNo = this.athlete.getAttemptsDone() - 1;
 			String attemptType = (previousAttemptNo < 3) ? Translator.translate("Snatch") : Translator.translate("Clean_and_Jerk");
 			int attemptNumber = previousAttemptNo % 3 + 1;
-			athleteDescription = this.athlete.getFullName() + " - " + attemptType + " " + attemptNumber;
+			athleteDescription = this.athlete.getDisplayFullName() + " - " + attemptType + " " + attemptNumber;
 		} else {
 			athleteDescription = "";
 		}

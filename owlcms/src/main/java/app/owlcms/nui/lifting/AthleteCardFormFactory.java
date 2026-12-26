@@ -254,7 +254,7 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 					AthleteCardFormFactory.this.origin.closeDialog();
 				}
 				NotificationUtils.centeredError(
-				        Translator.translate("Athlete.ClosedByDecision", this.cardAthlete.getFullName()), 3000);
+				        Translator.translate("Athlete.ClosedByDecision", this.cardAthlete.getDisplayFullName()), 3000);
 			});
 		}
 	}
@@ -299,14 +299,14 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 	 */
 	@Override
 	public String buildCaption(CrudOperation operation, final Athlete aFromDb) {
-		// If getFullId() is null, caller will build a default caption, so this is safe
+		// If getDisplayFullId() is null, caller will build a default caption, so this is safe
 		Integer startNumber = aFromDb.getStartNumber();
 		Integer entryTotal = aFromDb.getEntryTotal();
 		String entryString = "";
 		if (entryTotal != null && entryTotal > 0 && FeatureSwitch.ATHLETE_CARD_ENTRY_TOTAL.isEffective()) {
 			entryString = " (" + Translator.translate("Results.Entry_abbrev") + " = " + entryTotal + ")";
 		}
-		return (startNumber != null ? "[" + startNumber + "] " : "") + aFromDb.getFullId() + entryString;
+		return (startNumber != null ? "[" + startNumber + "] " : "") + aFromDb.getDisplayFullId() + entryString;
 	}
 
 	@Override
@@ -1503,7 +1503,7 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 		AuditActor actor = AuditActor.capture(this.editor, this.auditOrigin);
 		boolean accepting = this.acceptingStartingWeightViolation;
 		ConcurrentEditDialog.saveUnlessConflicting(this.saveTask, this.concurrentEditCheck, values,
-		        this.originalAthlete.getFullName(), () -> !validate || validateCard(accepting), fop -> {
+		        this.originalAthlete.getDisplayFullName(), () -> !validate || validateCard(accepting), fop -> {
 			        Athlete current = AthleteRepository.findById(values.getId());
 			        if (!this.editable) {
 				        throw new SecurityException("Athlete card is read-only");
@@ -1526,7 +1526,7 @@ public class AthleteCardFormFactory extends OwlcmsCrudFormFactory<Athlete> imple
 			        if (fop != null) {
 				        if (notificationKey != null) {
 					        fop.pushOutUIEvent(new UIEvent.Notification(saved, this, Notification.Level.WARNING,
-					                notificationKey, 5000, fop, saved.getFullName()));
+					                notificationKey, 5000, fop, saved.getDisplayFullName()));
 				        }
 				        fop.fopEventPost(new FOPEvent.WeightChange(eventOrigin, this.originalAthlete, resultChanged), actor);
 			        }

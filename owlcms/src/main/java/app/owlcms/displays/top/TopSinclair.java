@@ -171,7 +171,7 @@ public class TopSinclair extends AbstractTop {
 	public void getAthleteJson(Athlete a, ObjectNode ja, Gender g, String needed) {
 		String category;
 		category = a.getCategory() != null ? a.getCategory().getDisplayName() : "";
-		ja.put("fullName", a.getFullName() != null ? a.getFullName() : "");
+		ja.put("fullName", a.getDisplayFullName() != null ? a.getDisplayFullName() : "");
 		ja.put("teamName", a.getTeam() != null ? a.getTeam() : "");
 		ja.put("yearOfBirth", a.getYearOfBirth() != null ? a.getYearOfBirth().toString() : "");
 		ja.put("age", a.getAge() != null ? a.getAge().toString() : "");

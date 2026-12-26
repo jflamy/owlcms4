@@ -170,7 +170,7 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 			final String filterValue;
 			if (this.lastNameFilter.getValue() != null) {
 				filterValue = this.lastNameFilter.getValue().toLowerCase();
-				return fop.getLiftingOrder().stream().filter(a -> a.getLastName().toLowerCase().startsWith(filterValue))
+				return fop.getLiftingOrder().stream().filter(a -> a.lastNameStartsWith(filterValue))
 				        .collect(Collectors.toList());
 			} else {
 				return fop.getLiftingOrder();
@@ -557,7 +557,25 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 				this.stoppageAckNotification.close();
 				this.stoppageAckNotification = null;
 			}
+			callFirstAthlete(s.getFop());
 		});
+	}
+
+	/**
+	 * The first athlete is already in the top bar when the break before the snatch or the clean and jerk ends, so there
+	 * is no change of athlete to notify.
+	 */
+	private void callFirstAthlete(FieldOfPlay fop) {
+		Athlete current = fop != null ? fop.getCurAthlete() : null;
+		if (current == null) {
+			return;
+		}
+		boolean snatchStart = fop.getLiftingOrder().stream().allMatch(a -> a.getActuallyAttemptedLifts() == 0);
+		boolean cleanJerkStart = current.getAttemptsDone() == 3 && !fop.isCjStarted();
+		if (snatchStart || cleanJerkStart) {
+			doNotification(Translator.translate("ChangeOfAthlete", current.getDisplayFullName()),
+			        changeOfAthleteNotes(current), "warning", "firstAthlete");
+		}
 	}
 
 	@Override
@@ -570,12 +588,12 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 	public void slaveRefereeDecision(UIEvent.Decision e) {
 		logAnnouncerDecisionVisible("received", e == null ? null : e.getFop(),
 		        e == null ? null : e.decision,
-		        e == null || e.getAthlete() == null ? null : e.getAthlete().getFullName(),
+		        e == null || e.getAthlete() == null ? null : e.getAthlete().getDisplayFullName(),
 		        e == null ? null : e.getOrigin());
 		UIEventProcessor.uiAccess(this, this.uiEventBus, e, () -> {
 			logAnnouncerDecisionVisible("applied", e == null ? null : e.getFop(),
 			        e == null ? null : e.decision,
-			        e == null || e.getAthlete() == null ? null : e.getAthlete().getFullName(),
+			        e == null || e.getAthlete() == null ? null : e.getAthlete().getDisplayFullName(),
 			        e == null ? null : e.getOrigin());
 			clearWaitingForDecisionReminder();
 			hideLiveDecisions();
@@ -583,7 +601,7 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 			if (e == null || e.decision == null) {
 				return;
 			}
-			showDecisionNotification(e.decision, e.getAthlete().getFullName());
+			showDecisionNotification(e.decision, e.getAthlete().getDisplayFullName());
 			setDecisionLights(null);
 		});
 	}
@@ -673,8 +691,8 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 		// decision, make sure this page also has a matching decision notification.
 		if (fop != null && fop.getState() == FOPState.DECISION_VISIBLE && fop.getGoodLift() != null
 		        && fop.getAthleteUnderReview() != null) {
-			logAnnouncerDecisionVisible("sync", fop, fop.getGoodLift(), fop.getAthleteUnderReview().getFullName(), null);
-			showDecisionNotification(fop.getGoodLift(), fop.getAthleteUnderReview().getFullName());
+			logAnnouncerDecisionVisible("sync", fop, fop.getGoodLift(), fop.getAthleteUnderReview().getDisplayFullName(), null);
+			showDecisionNotification(fop.getGoodLift(), fop.getAthleteUnderReview().getDisplayFullName());
 		} else {
 			closeDecisionNotification();
 		}
@@ -759,6 +777,12 @@ public class AnnouncerContent extends AthleteGridContent implements HasDynamicTi
 	@Subscribe
 	public void slaveUpdateGrid(Decision e) {
 		// do nothing, prevents premature update of lifting order grid
+	}
+
+	/** The speaker sees the speaker notes (pronunciation, for example) when the athlete is called. */
+	@Override
+	protected String changeOfAthleteNotes(Athlete athlete) {
+		return athlete.getSpeakerNotes();
 	}
 
 	/**

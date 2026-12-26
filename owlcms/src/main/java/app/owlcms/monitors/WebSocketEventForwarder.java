@@ -1174,8 +1174,8 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 			if (e.getReasonCode() != null) {
 				mapPut(sb, "juryReasonCode", e.getReasonCode().toString());
 			}
-			mapPut(sb, "athleteFull", e.getAthlete().getFullName());
-			mapPut(sb, "athleteAbbreviated", e.getAthlete().getAbbreviatedName());
+			mapPut(sb, "athleteFull", e.getAthlete().getDisplayFullName());
+			mapPut(sb, "athleteAbbreviated", e.getAthlete().getDisplayAbbreviatedName());
 			mapPut(sb, "waitForAnnouncer", Boolean.toString(e.isWaitForAnnouncer()));
 			mapPut(sb, "recordKind", getFop().getLastChallengedRecords().isEmpty() ? "none" : (e.getNewRecord() ? "new" : "denied"));
 			if (e.getActualLift() != null) {
@@ -1650,7 +1650,7 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 		if (a != null && a.getAttemptsDone() < 6) {
 			if (!leaveTopAlone) {
 				logger.trace("ef updating top {}", a.getFullName());
-				setFullName(a.getFullName());
+				setFullName(a.getDisplayFullName());
 				setTeamName(a.getTeam());
 				setStartNumber(a.getStartNumber());
 				String formattedAttempt = formatAttempt(a.getAttemptsDone());
@@ -1724,7 +1724,7 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 		String category;
 		category = curCat != null ? curCat.getNameWithAgeGroup() : "";
 		ja.put("id", a.getId() != null ? a.getId().toString() : "");
-		ja.put("fullName", a.getFullName() != null ? a.getFullName() : "");
+		ja.put("fullName", a.getDisplayFullName() != null ? a.getDisplayFullName() : "");
 		ja.put("teamName", a.getTeam() != null ? a.getTeam() : "");
 		ja.put("yearOfBirth", a.getYearOfBirth() != null ? a.getYearOfBirth().toString() : "");
 		ja.put("gender", a.getGender() != null ? a.getGender().toString() : "");

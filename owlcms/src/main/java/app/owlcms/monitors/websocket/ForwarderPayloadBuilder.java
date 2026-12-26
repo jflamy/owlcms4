@@ -303,8 +303,8 @@ public class ForwarderPayloadBuilder {
 			mapPut(sb, "decisionEventType", "JURY_DECISION");
 			mapPut(sb, "juryDecision", det.name());
 			mapPut(sb, "juryReversal", e.getReversal().toString());
-			mapPut(sb, "athleteFull", e.getAthlete().getFullName());
-			mapPut(sb, "athleteAbbreviated", e.getAthlete().getAbbreviatedName());
+			mapPut(sb, "athleteFull", e.getAthlete().getDisplayFullName());
+			mapPut(sb, "athleteAbbreviated", e.getAthlete().getDisplayAbbreviatedName());
 			mapPut(sb, "waitForAnnouncer", Boolean.toString(e.isWaitForAnnouncer()));
 			mapPut(sb, "recordKind", fop.getLastChallengedRecords().isEmpty() ? "none" : (e.getNewRecord() ? "new" : "denied"));
 			if (e.getActualLift() != null) {

@@ -333,7 +333,7 @@ public class CurrentAthlete extends LowerThird {
 	protected void getAthleteJson(Athlete a, ObjectNode ja, Category curCat, int liftOrderRank, FieldOfPlay fop) {
 		String category;
 		category = curCat != null ? curCat.getDisplayName() : "";
-		ja.put("fullName", a.getFullName() != null ? a.getFullName() : "");
+		ja.put("fullName", a.getDisplayFullName() != null ? a.getDisplayFullName() : "");
 		ja.put("teamName", a.getTeam() != null ? a.getTeam() : "");
 		ja.put("yearOfBirth", a.getYearOfBirth() != null ? a.getYearOfBirth().toString() : "");
 		Integer startNumber = a.getStartNumber();
@@ -599,7 +599,7 @@ public class CurrentAthlete extends LowerThird {
 		if (mode == BoardMode.SESSION_DONE) {
 			builder.fullName(group != null ? Translator.translate("Group_number_done", group.toString()) : "");
 		} else if (mode == BoardMode.CURRENT_ATHLETE && athlete != null) {
-			builder.fullName(athlete.getFullName())
+			builder.fullName(athlete.getDisplayFullName())
 			        .team(athlete.getTeam())
 			        .lift(formatAttempt(attemptedLift ? fop.getLiftsDoneAtLastStart() : athlete.getAttemptsDone()))
 			        .startNumber(athlete.getStartNumber())
@@ -635,7 +635,7 @@ public class CurrentAthlete extends LowerThird {
 		        .juryLabel(statusText(review))
 		        .verdict(review.verdict(), verdictText(review), verdictRule(review))
 		        .athletes(singleAthleteJson(athlete, fop, 0))
-		        .fullName(athlete.getFullName())
+		        .fullName(athlete.getDisplayFullName())
 		        .team(athlete.getTeam())
 		        .lift(formatAttempt(liftIndex))
 		        .startNumber(athlete.getStartNumber())

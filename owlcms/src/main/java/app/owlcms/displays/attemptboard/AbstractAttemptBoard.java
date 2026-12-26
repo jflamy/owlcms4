@@ -827,14 +827,14 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 	}
 
 	private void addAthleteIdentity(AttemptBoardState.Builder builder, Athlete athlete) {
-		String lastName = athlete.getLastName();
+		String lastName = athlete.getDisplayLastName();
 		builder.lastName(lastName != null ? lastName.toUpperCase() : "");
 		if (lastName != null && lastName.length() > 18) {
 			builder.nameSizeOverride("font-size: 8vh; line-height: 8vh; text-wrap: balance; text-overflow: hidden")
 					.firstNameSizeOverride("font-size: 8vh; line-height: 12vh; text-wrap: wrap; text-overflow: hidden");
 		}
 
-		String firstName = athlete.getFirstName();
+		String firstName = athlete.getDisplayFirstName();
 		EligibleForIndividualRankingStatus participationStatus = athlete.getParticipationStatus();
 		if (participationStatus.isRestrictedParticipation()) {
 			firstName = Translator.translate("Attempt.NameWithCode", firstName != null ? firstName : "",
