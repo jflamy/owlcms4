@@ -13,10 +13,10 @@ export const pluginsFolder = () => resolve('plugins');
 // the folders of src/plugins that only group the standard plugins
 const GROUPS = /^(attemptboards|documents|jury|scoreboards|teams|video-overlays)\//;
 
-/** The path that users see for a standard plugin: "credentials" for "documents/credentials". */
+/** The path that users see for a standard plugin: "medal-count" for "documents/medal-count". */
 export const userPluginPath = (pluginPath) => pluginPath.replace(GROUPS, '');
 
-/** The user's folder for a standard plugin, given its path such as "documents/credentials". */
+/** The user's folder for a standard plugin, given its path such as "documents/medal-count". */
 export const userPluginFolder = (pluginPath) => join(pluginsFolder(), userPluginPath(pluginPath));
 
 /** The files received from owlcms: flags, logos, pictures, mappings, GAMX tables. */
@@ -24,3 +24,6 @@ export const cacheFolder = () => resolve('cache');
 
 /** The folders whose files are at the /local/ addresses, in order. */
 export const localAssetFolders = () => [cacheFolder(), join(pluginsFolder(), 'pages')];
+
+/** Whether an address is that of a file of a plugin, /local/<plugin>/files/<name>. It has a route of its own. */
+export const isPluginFileAddress = (pathname) => /^\/local\/[^/]+\/files\/[^/]+$/.test(pathname.split('?')[0]);

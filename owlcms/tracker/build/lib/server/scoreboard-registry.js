@@ -322,15 +322,6 @@ class ScoreboardRegistry {
 			await this.registerScoreboard(pluginPath, info.folderName, info.runtime ? info.paths : null);
 		}
 
-		// before the plugins folder is read
-		for (const [file, helpers] of Object.entries(helperModules)) {
-			try {
-				helpers.createUserFiles?.();
-			} catch (err) {
-				console.error(`[ScoreboardRegistry] Could not create the user's files for ${file}:`, err.message);
-			}
-		}
-
 		await this.refreshDropins();
 		this.initialized = true;
 		console.log(`[ScoreboardRegistry] Initialized with ${this.scoreboards.size} scoreboards`);
