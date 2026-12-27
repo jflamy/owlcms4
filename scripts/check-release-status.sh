@@ -81,7 +81,7 @@ is_non_build_file() {
     release.sh|ReleaseNotes.md|*/ReleaseNotes.md)
       return 0
       ;;
-    AGENTS.md|*/AGENTS.md|CLAUDE.md|*/CLAUDE.md|.github/copilot-instructions.md|.github/skills/*|.github/agents/*|.claude/*|specifications/*)
+    AGENTS.md|*/AGENTS.md|CLAUDE.md|*/CLAUDE.md|.github/*|.claude/*|specifications/*)
       return 0
       ;;
   esac
