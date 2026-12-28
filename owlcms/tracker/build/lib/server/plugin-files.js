@@ -1,12 +1,12 @@
 /**
- * The files that a user can upload to a plugin of the plugins folder, and download: they are in its files/ folder, without
- * subfolders, and at the address /local/<plugin>/files/<name>, or /local/<plugin>/<instance>/files/<name> for the instance of
- * a competition. Nothing else in the folder of a plugin has an address.
+ * The files that a user uploads to a plugin, and downloads. They are in the files/ folder of an instance, without subfolders
+ * (see plugin-instances.js), and have the address /local/<plugin>/files/<name>, or /local/<plugin>/<instance>/files/<name>.
+ * Nothing else that is saved for a plugin has an address.
  */
 
-import AdmZip from 'adm-zip';
-import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname, extname, join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { extname, join, parse } from 'node:path';
+import { parseOrderedList } from '../ordered-list.js';
 
 const DEFAULT_MAX_BYTES = 50_000_000;
 
@@ -26,65 +26,114 @@ export function isFileName(name) {
 	return typeof name === 'string' && name.length <= 200 && /^(?!\.|~\$)[^/\\:*?"<>|\u0000-\u001f]+$/.test(name) && !/[. ]$/.test(name);
 }
 
-/** The files/ folder of a plugin, given the folder of the plugin. */
-export const filesFolderOf = (pluginFolder) => join(pluginFolder, 'files');
+const typeOf = (name) => extname(String(name ?? '')).toLowerCase();
 
-/** The file at the address /local/<plugin>/files/<name>, or null. The plugins of the build have no such address. */
+/** ['.svg', '.png'] for '.svg,.png' */
+const acceptedTypes = (accept) => String(accept || '').split(',').map((type) => type.trim().toLowerCase()).filter(Boolean);
+
+const namesIn = (folder) => (existsSync(folder) ? readdirSync(folder) : []);
+
+/** The file at the address /local/<plugin>/files/<name>, or null. */
 export function pluginFile(scoreboard, name) {
-	if (!scoreboard?.runtimePaths?.dropin || !isFileName(name)) return null;
-	const file = join(filesFolderOf(scoreboard.runtimePaths.sourceDir), name);
+	if (!scoreboard?.instance || !isFileName(name)) return null;
+	const file = join(scoreboard.instance.filesFolder, name);
 	return existsSync(file) ? file : null;
 }
 
-/**
- * Save an uploaded file in the files/ folder of a plugin. A plugin calls this from its handleAction, after checking what is
- * in the file, and gives the answer back to the tracker, which asks the user before replacing a file.
- * @param {object} upload
- * @param {string} upload.folder the files/ folder of the plugin
- * @param {string} upload.fileName
- * @param {Buffer} upload.content
- * @param {boolean} [upload.overwrite] true once the user has confirmed
- * @param {string[]} upload.types the types that are accepted, such as ['.xlsx']
- * @param {number} [upload.maxFileBytes]
- * @returns {{ success: boolean, error?: string, message?: string, file?: string }}
- */
-export function savePluginFile({ folder, fileName, content, overwrite, types, maxFileBytes = DEFAULT_MAX_BYTES }) {
-	if (!isFileName(fileName)) return { success: false, message: `"${fileName ?? ''}" cannot be used as a file name.` };
-	if (!types.includes(extname(fileName).toLowerCase())) return { success: false, message: `Please choose a file of type ${types.join(', ')}.` };
-	if (!content?.length) return { success: false, message: `${fileName} is empty.` };
-	if (content.length > maxFileBytes) return { success: false, message: `${fileName} is too large (maximum ${maxFileBytes} bytes).` };
+/** Why a file cannot be saved, or null. */
+function refusalOf({ fileName, content, accept, maxFileBytes = DEFAULT_MAX_BYTES }) {
+	const types = acceptedTypes(accept);
+	if (!isFileName(fileName)) return `"${fileName ?? ''}" cannot be used as a file name.`;
+	if (!types.includes(typeOf(fileName))) return `Please choose a file of type ${types.join(', ')}.`;
+	if (!content?.length) return `${fileName} is empty.`;
+	if (content.length > maxFileBytes) return `${fileName} is too large (maximum ${maxFileBytes} bytes).`;
+	return null;
+}
 
-	const file = join(folder, fileName);
-	if (existsSync(file) && overwrite !== true) return { success: false, error: 'file_exists', message: `${fileName} already exists.` };
+/**
+ * Delete the files that a new one replaces, once it is complete. background.PNG and background.png are two files on Linux, where
+ * both are listed, and a single one on macOS and Windows, where it is the new one.
+ * @param {string} folder
+ * @param {string} saved the new file
+ * @param {string[]} names those that it replaces, which can include it
+ */
+export function deleteReplaced(folder, saved, names) {
+	const present = namesIn(folder);
+	const isSaved = (name) => name === saved || (name.toLowerCase() === saved.toLowerCase() && !present.includes(saved));
+	for (const name of names) if (present.includes(name) && !isSaved(name)) rmSync(join(folder, name));
+}
+
+/**
+ * Save a file for a plugin, in the files/ folder of an instance: for an upload that the plugin handles itself, or a file that it
+ * makes. An option with `upload` in config.js needs no code.
+ * @param {object} file
+ * @param {import('./plugin-instances.js').Instance} file.instance as given to the plugin
+ * @param {string} file.fileName
+ * @param {Buffer} file.content
+ * @param {string} file.accept the types that are accepted, such as '.svg,.png'
+ * @param {number} [file.maxFileBytes]
+ * @param {string} [file.saveAs] the name to give to the file, without its type: it replaces the one with that name, of any
+ *   accepted type
+ * @param {boolean} [file.overwrite] true to replace a file. The options dialog asks the user, when the answer is file_exists.
+ * @returns {{ success: boolean, error?: string, message?: string, confirmMessage?: string, fileName?: string, file?: string }}
+ */
+export function savePluginFile({ instance, fileName, content, accept, maxFileBytes, saveAs, overwrite }) {
+	const refusal = refusalOf({ fileName, content, accept, maxFileBytes });
+	if (refusal) return { success: false, message: refusal };
+
+	const folder = instance.filesFolder;
+	const name = saveAs ? `${saveAs}${typeOf(fileName)}` : fileName;
+	const isReplaced = (other) => parse(other).name.toLowerCase() === saveAs.toLowerCase() && acceptedTypes(accept).includes(typeOf(other));
+	const replaced = saveAs ? namesIn(folder).filter(isReplaced) : [];
+	if (overwrite !== true && (replaced.length > 0 || existsSync(join(folder, name)))) {
+		return {
+			success: false, error: 'file_exists', message: `${replaced[0] || name} already exists.`,
+			...(saveAs ? { confirmMessage: `Replace ${replaced.join(', ')}?` } : {})
+		};
+	}
 
 	// the previous file stays until the new one is complete
 	mkdirSync(folder, { recursive: true });
-	const temporary = join(folder, `.${fileName}.${process.pid}.tmp`);
+	const temporary = join(folder, `.${name}.${process.pid}.tmp`);
 	writeFileSync(temporary, content);
-	renameSync(temporary, file);
-	return { success: true, message: `Uploaded ${fileName}`, file };
+	renameSync(temporary, join(folder, name));
+	deleteReplaced(folder, name, replaced);
+	return { success: true, message: `Uploaded ${fileName}`, fileName: name, file: join(folder, name) };
 }
 
 /*
- * Copies of an instance of a plugin. The entries are its settings and files: [{ name, content }], where the name is files/<name> for a file.
+ * The options with `upload: { accept, maxFileBytes, saveAs }` in config.js: the user chooses an uploaded file, or uploads one.
  */
 
-/** The copy as a zip file, with its folder in it. @returns {Buffer} */
-export function pluginZip(folderName, entries) {
-	const zip = new AdmZip();
-	for (const { name, content } of entries) zip.addFile(`${folderName}/${name}`, content);
-	return zip.toBuffer();
+/** The choices of these options: those in config.js, such as '' for none, then the files of the right type. */
+export function optionFileChoices({ config, instance }) {
+	const files = instance ? namesIn(instance.filesFolder).filter(isFileName).sort((a, b) => a.localeCompare(b)) : [];
+	return Object.fromEntries((config.options || []).filter((option) => option.upload).map((option) => {
+		const { accept, saveAs } = option.upload;
+		const names = files.filter((name) => acceptedTypes(accept).includes(typeOf(name))
+			&& (!saveAs || parse(name).name.toLowerCase() === saveAs.toLowerCase()));
+		return [option.key, [...new Set([...(option.options || []), ...names])].map((name) => ({ value: name, label: name || 'None' }))];
+	}));
 }
 
-/** The copy as a new folder. It has its name only once it is complete, because the tracker reads the plugins at any time. */
-export function createPluginFolder(folder, entries) {
-	const temporary = join(dirname(folder), `.${basename(folder)}.tmp`);
-	rmSync(temporary, { recursive: true, force: true });
-	try {
-		mkdirSync(join(temporary, 'files'), { recursive: true });
-		for (const { name, content } of entries) writeFileSync(join(temporary, name), content);
-		renameSync(temporary, folder);
-	} finally {
-		rmSync(temporary, { recursive: true, force: true });
+/**
+ * Save the file uploaded for one of these options, with the rules in config.js, unless the plugin refuses what is in it: its
+ * `checkUpload({ key, fileName, content, instance })` returns the reason. The option then has the file as its value.
+ */
+export async function saveOptionFile(scoreboard, { uploadOption: key, fileName, fileContent, overwrite, ...values }) {
+	const { instance, config } = scoreboard;
+	const option = config.options?.find((candidate) => candidate.upload && candidate.key === key);
+	if (!option || !instance) return { success: false, message: `${key ?? ''} is not an option with an upload.` };
+	const file = { fileName, content: Buffer.from(String(fileContent ?? ''), 'base64') };
+	const refusal = refusalOf({ ...option.upload, ...file }) || await scoreboard.checkUpload?.({ key, ...file });
+	if (refusal) return { success: false, message: refusal };
+	const result = savePluginFile({ ...option.upload, ...file, instance, overwrite });
+	if (!result.success) return result;
+	const saved = result.fileName;
+	let value = saved;
+	if (option.type === 'ordered-list') {
+		const list = parseOrderedList(values[key] || '[]');
+		value = JSON.stringify(list.includes(saved) ? list : [...list, saved]);
 	}
+	return { success: true, message: result.message, fileName: saved, optionChoices: optionFileChoices(scoreboard), optionValues: { [key]: value } };
 }
