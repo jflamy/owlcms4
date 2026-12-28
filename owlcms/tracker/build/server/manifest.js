@@ -7,15 +7,15 @@ function __memo(fn) {
 return {
 	appDir: "_app",
 	appPath: "_app",
-	assets: new Set(["combined-displays.html","favicon.svg","left.png","paged.polyfill.js","plugin-runtime/app/environment.js","plugin-runtime/app/stores.js","plugin-runtime/chunks/actions-ByFNHvWW.js","plugin-runtime/chunks/attributes-BDaqLtPj.js","plugin-runtime/chunks/class-CvpMPzfk.js","plugin-runtime/chunks/custom-element-Dub_y21y.js","plugin-runtime/chunks/each-B4sxF898.js","plugin-runtime/chunks/html-CO4IkuEJ.js","plugin-runtime/chunks/if-BxSPDKi4.js","plugin-runtime/chunks/index-DIeogL5L.js","plugin-runtime/chunks/index-DdKu5s3R.js","plugin-runtime/chunks/input-C6Wmtomm.js","plugin-runtime/chunks/lifecycle-DCuRNiOG.js","plugin-runtime/chunks/loop-BGGTUj09.js","plugin-runtime/chunks/media-query-xM7K3Rp7.js","plugin-runtime/chunks/props-CNwZAnpD.js","plugin-runtime/chunks/props-DgvSgQ46.js","plugin-runtime/chunks/slot-BYx3EFWS.js","plugin-runtime/chunks/snippet-Bhvrzxu4.js","plugin-runtime/chunks/store-flD0OyHX.js","plugin-runtime/chunks/style-CPu7nNH7.js","plugin-runtime/chunks/svelte-component-CZcqui4n.js","plugin-runtime/host.js","plugin-runtime/lib/celebrations-scoreboard-url.js","plugin-runtime/lib/celebrations-video-urls.js","plugin-runtime/lib/components/AthletesGrid.svelte.js","plugin-runtime/lib/components/CountdownTimer.svelte.js","plugin-runtime/lib/components/CurrentAttemptBar.svelte.js","plugin-runtime/lib/components/DecisionBlockBar.svelte.js","plugin-runtime/lib/components/PlatesElement.svelte.js","plugin-runtime/lib/components/PlatesGallery.svelte.js","plugin-runtime/lib/components/RecordsSection.svelte.js","plugin-runtime/lib/components/ScoreboardTimer.svelte.js","plugin-runtime/lib/components/StandardScoreboard.svelte.js","plugin-runtime/lib/components/Timer.svelte.js","plugin-runtime/lib/components/UploadList.svelte.js","plugin-runtime/lib/components/VoteLights.svelte.js","plugin-runtime/lib/decision-block-display.js","plugin-runtime/lib/decision-display.js","plugin-runtime/lib/jury-review-display.js","plugin-runtime/lib/option-visibility.js","plugin-runtime/lib/pdf-filenames.js","plugin-runtime/lib/plugin-upload.js","plugin-runtime/lib/sinclair-coefficients.js","plugin-runtime/lib/sse-client.js","plugin-runtime/lib/stores.js","plugin-runtime/lib/theme.js","plugin-runtime/lib/timer-logic.js","plugin-runtime/svelte/animate.js","plugin-runtime/svelte/easing.js","plugin-runtime/svelte/internal/client.js","plugin-runtime/svelte/internal/disclose-version.js","plugin-runtime/svelte/internal/flags/legacy.js","plugin-runtime/svelte/motion.js","plugin-runtime/svelte/reactivity.js","plugin-runtime/svelte/store.js","plugin-runtime/svelte/transition.js","plugin-runtime/svelte.js"]),
+	assets: new Set(["combined-displays.html","favicon.svg","left.png","paged.polyfill.js","plugin-runtime/app/environment.js","plugin-runtime/app/stores.js","plugin-runtime/chunks/actions-Cr20BbpP.js","plugin-runtime/chunks/attributes-CL_4dNPj.js","plugin-runtime/chunks/class-CdpDSI0k.js","plugin-runtime/chunks/custom-element-CnXa9VhQ.js","plugin-runtime/chunks/each-CZg0q-gs.js","plugin-runtime/chunks/html-zzO7k8aK.js","plugin-runtime/chunks/if-ClkaWfdI.js","plugin-runtime/chunks/index-CfaUddq2.js","plugin-runtime/chunks/index-DIeogL5L.js","plugin-runtime/chunks/input-CCdm5fUA.js","plugin-runtime/chunks/lifecycle-BrZ1YBph.js","plugin-runtime/chunks/loop-BGGTUj09.js","plugin-runtime/chunks/media-query-ComrwkJ4.js","plugin-runtime/chunks/props-B3kTn9P-.js","plugin-runtime/chunks/props-abfLb0nn.js","plugin-runtime/chunks/slot-DvdMP0en.js","plugin-runtime/chunks/snippet-p9plF7vd.js","plugin-runtime/chunks/store-COnraGGh.js","plugin-runtime/chunks/style-DDaEKYTY.js","plugin-runtime/chunks/svelte-component-DmUd7u5P.js","plugin-runtime/host.js","plugin-runtime/lib/celebrations-scoreboard-url.js","plugin-runtime/lib/celebrations-video-urls.js","plugin-runtime/lib/components/AthletesGrid.svelte.js","plugin-runtime/lib/components/CountdownTimer.svelte.js","plugin-runtime/lib/components/CurrentAttemptBar.svelte.js","plugin-runtime/lib/components/DecisionBlockBar.svelte.js","plugin-runtime/lib/components/OrderedList.svelte.js","plugin-runtime/lib/components/PlatesElement.svelte.js","plugin-runtime/lib/components/PlatesGallery.svelte.js","plugin-runtime/lib/components/RecordsSection.svelte.js","plugin-runtime/lib/components/ScoreboardTimer.svelte.js","plugin-runtime/lib/components/StandardScoreboard.svelte.js","plugin-runtime/lib/components/Timer.svelte.js","plugin-runtime/lib/components/UploadList.svelte.js","plugin-runtime/lib/components/VoteLights.svelte.js","plugin-runtime/lib/decision-block-display.js","plugin-runtime/lib/decision-display.js","plugin-runtime/lib/jury-review-display.js","plugin-runtime/lib/option-visibility.js","plugin-runtime/lib/ordered-list.js","plugin-runtime/lib/pdf-filenames.js","plugin-runtime/lib/plugin-instances.js","plugin-runtime/lib/plugin-upload.js","plugin-runtime/lib/sinclair-coefficients.js","plugin-runtime/lib/sse-client.js","plugin-runtime/lib/stores.js","plugin-runtime/lib/theme.js","plugin-runtime/lib/timer-logic.js","plugin-runtime/svelte/animate.js","plugin-runtime/svelte/easing.js","plugin-runtime/svelte/internal/client.js","plugin-runtime/svelte/internal/disclose-version.js","plugin-runtime/svelte/internal/flags/legacy.js","plugin-runtime/svelte/motion.js","plugin-runtime/svelte/reactivity.js","plugin-runtime/svelte/store.js","plugin-runtime/svelte/transition.js","plugin-runtime/svelte.js"]),
 	mimeTypes: {".html":"text/html",".svg":"image/svg+xml",".png":"image/png",".js":"text/javascript",".xlsx":""},
 	_: {
-		client: {start:"_app/immutable/entry/start.DGi0j6MX.js",app:"_app/immutable/entry/app.BSKTlMRa.js",imports:["_app/immutable/entry/start.DGi0j6MX.js","_app/immutable/chunks/DCeAr9uM.js","_app/immutable/chunks/CUni5J-S.js","_app/immutable/chunks/PXmWlm-i.js","_app/immutable/entry/app.BSKTlMRa.js","_app/immutable/chunks/B02OzE3Q.js","_app/immutable/chunks/PXmWlm-i.js","_app/immutable/chunks/CUni5J-S.js","_app/immutable/chunks/CWj6FrbW.js","_app/immutable/chunks/CeLKj0z5.js"],stylesheets:[],fonts:[],uses_env_dynamic_public:false},
+		client: {start:"_app/immutable/entry/start.DeH7a9hK.js",app:"_app/immutable/entry/app.CZWRa2y5.js",imports:["_app/immutable/entry/start.DeH7a9hK.js","_app/immutable/chunks/DBAbVKcR.js","_app/immutable/chunks/CUni5J-S.js","_app/immutable/chunks/PXmWlm-i.js","_app/immutable/entry/app.CZWRa2y5.js","_app/immutable/chunks/B02OzE3Q.js","_app/immutable/chunks/PXmWlm-i.js","_app/immutable/chunks/CUni5J-S.js","_app/immutable/chunks/CWj6FrbW.js","_app/immutable/chunks/CeLKj0z5.js"],stylesheets:[],fonts:[],uses_env_dynamic_public:false},
 		nodes: [
 			__memo(() => import('./chunks/0-COLosJGJ.js')),
-			__memo(() => import('./chunks/1-R6hR_2K3.js')),
-			__memo(() => import('./chunks/2-zcvmsfBK.js')),
-			__memo(() => import('./chunks/3-CLN9fas4.js'))
+			__memo(() => import('./chunks/1-BnMLbpo5.js')),
+			__memo(() => import('./chunks/2-BJdpSMHn.js')),
+			__memo(() => import('./chunks/3-DT3pLPuN.js'))
 		],
 		remotes: {
 			
@@ -75,28 +75,28 @@ return {
 				pattern: /^\/api\/plugin-action\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server-CMKWbG8C.js'))
+				endpoint: __memo(() => import('./chunks/_server-B7iWsOf4.js'))
 			},
 			{
 				id: "/api/plugin-asset",
 				pattern: /^\/api\/plugin-asset\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server-70PYsxvb.js'))
+				endpoint: __memo(() => import('./chunks/_server-BSLFQbTW.js'))
 			},
 			{
 				id: "/api/refresh",
 				pattern: /^\/api\/refresh\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server-DGqUQYa9.js'))
+				endpoint: __memo(() => import('./chunks/_server-BBPPlKwB.js'))
 			},
 			{
 				id: "/api/scoreboard",
 				pattern: /^\/api\/scoreboard\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server-JIfdfVw0.js'))
+				endpoint: __memo(() => import('./chunks/_server-BQaWWLJe.js'))
 			},
 			{
 				id: "/api/status",
@@ -138,21 +138,21 @@ return {
 				pattern: /^\/local\/flags\/([^/]+?)\/?$/,
 				params: [{"name":"filename","optional":false,"rest":false,"chained":false}],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server-CXbhlGTC.js'))
+				endpoint: __memo(() => import('./chunks/_server-BXhjv1qd.js'))
 			},
 			{
-				id: "/local/[plugin]/files/[file]",
-				pattern: /^\/local\/([^/]+?)\/files\/([^/]+?)\/?$/,
-				params: [{"name":"plugin","optional":false,"rest":false,"chained":false},{"name":"file","optional":false,"rest":false,"chained":false}],
+				id: "/local/[...plugin]/files/[file]",
+				pattern: /^\/local(?:\/([^]*))?\/files\/([^/]+?)\/?$/,
+				params: [{"name":"plugin","optional":false,"rest":true,"chained":true},{"name":"file","optional":false,"rest":false,"chained":false}],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server-CdhQlLpW.js'))
+				endpoint: __memo(() => import('./chunks/_server-p-ddV5qt.js'))
 			},
 			{
 				id: "/plugins/[...path]",
 				pattern: /^\/plugins(?:\/([^]*))?\/?$/,
 				params: [{"name":"path","optional":false,"rest":true,"chained":true}],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server-d4aXHIoJ.js'))
+				endpoint: __memo(() => import('./chunks/_server-GM52JaGR.js'))
 			},
 			{
 				id: "/robots.txt",

@@ -1,0 +1,1 @@
+function a(t){const r=JSON.parse(t);if(!Array.isArray(r)||!r.every(n=>typeof n=="string"&&n!==""))throw new Error("Expected a JSON array of nonempty strings.");return r}function s(t,r,n){const o=r+n;if(r<0||r>=t.length||o<0||o>=t.length)return t;const e=[...t];return[e[r],e[o]]=[e[o],e[r]],e}export{s as moveOrderedItem,a as parseOrderedList};

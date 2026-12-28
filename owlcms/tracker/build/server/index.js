@@ -2044,7 +2044,7 @@ const options = {
 		<div class="error">
 			<span class="status">` + status + '</span>\n			<div class="message">\n				<h1>' + message + "</h1>\n			</div>\n		</div>\n	</body>\n</html>\n"
   },
-  version_hash: "1vyz2wn"
+  version_hash: "17rkf82"
 };
 async function get_hooks() {
   let handle;
@@ -2052,7 +2052,7 @@ async function get_hooks() {
   let handleError;
   let handleValidationError;
   let init;
-  ({ handle, handleFetch, handleError, handleValidationError, init } = await import('./chunks/hooks.server-BwA2-6nr.js'));
+  ({ handle, handleFetch, handleError, handleValidationError, init } = await import('./chunks/hooks.server-CSOAzZRW.js'));
   let reroute;
   let transport;
   return {

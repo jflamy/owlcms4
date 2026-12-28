@@ -22,8 +22,9 @@ import { importFile } from './native-import.js';
 
 /** what the drop-ins import from the tracker, see scripts/copy-runtime-server-files.js */
 const libFolder = () => path.resolve('build/lib');
-// files/ has what the user uploads, private/ is for what a plugin keeps to itself: a change there does not change the plugin
-const IGNORED_FOLDERS = new Set(['node_modules', 'tests', 'uploads', 'files', 'private']);
+// files/ has what the user uploads, private/ is for what a plugin keeps to itself, instances/ has the settings and files of each
+// competition: a change there does not change the plugin
+const IGNORED_FOLDERS = new Set(['node_modules', 'tests', 'uploads', 'files', 'private', 'instances']);
 const IGNORED_FILES = /^config-override\.json5$|\.(test|spec)\.js$|\.tmp$/;
 
 const posix = path.posix;

@@ -25,5 +25,5 @@ export const cacheFolder = () => resolve('cache');
 /** The folders whose files are at the /local/ addresses, in order. */
 export const localAssetFolders = () => [cacheFolder(), join(pluginsFolder(), 'pages')];
 
-/** Whether an address is that of a file of a plugin, /local/<plugin>/files/<name>. It has a route of its own. */
-export const isPluginFileAddress = (pathname) => /^\/local\/[^/]+\/files\/[^/]+$/.test(pathname.split('?')[0]);
+/** Whether an address is that of a file of a plugin, /local/<plugin>/files/<name> or /local/<plugin>/<instance>/files/<name>. It has a route of its own. */
+export const isPluginFileAddress = (pathname) => /^\/local\/[^/]+(\/[^/]+)?\/files\/[^/]+$/.test(pathname.split('?')[0]);

@@ -12,14 +12,17 @@ import { decryptSecret, encryptSecret, isEncrypted } from './secret-store.js';
 const OVERRIDE_HEADER = [
 	'// Runtime default overrides for this plugin.',
 	'// The tracker reads only options[].default, and options[].platforms for the options saved per platform.',
+	'// name is that of a competition, when the plugin has a copy of its settings for each.',
 	'// Password options are encrypted with ~/.owlcms/tracker.aes.',
 	'// JSON5 syntax: comments and trailing commas are allowed.',
 	''
 ].join('\n');
 
+export const overrideFileText = (payload) => `${OVERRIDE_HEADER}${JSON.stringify(payload, null, 2)}\n`;
+
 export function writeOverrideFile(writePath, payload) {
 	mkdirSync(dirname(writePath), { recursive: true });
-	writeFileSync(writePath, `${OVERRIDE_HEADER}${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+	writeFileSync(writePath, overrideFileText(payload), 'utf8');
 }
 
 /** The value to write for an option: encrypted for password options, unchanged otherwise. */

@@ -1,6 +1,7 @@
 /**
  * The files that a user can upload to a plugin of the plugins folder, and download: they are in its files/ folder, without
- * subfolders, and at the address /local/<plugin>/files/<name>. Nothing else in the folder of a plugin has an address.
+ * subfolders, and at the address /local/<plugin>/files/<name>, or /local/<plugin>/<instance>/files/<name> for the instance of
+ * a competition. Nothing else in the folder of a plugin has an address.
  */
 
 import AdmZip from 'adm-zip';
@@ -64,20 +65,9 @@ export function savePluginFile({ folder, fileName, content, overwrite, types, ma
 	return { success: true, message: `Uploaded ${fileName}`, file };
 }
 
-/** A name of folder for the extension of a meet, which is also its address: Coupe d'été 2026 gives coupe-d-ete-2026-<suffix> */
-export function extensionFolderName(meetName, suffix) {
-	const name = String(meetName || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-	return `${name || 'my-competition'}-${suffix}`;
-}
-
 /*
- * Copies of a plugin. The entries are its config.js and files: [{ name: 'config.js' | 'files/<name>', content }].
+ * Copies of an instance of a plugin. The entries are its settings and files: [{ name, content }], where the name is files/<name> for a file.
  */
-
-/** A config.js with another name for the plugin: the first name in it is that of the plugin. */
-export const renamePlugin = (config, title) => config.replace(
-	/(\bname["']?\s*:\s*)("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')/, (_match, start) => start + JSON.stringify(title)
-);
 
 /** The copy as a zip file, with its folder in it. @returns {Buffer} */
 export function pluginZip(folderName, entries) {
