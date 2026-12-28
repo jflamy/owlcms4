@@ -1,7 +1,7 @@
 # The tracker delivered with owlcms is committed. These folders belong to the installation.
 /plugins/*
 !/plugins/README.md
-/instances/
+/settings/
 /cache/
 /logs/
 # ignored elsewhere in owlcms, needed here
