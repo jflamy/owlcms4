@@ -525,7 +525,7 @@ public class OwlcmsLayout extends AppLayout implements AfterNavigationObserver {
 
 	/**
 	 * The home page of the built-in tracker. It runs on the same computer as owlcms, so the browser reaches it under the
-	 * name it uses for owlcms.
+	 * name it uses for owlcms. It opens in the language of this page.
 	 */
 	private Tab createPluginsTab(String trackerPage) {
 		Tab tab = createTab(new Icon(VaadinIcon.PLUG), Translator.translate("Plugins_Menu"), trackerPage);
@@ -534,9 +534,10 @@ public class OwlcmsLayout extends AppLayout implements AfterNavigationObserver {
 		        const page = new URL(link.href);
 		        if (['localhost', '127.0.0.1'].includes(page.hostname)) {
 		        	page.hostname = window.location.hostname;
-		        	link.href = page.href;
 		        }
-		        """);
+		        page.searchParams.set('lang', $0);
+		        link.href = page.href;
+		        """, Translator.getLocale().toString());
 		return tab;
 	}
 

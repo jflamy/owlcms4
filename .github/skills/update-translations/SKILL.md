@@ -69,6 +69,8 @@ When updating wording, derive the key from the actual `Translator.*` call in cod
 - Provide translations for all base language columns: `en`, `es`, `fr`, `pt`, `ru`, `de`, `sv`, `da`, `fi`, `no`, `fo`, `hu`, `ro`, `pl`, `hy`, `he`, `ar`, `el`, `ja`, `zh_HANT`, `et`.
 - Leave the derived regional-variant columns blank by default (`en_US`, `en_CA`, `en_AU`, `fr_CA`, `fr_FR`, `es_419`).
 - Exception: provide translations for the regional variants `es_ES`, `es_SV`, and `es_EC`.
+- Exception: fill `fr_CA` when the text uses a term that is different in Canada: France `plateau`, Canada `session`; also `disques`/`plaques`, `modèle`/`gabarit`, `replay`/`reprise`, `score`/`pointage`.
+- A session is `pulje` in Norwegian and `ryhmä` in Finnish, as in the documents of the two federations, even where `translation4.csv` has `økt` or `istunto`.
 - Leave fake language columns such as `ia` and `io` blank if they are present in the header.
 - Button text changes such as revising wording to `Keep Latest Official Records` are translation-update tasks and should normally reuse the existing key.
 - When revising existing UI wording, derive the key from the UI code that renders the text, label, tooltip, or menu item rather than guessing the key name.
@@ -78,10 +80,15 @@ When updating wording, derive the key from the actual `Translator.*` call in cod
 - Use Olympic Weightlifting terminology.
 - Use competition management software terminology where applicable.
 - Follow the capitalization rules of each language.
-- Write the translations yourself, from your own knowledge of each language. Use a script only afterwards, to assemble or check the TSV file, never to produce the translations.
+- Claude (or the AI agent doing the task) is the translator. Write the translations yourself, from your own knowledge of each language and of how Olympic Weightlifting competitions are managed. Translate the meaning in that context: no literal or word-for-word translation, no dictionary, no translation service. Use a script only afterwards, to assemble or check the TSV file, never to produce the translations.
+- Be consistent with the rest of `translation4.csv`. Before writing, look up the terms that each language already uses there (platform, session, clock, decision, no lift, jury review, ranking, scoreboard...) and use them. When the file has several terms for the same thing, say which one you chose.
 - Prefer terminology already used elsewhere in the project when the same concept already exists.
 - Keep wording consistent across related keys.
 - Avoid overly literal translations when domain terminology has a standard accepted form.
+
+## Tracker Home Page
+
+The texts of the tracker home page and of its cards are in the tracker repository, in English. `npm run translations`, run there, writes `tracker-home.tsv` with the texts that `translation4.csv` does not have, or has with another English. It fills only the `en` column. The translations are then written as described above.
 
 ## Repository-Specific Notes
 
