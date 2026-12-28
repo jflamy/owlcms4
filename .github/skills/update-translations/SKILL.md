@@ -86,9 +86,11 @@ When updating wording, derive the key from the actual `Translator.*` call in cod
 - Keep wording consistent across related keys.
 - Avoid overly literal translations when domain terminology has a standard accepted form.
 
-## Tracker Home Page
+## Tracker
 
-The texts of the tracker home page and of its cards are in the tracker repository, in English. `npm run translations`, run there, writes `tracker-home.tsv` with the texts that `translation4.csv` does not have, or has with another English. It fills only the `en` column. The translations are then written as described above.
+The texts of the tracker and of its standard plugins (home page, cards, options dialogs, messages, pages) are in the tracker repository, in English. `npm run translations`, run there, writes `tracker-home.tsv` with the texts that `translation4.csv` does not have, or has with another English. It fills only the `en` column. The translations are then written as described above, except `ar` and `he`: the command puts the English in these two columns, because the tracker shows these two languages in English. Leave them as they are.
+
+The plugins in the `plugins` folder of the tracker, such as `OBS` and `books`, are not in `translation4.csv`. Each folder has its own `translations.xlsx`, with the same columns, and the same command adds the missing English texts to it. The translations are written in that file, with the same rules and the same terms.
 
 ## Repository-Specific Notes
 
