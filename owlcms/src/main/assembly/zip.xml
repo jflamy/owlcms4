@@ -39,6 +39,7 @@
             <outputDirectory>tracker</outputDirectory>
             <excludes>
                 <exclude>plugins/**</exclude>
+                <exclude>instances/**</exclude>
                 <exclude>cache/**</exclude>
                 <exclude>logs/**</exclude>
                 <exclude>.gitignore</exclude>
