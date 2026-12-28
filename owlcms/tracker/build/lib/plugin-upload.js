@@ -6,6 +6,8 @@
  * uploadFile. Tracker saves the file and applies the same rules again on the server: see plugin-files.js.
  */
 
+import { messageText } from './message-texts.js';
+
 /** Action names of the tracker, for the options that have `upload` */
 export const LIST_FILES = 'listOptionFiles';
 export const SAVE_FILE = 'saveOptionFile';
@@ -14,7 +16,7 @@ export const SAVE_FILE = 'saveOptionFile';
 export function withUploadButton(option) {
 	if (!option?.upload) return option;
 	const button = {
-		action: SAVE_FILE, label: 'Upload', title: `Upload a file (${option.upload.accept})`, upload: true, confirmOverwrite: true,
+		action: SAVE_FILE, label: 'Upload', title: messageText('UploadFile', option.upload.accept), upload: true, confirmOverwrite: true,
 		accept: option.upload.accept, maxFileBytes: option.upload.maxFileBytes, params: { uploadOption: option.key }
 	};
 	return { refreshButton: false, ...option, refreshAction: LIST_FILES, actions: [...(option.actions || []), button] };
@@ -87,7 +89,7 @@ export async function runUploadAction({ action, options, call, pickFile: pick = 
 		throw new Error('Invalid upload size limit.');
 	}
 	if (action.maxFileBytes !== undefined && file.size > action.maxFileBytes) {
-		throw new Error(`File is too large (maximum ${action.maxFileBytes} bytes).`);
+		throw new Error(messageText('FileTooLarge', file.name, action.maxFileBytes));
 	}
 	const values = { ...options, ...action.params, fileName: file.name, fileContent: await readFile(file) };
 	if (action.confirmOverwrite) values.overwrite = false;

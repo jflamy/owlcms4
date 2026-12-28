@@ -9,6 +9,7 @@
  */
 
 import { competitionHub } from '../server/competition-hub.js';
+import { waitingMessage } from '../server/home-page-texts.js';
 import { extractRecordsFromUpdate } from '../server/records-extractor.js';
 import { getFlagUrl } from '../server/flag-resolver.js';
 import { buildCacheKey, registerCache } from '../server/cache-utils.js';
@@ -131,7 +132,7 @@ export function getScoreboardData(scoreboardType, fopName = 'A', options = {}) {
 	const sessionStatus = competitionHub.getSessionStatus({ fopName });
 	
 	// Get translations for requested language
-	const lang = options.lang || 'en';
+	const lang = options.lang || options.language || 'en';
 	const translations = competitionHub.getTranslations({ locale: lang });
 	
 	// Extract timer, break timer, decision, and display mode using shared helper
@@ -278,7 +279,7 @@ export function getScoreboardData(scoreboardType, fopName = 'A', options = {}) {
 	// Return waiting status if no athletes
 	if (athleteEntries.length === 0) {
 		const status = hasRenderableFopState ? 'ready' : 'waiting';
-		const message = hasRenderableFopState ? null : 'Waiting for competition update from OWLCMS...';
+		const message = hasRenderableFopState ? null : waitingMessage(lang);
 
 		return {
 			scoreboardName: config.scoreboardName,
@@ -328,7 +329,7 @@ export function getScoreboardData(scoreboardType, fopName = 'A', options = {}) {
 	// Calculate layout
 	const hasData = !!(fopUpdate || databaseState);
 	const status = hasData ? 'ready' : 'waiting';
-	const message = hasData ? null : `Waiting for competition data for platform "${fopName}"...`;
+	const message = hasData ? null : waitingMessage(lang);
 	
 	const maxTeamNameLength = Math.max(0, ...athletesWithFlags
 		.filter(a => !a.isSpacer)

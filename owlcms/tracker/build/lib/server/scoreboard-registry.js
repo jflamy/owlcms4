@@ -23,7 +23,9 @@
 import { bumpCacheEpoch } from './cache-epoch.js';
 import { competitionHub } from './competition-hub.js';
 import { userPluginPath } from './folders.js';
+import { waitingMessage } from './home-page-texts.js';
 import { importFile } from './native-import.js';
+import { readPluginTranslations } from './plugin-translations.js';
 import { dropinErrors, dropinPlugins, refreshDropins } from './plugin-loader.js';
 import { inheritCoreConfig, isCore, pageTypes } from './plugin-delegation.js';
 import { SETTINGS_FILE, createInstance, defaultInstanceFolder, deleteInstance, filesIn, instanceContext, instanceZip, listInstances, writeInstance } from './plugin-instances.js';
@@ -616,12 +618,16 @@ class ScoreboardRegistry {
 			// Inherit pages from base config if extension doesn't define its own
 			if (!config.pages && baseConfig?.pages && !functionsOf(helpersModule).dataHelper) config.pages = baseConfig.pages;
 			const type = folderName;
+			const codeFolder = pluginFolderOf(runtimePaths?.instanceFolder ? config.delegateTo : pluginPath);
+			// an extension without translations uses those of the plugin that it extends
+			const translations = await readPluginTranslations(codeFolder)
+				?? (config.delegateTo ? await readPluginTranslations(pluginFolderOf(config.delegateTo)) : null);
 
 			// a core has no settings and no files: they are those of its instances
 			let instance = null;
 			if (!isCore(config)) {
 				const originalConfig = config;
-				const pluginFolder = pluginFolderOf(runtimePaths?.instanceFolder ? config.delegateTo : pluginPath);
+				const pluginFolder = codeFolder;
 				const folder = runtimePaths?.instanceFolder || defaultInstanceFolder(type);
 				if (!runtimePaths?.instanceFolder && !existsSync(folder)) {
 					let files = templateFiles(pluginPath, pluginFolder);
@@ -637,16 +643,20 @@ class ScoreboardRegistry {
 						console.log(`[ScoreboardRegistry] Applied ${saved.path}: ${overrideResult.overriddenKeys.join(', ')}`);
 					}
 				}
-				instance = instanceContext({ address: type, name: config.instanceName, folder, pluginFolder, originalConfig, config });
+				instance = instanceContext({ address: type, name: config.instanceName, folder, pluginFolder, originalConfig, config, translations });
 			}
 
 			const functions = isCore(config) ? functionsOf(null) : this.pluginFunctions({ type, config, configModule, helpersModule, extending, extendsCore, instance });
+			// the texts of its pages, in English: the route gives them to the page in its language
+			const texts = helpersModule?.TEXTS || (config.delegateTo && helpersAt(config.delegateTo)?.TEXTS) || null;
 			this.scoreboards.set(type, {
 				type,
 				folderName,
 				pluginPath,
 				config,
 				instance,
+				texts,
+				translations,
 				...functions,
 				path: `../../plugins/${pluginPath}`,
 				runtime: !!runtimePaths,
@@ -679,6 +689,8 @@ class ScoreboardRegistry {
 							pluginPath,
 							config: pageConfig,
 							instance,
+							texts,
+							translations,
 							...functions,
 							path: `../../plugins/${pluginPath}`,
 							runtime: !!runtimePaths,
@@ -726,6 +738,12 @@ class ScoreboardRegistry {
 		if (!this.extendedPlugins.has(pluginPath)) return config;
 		const own = dropinAt(userPluginPath(pluginPath)).configModule;
 		return extendStandardConfig(config, own.default || own);
+	}
+
+	/** The configuration of a standard plugin as delivered, whatever the user has under its name; null for the other plugins. */
+	getStandardConfig(pluginPath) {
+		const configModule = standardConfigAt(standardPaths.get(pluginPath) || pluginPath);
+		return configModule?.default || configModule || null;
 	}
 
 	/**
@@ -865,7 +883,7 @@ class ScoreboardRegistry {
 			if (!ready) {
 				// A document is produced once, on request: better without the missing files than never.
 				if (scoreboard.config.category !== 'documents') {
-					return { status: 'waiting', message: 'Waiting for resources...' };
+					return { status: 'waiting', message: waitingMessage(options.lang || options.language) };
 				}
 				const missing = competitionHub.checkPluginPreconditions(requires);
 				console.warn(`[ScoreboardRegistry] ${type} produced without ${missing.join(', ')}: not received from OWLCMS`);

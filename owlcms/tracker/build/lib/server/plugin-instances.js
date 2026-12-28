@@ -14,6 +14,7 @@ import AdmZip from 'adm-zip';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import JSON5 from 'json5';
+import { messageText } from '../message-texts.js';
 import { settingsFolder } from './folders.js';
 import { overrideFileText } from './override-secrets.js';
 import { isFileName } from './plugin-files.js';
@@ -34,16 +35,18 @@ export const SETTINGS_FILE = 'config-override.json5';
  * @property {string} pluginFolder the folder of the plugin in plugins/, to read files from; '' when it is built in the tracker
  * @property {object} originalConfig config.js, as written by the author
  * @property {object} config the same with the saved settings
+ * @property {object} [translations] the texts of the translations.xlsx of the plugin, when it has one: give the instance to pageTexts to use them
  */
 
 /** @returns {Readonly<Instance>} */
-export function instanceContext({ address, name = '', folder, pluginFolder = '', originalConfig, config }) {
+export function instanceContext({ address, name = '', folder, pluginFolder = '', originalConfig, config, translations = null }) {
 	return Object.freeze({
 		name, address, folder,
 		settingsFile: join(folder, SETTINGS_FILE),
 		filesFolder: filesFolderOf(folder),
 		filesUrl: `/local/${address.split('/').map(encodeURIComponent).join('/')}/files`,
-		pluginFolder, originalConfig, config
+		pluginFolder, originalConfig, config,
+		...(translations ? { translations } : {})
 	});
 }
 
@@ -118,11 +121,11 @@ export function writeInstance(folder, { settings = null, files = [] }) {
 export function createInstance(plugin, { name, files, options = [] }) {
 	const title = String(name ?? '').trim();
 	const folderName = instanceFolderName(title);
-	if (!folderName) return { success: false, message: 'Please give a name with letters or digits.' };
+	if (!folderName) return { success: false, message: messageText('NameNeeded') };
 	const folder = join(settingsFolder(), plugin, folderName);
-	if (existsSync(folder)) return { success: false, message: `There is already one named ${folderName}. Please give another name.` };
+	if (existsSync(folder)) return { success: false, message: messageText('NameUsed', folderName) };
 	writeInstance(folder, { settings: { name: title, options }, files });
-	return { success: true, message: `${title} was created. Its files are in ${folder}`, instance: `${plugin}/${folderName}` };
+	return { success: true, message: messageText('Created', title, folder), instance: `${plugin}/${folderName}` };
 }
 
 /**
@@ -136,10 +139,10 @@ export function deleteInstance({ folder, name }) {
 	try {
 		renameSync(folder, removed);
 	} catch (error) {
-		return { success: false, message: `${name} was not deleted. Close its files if they are open in another program. (${error.message})` };
+		return { success: false, message: messageText('NotDeleted', name, error.message) };
 	}
 	rmSync(removed, { recursive: true, force: true, maxRetries: 3 });
-	return { success: true, message: `${name} was deleted.` };
+	return { success: true, message: messageText('Deleted', name) };
 }
 
 /**

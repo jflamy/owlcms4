@@ -6,6 +6,7 @@
 
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { extname, join, parse } from 'node:path';
+import { messageText } from '../message-texts.js';
 import { parseOrderedList } from '../ordered-list.js';
 
 const DEFAULT_MAX_BYTES = 50_000_000;
@@ -43,10 +44,10 @@ export function pluginFile(scoreboard, name) {
 /** Why a file cannot be saved, or null. */
 function refusalOf({ fileName, content, accept, maxFileBytes = DEFAULT_MAX_BYTES }) {
 	const types = acceptedTypes(accept);
-	if (!isFileName(fileName)) return `"${fileName ?? ''}" cannot be used as a file name.`;
-	if (!types.includes(typeOf(fileName))) return `Please choose a file of type ${types.join(', ')}.`;
-	if (!content?.length) return `${fileName} is empty.`;
-	if (content.length > maxFileBytes) return `${fileName} is too large (maximum ${maxFileBytes} bytes).`;
+	if (!isFileName(fileName)) return messageText('BadFileName', fileName ?? '');
+	if (!types.includes(typeOf(fileName))) return messageText('FileType', types.join(', '));
+	if (!content?.length) return messageText('FileEmpty', fileName);
+	if (content.length > maxFileBytes) return messageText('FileTooLarge', fileName, maxFileBytes);
 	return null;
 }
 
@@ -87,8 +88,8 @@ export function savePluginFile({ instance, fileName, content, accept, maxFileByt
 	const replaced = saveAs ? namesIn(folder).filter(isReplaced) : [];
 	if (overwrite !== true && (replaced.length > 0 || existsSync(join(folder, name)))) {
 		return {
-			success: false, error: 'file_exists', message: `${replaced[0] || name} already exists.`,
-			...(saveAs ? { confirmMessage: `Replace ${replaced.join(', ')}?` } : {})
+			success: false, error: 'file_exists', message: messageText('FileExists', replaced[0] || name),
+			...(saveAs ? { confirmMessage: messageText('ReplaceFile', replaced.join(', ')) } : {})
 		};
 	}
 
@@ -98,7 +99,7 @@ export function savePluginFile({ instance, fileName, content, accept, maxFileByt
 	writeFileSync(temporary, content);
 	renameSync(temporary, join(folder, name));
 	deleteReplaced(folder, name, replaced);
-	return { success: true, message: `Uploaded ${fileName}`, fileName: name, file: join(folder, name) };
+	return { success: true, message: messageText('Uploaded', fileName), fileName: name, file: join(folder, name) };
 }
 
 /*

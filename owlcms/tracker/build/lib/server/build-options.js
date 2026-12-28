@@ -1,3 +1,5 @@
+import { languageIn } from '../url-language.js';
+
 /**
  * Shared option-building logic for all endpoints.
  *
@@ -73,6 +75,13 @@ export function buildOptions({ scoreboard, url, reservedKeys = new Set(), regist
 		if (value === 'true') options[key] = true;
 		else if (value === 'false') options[key] = false;
 		else options[key] = value;
+	}
+
+	// 4. The language of the address has two names, and the plugins read either one
+	const language = languageIn(url.searchParams);
+	if (language) {
+		options.lang = language;
+		options.language = language;
 	}
 
 	return options;

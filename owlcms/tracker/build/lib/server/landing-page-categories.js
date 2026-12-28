@@ -1,18 +1,10 @@
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { logger } from '@owlcms/tracker-core';
+import { CATEGORY_TEXTS } from '../home-texts.js';
 import { pluginsFolder } from './folders.js';
 
-const defaultTitleByCategory = new Map([
-	['standard', 'Standard Scoreboards'],
-	['jury', 'Jury'],
-	['team', 'Team Scoreboards'],
-	['attempt-information', 'Attempt Information'],
-	['documents', 'Documents'],
-	['remote-control', 'Remote Control'],
-	['video', 'Video'],
-	['checkpoints', 'Checkpoints']
-]);
+const defaultTitleByCategory = new Map(Object.entries(CATEGORY_TEXTS).map(([category, { english }]) => [category, english]));
 
 // owlcms has its own scoreboards: what it does not have comes first
 const BUILT_IN_CATEGORIES = [
