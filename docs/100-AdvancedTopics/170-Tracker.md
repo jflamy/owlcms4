@@ -1,36 +1,55 @@
-## Using the Tracker Module
+## Remote Trackers
 
-The tracker module is an add-on to OWLCMS.   OWLCMS sends its database over to tracker, and then all the events of the competition so the tracker module can have an exact replica of the state of the competition. Tracker has two main modes
+The [plug-ins](../095-Plugins/010-Plugins.md) are provided by the Tracker module, which is included in OWLCMS and runs on the same computer. This is enough for most competitions. Tracker can also run separately, for example
 
-- When run in the cloud, anyone with an internet connection can watch the competition scoreboards
-- When run locally
-  - Specialized team scoreboards can be displayed for team competitions
-  - Documents such as referee assignments can be created, updated live from changes made in owlcms
+- in the cloud, so that anyone with an Internet connection can watch the scoreboards;
+- on another computer of the competition network, if the OWLCMS computer is not powerful enough to run both.
 
-The other benefit of Tracker is that the source is completely open, and can be manipulated using AI agents.  This has allowed people to create several innovations for themselves
+OWLCMS sends the competition to a remote tracker in addition to the built-in one. Both can be used at the same time.
 
-- Specialized attempt boards with additional information
-- Specialized documents such as IWF-style start and result books
-- Integrations with streaming software to enable automatic scene switching driven by the competition state.
+### Tracker in the Cloud
 
-### Running Tracker Locally
+The [Web Scoreboards](../070-ScoreboardsAndResults/030-TrackerScoreboards.md) page explains how to create the cloud application, how to connect OWLCMS to it, and how to give direct links to the public.
 
-The easiest way to use tracker is to run it on the same machine as OWLCMS.   This is typically the case when using it for team scoreboards or for refereeing documents. 
+### Tracker on Another Computer
 
-To do so, start tracker from the control panel (the first time you use it the Tracker tab will show an install page).
+On the other computer:
 
-![image-20260717141244874](img/170-Tracker/image-20260717141244874.png)
+1. Install the [Control Panel](../010-RunningLocally/020-LocalDownloads.md).
+2. If there is no `Tracker` tab, select it in the `Modules` menu.
+3. Install a version of Tracker, and click `Launch`.
 
-Then go back to OWLCMS, and use the Option button to tell the OWLCMS version that it needs to connect to the local tracker.
+Then connect OWLCMS to that computer, as explained in the next section.
 
-![image-20260717141527552](img/170-Tracker/image-20260717141527552.png)
+### Connecting OWLCMS to a Remote Tracker
 
-Select the option.  The next time OWLCMS starts, it will connect to the local tracker.   If you're running OWLCMS on http://192.168.1.100:8080, then tracker will be reachable at http://192.168.1.100:8096  (same as OWLCMS, but different port number.)
+In the control panel of the OWLCMS computer:
 
-![image-20260717141836521](img/170-Tracker/image-20260717141836521.png)
+1. Click `Options` next to the OWLCMS version, then `Tracker Connection`.
+2. Check **Enable Tracker connection**.
+3. Enter the address of the tracker, and its shared key if it has one. A tracker in the cloud should always have one.
+4. Save, and restart OWLCMS.
 
-To connect to a tracker running in the cloud, UNSELECT the local tracker connection, and configure the connection inside the OWLCMS app, on the Connexions section of the Language and System Settings page.
+| Where Tracker runs | Address |
+| --- | --- |
+| In the cloud | `wss://my-comp.fly.dev/ws` |
+| Another computer | `ws://192.168.1.101:8096/ws`, with the address of that computer |
 
-Once OWLMCS and Tracker see each other, they resynchronize, and the tracker page looks like the following.  Stopping either Tracker or OWLCMS will cause a re-synchronization when they restart.  If you change icons, pictures, logos, etc. in OWLCMS you should restart OWLCMS so it re-packages these files.
+To use the same connection for all the OWLCMS versions that you install later, use `Default Tracker Connection` in the `Options` menu at the top of the OWLCMS tab.
 
-![image-20260717142337871](img/170-Tracker/image-20260717142337871.png)
+If OWLCMS was not started by the control panel, for example in the cloud, the address and the key can be entered in OWLCMS instead. See [Connections](./030-AdvancedSystemSettings.md#connections).
+
+### Checking the Connection
+
+Open the address of the tracker in a browser, such as `https://my-comp.fly.dev` or `http://192.168.1.101:8096`. The page only says that it is waiting until OWLCMS has sent the competition. It then shows **Connected** and the number of platforms.
+
+- If OWLCMS or Tracker is stopped, OWLCMS sends the competition again when they reconnect.
+- If the page shows **Protocol version mismatch**, update OWLCMS and Tracker to their latest versions.
+- After changing flags, pictures or logos, restart OWLCMS so that they are sent to the tracker again.
+
+### Differences with the Built-in Tracker
+
+- The **Plug-ins** menu entry of OWLCMS opens the built-in tracker. Use the address of the remote tracker to open its page.
+- The Jury and Checkpoints sections are not listed on the page of a separate tracker.
+- Each tracker has its own settings and its own additional plug-ins. They are not shared.
+- The built-in tracker uses port 8096. If a separate tracker on the same computer uses the same port, only the built-in one is started.

@@ -56,7 +56,7 @@ The menu bar for OWLCMS gives access to the following options
 - **Processes**
   - **Kill Already Running Process**  You may inadvertently start two control panels, and try to start two instances of OWLCMS.  The Control Panel will only allow one at a time.  This is used to kill a previously started version.  Sometimes there may be false warnings about a program that was actually killed, this will clear the warning.
 - **Options**
-  - **Enable/Disable connection to local tracker**: Tracker is an optional module.  When started from the control panel, it is typically used to display team scoreboards in team league competitions, or to produce fancy documents.  Use this option to have owlcms connect directly to tracker without having the change the parameters in the database.
+  - **Default Tracker Connection**: OWLCMS 70 and later include a tracker, which provides the [plug-ins](../095-Plugins/010-Plugins.md) and starts and stops with OWLCMS.  Uncheck **Run the built-in tracker if present** only if the computer cannot run both.  The other choices are for connecting to a [remote tracker](../100-AdvancedTopics/170-Tracker.md), in addition to the built-in one.  Each version can have different choices, using the `Tracker Connection` entry of its own `Options` button.
 
 There is also a top-level menu to the control panel, to manage the installed prerequisite software and exit the program.
 

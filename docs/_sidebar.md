@@ -48,6 +48,10 @@
   * [Simultaneous WIFI and Ethernet](/090-Video/030-WiFiPlusEthernet)
   * [Automatic Scene Switching](/090-Video/040-OBSSceneSwitching)
   * [Replays](/060-Refereeing/030-JuryReplays)
+* Plug-ins
+  * [Using the Plug-ins](/095-Plugins/010-Plugins)
+  * [Medal Count](/095-Plugins/020-MedalCount)
+  * [Lower Third](/095-Plugins/030-LowerThird)
 * Advanced Topics
   * [Optional Modified Competition Rules](/100-AdvancedTopics/010-ModifiedRules)
   * [Competition Rules Reference](/100-AdvancedTopics/020-ReferenceCompetiionInformationAndRules)
@@ -65,7 +69,7 @@
   * [Configuration Parameters](/100-AdvancedTopics/140-Configuration)
   * [Feature Toggles](/100-AdvancedTopics/150-FeatureToggles)
   * [Simulation and Load Testing](/100-AdvancedTopics/160-Simulation)
-  * [Using Tracker](/100-AdvancedTopics/170-Tracker)
+  * [Remote Trackers](/100-AdvancedTopics/170-Tracker)
   * [MQTT Server Configuration](/100-AdvancedTopics/190-MQTT)
   * [MQTT Messaging Specification](/100-AdvancedTopics/200-MQTTMessages)
   * [Using PostgreSQL](/100-AdvancedTopics/210-PostgreSQL)

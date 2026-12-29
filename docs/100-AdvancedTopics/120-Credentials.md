@@ -1,16 +1,31 @@
 ## Creating Accreditation Badges
 
-Accreditation badges for athletes, coaches and technical officials are produced by the **Credentials** document of the [Tracker](./170-Tracker.md). The badges are laid out from Excel templates: you design a badge in Excel, and the tracker fills it for each person with the data from OWLCMS, then lays out the badges on the paper.
+Accreditation badges for athletes, coaches and technical officials are produced by the **Credentials** [plug-in](../095-Plugins/010-Plugins.md). You can keep separate settings and files for each competition, and change the templates. The badges are laid out from Excel templates: you design a badge in Excel, and the plug-in fills it for each person with the data from OWLCMS, then lays out the badges on the paper.
 
-![Badges](img/120-Credentials/Badges.png)
+![Athlete badges with cut marks](img/120-Credentials/Badges.png)
 
-The data comes from the Athletes, Coaches and Technical Officials pages of OWLCMS. Flags, pictures and logos come from the OWLCMS `local` folder (see [Flags and Pictures](./090-FlagsPictures.md)); the tracker requests fresh copies each time the document is produced.
+The data comes from the Athletes, Coaches and Technical Officials pages of OWLCMS. Flags, pictures and logos come from the OWLCMS `local` folder (see [Flags and Pictures](./090-FlagsPictures.md)); fresh copies are requested each time the document is produced.
+
+## Setting Up a Competition
+
+In OWLCMS, click **Plug-ins** in the menu, then open the **Documents** section. The first time, the Credentials card says that there are no settings yet.
+
+1. Click **+** on the card.
+2. Enter a name, such as `Junior Championships`. It is created with the provided templates and background picture, and its settings open.
+
+Each name in the list of the card has its own templates, background picture and settings. You can prepare the badges of several competitions in advance. A name does not have to be a competition: it can also be another style of badge, another language, or another paper size.
+
+- The **list** selects the competition. **Open**, on the card, produces its badges with the saved settings.
+- The **cogwheel** opens the settings of the selected competition.
+- **+** creates a new one, from the provided files.
+
+![The Credentials card](img/120-Credentials/Card.png)
 
 ## Producing the Badges
 
-On the tracker home page, in the Documents section, click the `Options` button of the Credentials card.
+Select the competition in the list, and click the cogwheel.
 
-![AthletesTab](img/120-Credentials/AthletesTab.jpg)
+![The Officials tab](img/120-Credentials/OfficialsTab.png)
 
 The Athletes, Coaches and Officials tabs have the same structure:
 
@@ -22,7 +37,7 @@ The Athletes, Coaches and Officials tabs have the same structure:
 
 The Layout tab defines how the badges are placed on the paper.
 
-![LayoutTab](img/120-Credentials/LayoutTab.jpg)
+![The Layout tab](img/120-Credentials/LayoutTab.png)
 
 | Page Layout                | Paper                  | Badges                     |
 | -------------------------- | ---------------------- | -------------------------- |
@@ -35,10 +50,28 @@ The Layout tab defines how the badges are placed on the paper.
 - Each badge is centered in its space (A6 or 4x6 in), and made as large as possible while keeping its proportions, with a small margin.
 - **Cut Marks** draws crop marks at the corners of the badges. On *A4 4 per page*, the badges touch each other, so dashed guide lines are drawn instead.
 - **Language** is used for the translated texts, and for dates and numbers.
-- **Include Background Image** draws the [background picture](#background-picture) behind every badge. It is checked by default.
 - **Show Grid** draws the cells of the template over the badges, with their names (C3, E10...), to compare with Excel.
 
-Click `Open` to produce the document in a new browser tab. The options dialog stays open, so you can change the filters and produce other badges.
+The Background tab shows the [background picture](#background-picture).
+
+The buttons at the bottom are:
+
+- `Open` produces the document in a new browser tab, with what is on the screen, saved or not. The settings stay open, so you can change the filters and produce other badges.
+- `Save` keeps the settings for the next times.
+- `Close` closes the settings. What was not saved is forgotten.
+- `Copy As New` saves what is on the screen, and the files, under a new name. You stay on the competition that you were editing.
+- `Download` gives the settings and the files as a zip file, to unpack in the `tracker/settings` folder of another OWLCMS.
+- `Delete` deletes the settings and the files of the competition, after a confirmation.
+
+### Example: Printing a Single Badge
+
+To print the badge of one official, as in the picture above:
+
+1. In the Athletes and Coaches tabs, uncheck **Print Athletes Badges** and **Print Coaches Badges**.
+2. In the Officials tab, check **Print Officials Badges**, and type the name in the Name Filter.
+3. Click `Open`. The document only has that badge. There is no need to click `Save`: the filter would then also be used the next time.
+
+![A single badge](img/120-Credentials/SingleBadge.png)
 
 ## Printing
 
@@ -90,12 +123,19 @@ For the first two kinds:
 
 ### Background Picture
 
-A picture named `background` in the `plugins/credentials/templates` folder of the tracker is drawn behind every badge. It can be an SVG, PNG or JPEG file: `background.svg`, `background.png`, `background.jpg` or `background.jpeg`. If there are several, the first one in that order is used.
+The same picture is drawn behind every badge. A faint IWF logo is provided. The Background tab of the settings shows the picture that is used. The provided one is so faint that it is hard to see in the small preview.
 
-- One picture is used for all the templates. It fills the badge and is scaled with it, whatever the Page Layout. If its proportions differ from those of the badge, the edges are cut off. For the provided templates, 1240 x 1748 pixels fits exactly.
-- The background is only seen through cells that have no fill. Cells filled with white hide it.
-- The tracker provides a faint IWF logo as `background.svg`. Replace it with your own picture, or delete it. To print without it, uncheck **Include Background Image**.
-- If there were already templates in the folder, `background.svg` is not added: copy your picture there.
+![The Background tab](img/120-Credentials/BackgroundTab.png)
+
+The buttons next to the picture are only for the picture:
+
+- `Upload` replaces it. The picture can be an SVG, PNG or JPEG file, with any name. It is used right away, without `Save`.
+- `Download` saves the picture on your computer. The other `Download` button, at the bottom, is for all the settings and files.
+- To print without a background, uncheck **Include Background Image**.
+
+One picture is used for all the templates of the competition. It fills the badge and is scaled with it, whatever the Page Layout. If its proportions differ from those of the badge, the edges are cut off. For the provided templates, 1240 x 1748 pixels fits exactly.
+
+The background is only seen through cells that have no fill. Cells filled with white hide it.
 
 ## Expressions
 
@@ -137,12 +177,20 @@ Methods such as `athlete.team.toUpperCase()` are not allowed, for security reaso
 
 ## Managing the Templates
 
-The templates are in the `plugins/credentials/templates` folder of the tracker. When that folder holds no template, the tracker puts the provided ones there as it starts: `Athletes_A4.xlsx`, `Coaches_A4.xlsx` and `TOs_A4.xlsx`. They are then yours to change, add to or remove.
+Each competition has its own copy of the provided templates: `Athletes_A4.xlsx`, `Coaches_A4.xlsx` and `TOs_A4.xlsx`. They are yours to change, add to or remove. The buttons are next to the Template list, in the Athletes, Coaches and Officials tabs.
 
 - `Download` saves the selected template on your computer, so you can modify it.
-- `Upload` sends a modified template to the tracker. A template with the same name replaces the one in the folder; a template with a new name is added to the lists. The template is checked before it is accepted.
-- `Open` opens the selected template in Excel. This only works when the tracker runs on the same computer as the browser. Save the file in Excel, then produce the document again to see the result.
+- `Upload` adds a template to the lists. The template is checked before it is accepted. If there is already one with the same name, you are asked before it is replaced. An uploaded template is available right away, without `Save`.
+- `Open` opens the selected template in Excel. This only works when the browser runs on the OWLCMS computer. Save the file in Excel, then produce the document again to see the result.
 
-The control panel keeps the `plugins` folder when it updates the tracker to a new version. To get the provided templates again, move all the templates out of the folder and restart the tracker. On a tracker running in the cloud without a persistent volume, your changes are lost when the tracker is restarted: keep your own copy.
+To get the provided templates again, create another competition with **+**.
 
-If you have templates from an earlier version of the tracker in its `local/credentials` folder, copy them to `plugins/credentials/templates`.
+### Where the Files Are
+
+The templates and the background picture are in the `tracker/settings/credentials/<competition>/files` folder of the OWLCMS version. To see it, use the `Files` button next to the version in the control panel. The files can also be changed there.
+
+The control panel copies the settings and the files when it updates OWLCMS. On a [tracker running in the cloud](./170-Tracker.md) without a persistent volume, your changes are lost when the tracker is restarted: use `Download` in the settings to keep a copy.
+
+### Templates From an Earlier Version
+
+If you have templates from Tracker 3, create a competition with **+**, then use `Upload` for each template. They are in the `local/credentials` or the `plugins/credentials/templates` folder of the earlier tracker. The `img()` function no longer exists: insert a [fixed picture](#pictures) in the template instead, or use the background picture.

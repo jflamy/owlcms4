@@ -1,6 +1,6 @@
 It is possible to run an application in the cloud that will display the competition scoreboards live, such that anyone in the world can see them.  This includes people in the audience when it is not feasible to have a large main room scoreboard.
 
-The scoreboards are provided by the Tracker application, and the simplest way to get this done is to run tracker on the [fly.io](https://fly.io) cloud.  Running scoreboards for a meet will very likely be free, as it falls under the minimum amount for billing. Just remember to use **`Stop`** on the scoreboards after the competition is done.
+The scoreboards are provided by the Tracker application. OWLCMS 70 and later include a tracker for the [plug-ins](../095-Plugins/010-Plugins.md), but it is only reachable on the competition network. The tracker described here runs in the cloud, in addition to the built-in one. The simplest way to get this done is to run tracker on the [fly.io](https://fly.io) cloud.  Running scoreboards for a meet will very likely be free, as it falls under the minimum amount for billing. Just remember to use **`Stop`** on the scoreboards after the competition is done.
 
 ### Cloud Setup
 
@@ -20,11 +20,11 @@ The application will then start and report it has started.  We then need to set 
 
 ![image-20260924130050871](img/030-TrackerScoreboards/image-20260924130050871.png)
 
-### Connecting a local OWLMCS to the Scoreboards
+### Connecting a local OWLCMS to the Scoreboards
 
 First, make sure you have the latest control panel installed (**version 3.8.0 or more recent**). You should get a warning if you are out of date. The warning includes a link to the download location for the current release. You can also check  https://github.com/owlcms/controlpanel/releases/latest directly.
 
-Start the control panel, and select the `Tracker Connection` option next to the release you are using to run the competition.
+Start the control panel, and select `Options`, then `Tracker Connection`, next to the release you are using to run the competition.
 
 <img src="img/030-TrackerScoreboards/image-20260924113639355.png" alt="image-20260924113639355" style="zoom:200%;" />
 
@@ -36,15 +36,15 @@ Then we start OWLCMS, and check that the connection worked.  The startup dialog 
 
 ![image-20260924130457251](img/030-TrackerScoreboards/image-20260924130457251.png)
 
-And the opening the remote URL will show
+And opening the remote URL will show
 
 ![image-20260924130832695](img/030-TrackerScoreboards/image-20260924130832695.png)
 
 > **To make life easier for your users, see the section [Making Direct Links Available](#making-direct-links-available)**
 
-### Connecting a Cloud OWLCMS to the Cloud coreboards
+### Connecting a Cloud OWLCMS to the Cloud Scoreboards
 
-Let's assume we have also created an OWLCMS application under the name my-comp-owlcms.fly,dev (as explained on the [cloud installation page](../020-RunningInTheCloud/010-Fly.md).  Configure the competition name in OWLMCS.
+Let's assume we have also created an OWLCMS application under the name `my-comp-owlcms.fly.dev` (as explained on the [cloud installation page](../020-RunningInTheCloud/010-Fly.md)).  Configure the competition name in OWLCMS.
 
 1. Stop both the tracker and the OWLCMS application
 2. In the tracker application section
@@ -67,7 +67,7 @@ Say you want coaches to see the lifting order directly on their phones. They can
 
 
 
-Or you can make a directl link on your site :  `https://my-comp.fly.dev/lifting-order?fop=A` by copyiing the URL.
+Or you can make a direct link on your site :  `https://my-comp.fly.dev/lifting-order?fop=A` by copying the URL.
 
 Right-clicking in Chrome allows you to create a QR code you can print and display on-site (same on Edge, if you don't want the T-Rex in the center, similar on Firefox, right-click on the tab)
 
