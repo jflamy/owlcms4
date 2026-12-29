@@ -620,7 +620,10 @@ class ScoreboardRegistry {
 			const extendsCore = isCore(baseConfig);
 			config = clonePluginConfig(extendsCore ? inheritCoreConfig(this.withUserChanges(config.delegateTo, baseConfig), config) : config);
 			// Inherit pages from base config if extension doesn't define its own
-			if (!config.pages && baseConfig?.pages && !functionsOf(helpersModule).dataHelper) config.pages = baseConfig.pages;
+			const own = functionsOf(helpersModule);
+			if (!config.pages && baseConfig?.pages && !own.dataHelper) config.pages = baseConfig.pages;
+			// and the buttons of its dialog, when they call the actions of the base
+			if (!config.modalActions && baseConfig?.modalActions && !own.dataHelper && !own.handleAction) config.modalActions = baseConfig.modalActions;
 			const type = folderName;
 			const codeFolder = pluginFolderOf(runtimePaths?.instanceFolder ? config.delegateTo : pluginPath);
 			// an extension without translations uses those of the plugin that it extends

@@ -44,8 +44,6 @@ export const HOME_TEXTS = {
 	'Tracker.Home.DownloadHelp': 'Download the settings and the files of {0} as a zip file, to unpack in the settings folder of another tracker',
 	'Tracker.Home.DeleteHelp': 'Delete {0}: its settings and its files',
 	'Tracker.Home.DeleteConfirm': 'Delete {0}? Its settings and its files are deleted from this computer. This cannot be undone.',
-	'Tracker.Home.ExportResults': 'Export Results',
-	'Tracker.Home.ExportHelp': 'Export the team results to Excel',
 	'Tracker.Home.UnsavedPassword': 'A changed password or token is used only once it is saved',
 	'Tracker.Home.Upload': 'Upload',
 	'Tracker.Home.DownloadFile': 'Download the file',

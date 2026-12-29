@@ -31,6 +31,8 @@ export const EXISTING_TEXTS = {
 	'Error': 'Error',
 	'Event': 'RecordEvent.EventTitle',
 	'Gender': 'Gender',
+	'Export Results': 'Tracker.Home.ExportResults',
+	'Export the team results to Excel': 'Tracker.Home.ExportHelp',
 	'General': 'Tracker.Home.General',
 	'Good Lift': 'JuryDialog.GoodLiftLabel',
 	'Jury Deliberation': 'PublicMsg.JuryDeliberation',

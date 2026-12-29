@@ -11,9 +11,9 @@ export function keepWhileWaiting(shown, received) {
 		scoreboards: received.scoreboards.map((scoreboard) => {
 			const known = before.get(scoreboard.type);
 			if (!known) return scoreboard;
-			// the lists of languages come from OWLCMS too
+			// the lists of languages and of championships come from OWLCMS too
 			const choices = new Map((known.options || []).map((option) => [option.key, option.options]));
-			const options = (scoreboard.options || []).map((option) => (option.key === 'language' && choices.has(option.key)
+			const options = (scoreboard.options || []).map((option) => (['language', 'championships'].includes(option.key) && choices.has(option.key)
 				? { ...option, options: choices.get(option.key) }
 				: option));
 			return { ...scoreboard, name: known.name, description: known.description, options, config: { ...scoreboard.config, options } };

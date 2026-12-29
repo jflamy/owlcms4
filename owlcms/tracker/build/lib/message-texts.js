@@ -32,6 +32,8 @@ export const MESSAGE_TEXTS = {
 	'Tracker.Message.NotOpened': 'Could not open {0}: {1}',
 	'Tracker.Message.Opened': 'Opened {0}',
 	'Tracker.Message.BadTemplate': '{0} is not a usable template: {1}',
+	// team scoreboard
+	'Tracker.Message.NoTeamResults': 'There are no team results to export.',
 	// checkpoints
 	'Tracker.Message.CheckpointsRunning': 'Stop checkpoints before changing the settings.',
 	'Tracker.Message.BadInterval': 'The interval is a number of minutes, at least 1.',
