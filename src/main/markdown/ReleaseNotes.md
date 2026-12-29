@@ -15,7 +15,7 @@
 
 - 70.0.0: **Control Panel version 4.0 or later is required to use the built-in tracker.** Earlier versions start OWLCMS without it.
 
-- 70.0.0: Experimental: OWLCMS now includes a tracker, which provides additional scoreboards and displays. The control panel starts and stops it with OWLCMS; there is nothing else to install.
+- 70.0.0: OWLCMS now includes a tracker, which provides additional scoreboards and displays. The control panel starts and stops it with OWLCMS; there is nothing else to install.
   - It can be turned off for computers that cannot run both, with the **Run the built-in tracker if present** option in the control panel.
   - Separate or remote trackers can still be used, at the same time as the built-in one.
   - You can add your own displays and documents with the help of an AI agent; see the [Tracker documentation](https://owlcms.github.io/tracker/).
