@@ -23,4 +23,6 @@ Once the application is installed, you can set up the video and broadcasting ele
 4. [Live Streaming an Event](../090-Video/020-Streaming)
 5. [Optional Modified Competition Rules](../100-AdvancedTopics/010-ModifiedRules)
 
+When everything is ready, see how to run the event and what to ask of each team:
 
+- [Running a Virtual Competition on Zoom](./030-Zoom)

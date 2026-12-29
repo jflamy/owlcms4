@@ -1,6 +1,6 @@
 ## Creating Accreditation Badges
 
-Accreditation badges for athletes, coaches and technical officials are produced by the **Credentials** [plug-in](../095-Plugins/010-Plugins.md). You can keep separate settings and files for each competition, and change the templates. The badges are laid out from Excel templates: you design a badge in Excel, and the plug-in fills it for each person with the data from OWLCMS, then lays out the badges on the paper.
+Accreditation badges for athletes, coaches and technical officials are produced by the **Credentials** [plug-in](../075-Plugins/010-Plugins.md). You can keep separate settings and files for each competition, and change the templates. The badges are laid out from Excel templates: you design a badge in Excel, and the plug-in fills it for each person with the data from OWLCMS, then lays out the badges on the paper.
 
 ![Athlete badges with cut marks](img/120-Credentials/Badges.png)
 

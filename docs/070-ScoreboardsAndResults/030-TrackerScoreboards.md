@@ -1,6 +1,6 @@
 It is possible to run an application in the cloud that will display the competition scoreboards live, such that anyone in the world can see them.  This includes people in the audience when it is not feasible to have a large main room scoreboard.
 
-The scoreboards are provided by the Tracker application. OWLCMS 70 and later include a tracker for the [plug-ins](../095-Plugins/010-Plugins.md), but it is only reachable on the competition network. The tracker described here runs in the cloud, in addition to the built-in one. The simplest way to get this done is to run tracker on the [fly.io](https://fly.io) cloud.  Running scoreboards for a meet will very likely be free, as it falls under the minimum amount for billing. Just remember to use **`Stop`** on the scoreboards after the competition is done.
+The scoreboards are provided by the Tracker application. OWLCMS 70 and later include a tracker for the [plug-ins](../075-Plugins/010-Plugins.md), but it is only reachable on the competition network. The tracker described here runs in the cloud, in addition to the built-in one. The simplest way to get this done is to run tracker on the [fly.io](https://fly.io) cloud.  Running scoreboards for a meet will very likely be free, as it falls under the minimum amount for billing. Just remember to use **`Stop`** on the scoreboards after the competition is done.
 
 ### Cloud Setup
 

@@ -1,6 +1,6 @@
 ## Remote Trackers
 
-The [plug-ins](../095-Plugins/010-Plugins.md) are provided by the Tracker module, which is included in OWLCMS and runs on the same computer. This is enough for most competitions. Tracker can also run separately, for example
+The [plug-ins](../075-Plugins/010-Plugins.md) are provided by the Tracker module, which is included in OWLCMS and runs on the same computer. This is enough for most competitions. Tracker can also run separately, for example
 
 - in the cloud, so that anyone with an Internet connection can watch the scoreboards;
 - on another computer of the competition network, if the OWLCMS computer is not powerful enough to run both.

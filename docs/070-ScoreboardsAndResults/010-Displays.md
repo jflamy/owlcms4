@@ -8,6 +8,8 @@ Notes
 - Displays meant for the public should be maximized.  Use the F11 key or right-click to go to full-screen mode.
 - Each display manages its own timer.  Do not hide scoreboards if you use Chromecast or other methods to show them to the public.
 
+> The [plug-ins](../075-Plugins/010-Plugins.md) are another way to do the scoreboards. They have their own standard scoreboard, lifting order, rankings, team scoreboard and attempt board, and can be used instead of the displays on this page or together with them.
+
 ## Display Settings
 
 When a display is first started, a dialog comes up to control the the behavior.

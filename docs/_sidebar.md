@@ -41,17 +41,9 @@
   * [Scoreboards](/070-ScoreboardsAndResults/010-Displays)
   * [Result Documents](/070-ScoreboardsAndResults/020-ResultDocuments)
   * [Web Scoreboards](/070-ScoreboardsAndResults/030-TrackerScoreboards)
-* [Getting Support](/080-GettingSupport/010-Support)
-* Video
-  * [OBS Setup](/090-Video/010-OBS)
-  * [Streaming on Facebook](/090-Video/020-Streaming)
-  * [Simultaneous WIFI and Ethernet](/090-Video/030-WiFiPlusEthernet)
-  * [Automatic Scene Switching](/090-Video/040-OBSSceneSwitching)
-  * [Replays](/060-Refereeing/030-JuryReplays)
 * Plug-ins
-  * [Using the Plug-ins](/095-Plugins/010-Plugins)
-  * [Medal Count](/095-Plugins/020-MedalCount)
-  * [Lower Third](/095-Plugins/030-LowerThird)
+  * [Using the Plug-ins](/075-Plugins/010-Plugins)
+  * [Example Plug-ins](/075-Plugins/020-Examples)
 * Advanced Topics
   * [Optional Modified Competition Rules](/100-AdvancedTopics/010-ModifiedRules)
   * [Competition Rules Reference](/100-AdvancedTopics/020-ReferenceCompetiionInformationAndRules)
@@ -74,11 +66,14 @@
   * [MQTT Messaging Specification](/100-AdvancedTopics/200-MQTTMessages)
   * [Using PostgreSQL](/100-AdvancedTopics/210-PostgreSQL)
   * [Audit Log Format and Analysis](/100-AdvancedTopics/230-AuditLog)
-* Virtual Competitions
-  * [Overview](/110-VirtualCompetitions/010-VirtualOverview)
-  * [Preparing the Zoom Setup](/110-VirtualCompetitions/020-PrepareZoomBroadcasting)
-  * [Running a Virtual Competition](/110-VirtualCompetitions/030-Zoom)
-  * [User Instructions for Zoom](/110-VirtualCompetitions/040-UserInstructionsForZoom)
+  * [Virtual Competitions](/110-VirtualCompetitions/010-VirtualOverview)
+* Video
+  * [OBS Setup](/090-Video/010-OBS)
+  * [Streaming on Facebook](/090-Video/020-Streaming)
+  * [Simultaneous WIFI and Ethernet](/090-Video/030-WiFiPlusEthernet)
+  * [Automatic Scene Switching](/090-Video/040-OBSSceneSwitching)
+  * [Replays](/060-Refereeing/030-JuryReplays)
 * Licensing
   * [Licensing and Notes](/120-Licensing/010-Licensing)
   * [Source Repository](https://github.com/jflamy/owlcms4)
+* [Getting Support](/080-GettingSupport/010-Support)

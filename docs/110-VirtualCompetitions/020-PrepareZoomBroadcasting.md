@@ -1,5 +1,7 @@
 # Prepare Zoom for Broadcasting
 
+Back to [Virtual Competitions](./010-VirtualOverview)
+
 There are two options for running Zoom that depend on the equipment available to the person running the videos.
 
 1. If only a single screen is available, it is very difficult to broadcast the scoreboard on Zoom.  We strongly recommend that you install publicresults and tell the participants in advance what the URL will be for watching the scoreboard.  The participants will need to use Zoom to request their changes, and watch the scoreboard on a browser.  Since the scoreboard can be watched on a phone or tablet, this is not usually an issue. On a laptop the athletes can just switch windows.

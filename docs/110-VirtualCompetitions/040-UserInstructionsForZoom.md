@@ -1,5 +1,7 @@
 # User Instructions For Zoom
 
+Back to [Virtual Competitions](./010-VirtualOverview)
+
 > This section only applies if the scoreboard is broadcast using Zoom.
 >
 > If the scoreboard is seen using the publicresults application, then the athletes/coaches see the scoreboard using a regular browser (Chrome, Edge, Safari, Firefox) on a tablet, phone or laptop.

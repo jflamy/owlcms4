@@ -68,7 +68,7 @@ From the Replays tab, we use the Select Cameras button.  In our initial test, we
 
 The jury can simply get this screen and click on the links.  This will open the standard video browsing experience from the browser.
 
-For an easier experience, use the **Replays** [plug-in](../095-Plugins/010-Plugins.md), which fetches the videos and shows them in a nicer interface.
+For an easier experience, use the **Replays** [plug-in](../075-Plugins/010-Plugins.md), which fetches the videos and shows them in a nicer interface.
 
 1. In OWLCMS, click **Plug-ins** in the menu, and open the **Jury** section.
 2. On the **Replays** card, click **Settings**, and enter the address of the replays server, such as `http://192.168.1.50:8091`. If access tokens are enabled in the Video module, also enter the token.

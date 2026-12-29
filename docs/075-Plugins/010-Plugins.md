@@ -1,4 +1,4 @@
-OWLCMS comes with plug-ins, which add scoreboards, video overlays and documents to those of OWLCMS itself. The plug-ins are provided by the **Tracker** module. Tracker is included in OWLCMS 70 and later, and starts and stops with it.
+OWLCMS comes with plug-ins, which are used to prepare and run a competition. They produce documents such as accreditation badges and medal counts, and video overlays. They are also another way to do the scoreboards: you can use theirs, the [scoreboards of OWLCMS](../070-ScoreboardsAndResults/010-Displays.md), or both. The plug-ins are provided by the **Tracker** module. Tracker is included in OWLCMS 70 and later, and starts and stops with it.
 
 Tracker receives the competition from OWLCMS as it happens. The plug-ins only show the competition: they never change it, and the competition continues if Tracker stops.
 
@@ -16,12 +16,12 @@ Each plug-in has a card. The cards are grouped in sections; click a section to o
 
 | Section | Plug-ins |
 | --- | --- |
-| Documents | [Medal Count](./020-MedalCount.md), [Credentials](../100-AdvancedTopics/120-Credentials.md), Referee Assignments |
+| Documents | [Medal Count](./020-Examples.md#medal-count), [Credentials](../100-AdvancedTopics/120-Credentials.md), Referee Assignments |
 | Video | Celebrations: a video shown for good lifts, no lifts and new records |
 | Jury | Replays: see [Jury Replays](../060-Refereeing/030-JuryReplays.md) |
-| Team Scoreboards | Team Scoreboard, with the current and predicted scores of each team, and Team Rankings |
+| Team Scoreboards | Team Scoreboard, with the current and predicted scores of each team, and [Team Rankings](./020-Examples.md#team-rankings) |
 | Standard Scoreboards | Standard Scoreboard, Lifting Order, Rankings |
-| Attempt Information | Attempt Board, Attempt Bar, [Lower Third](./030-LowerThird.md) |
+| Attempt Information | Attempt Board, Attempt Bar, [Lower Third](./020-Examples.md#lower-third) |
 | Checkpoints | Checkpoints: copies the competition and its logs to a folder at regular intervals |
 
 ## Using a Card
@@ -32,10 +32,7 @@ Each plug-in has a card. The cards are grouped in sections; click a section to o
 
 > The plug-ins page has no sign-in. Anyone who can reach the computer on the network can open the plug-ins and change their settings.
 
-The next two pages are examples:
-
-- [Medal Count](./020-MedalCount.md) covers the whole competition: one click gives a document.
-- [Lower Third](./030-LowerThird.md) shows what happens on one platform: there is one page for each platform.
+The [example plug-ins](./020-Examples.md) show three of them in detail.
 
 ## If the Plug-ins Menu Entry Is Missing
 

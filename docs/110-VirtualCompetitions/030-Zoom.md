@@ -1,5 +1,7 @@
 # Running a Virtual Competition on Zoom
 
+Back to [Virtual Competitions](./010-VirtualOverview)
+
 ## Preparing
 
 1. Zoom is a widely available well-known software with the required features to hold a meet virtually.  You will need a license for Zoom, since meets last longer than the 40 minutes free version. 
