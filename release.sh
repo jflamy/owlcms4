@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-REVISION="70.0.0-beta04"
+REVISION="70.0.0-beta05"
 
 set -euo pipefail
 
@@ -134,7 +134,7 @@ if [[ -z "${TRACKER_VERSION}" ]]; then
     fi
     # documentation, tests and release settings change nothing in the tracker that is delivered
     CHANGED="$(git -C "${repo}" diff --name-only "refs/tags/${version}" HEAD -- . \
-      ':!*.md' ':!tests' ':!specifications' ':!docs' ':!.vscode' ':!.github' ':!release.sh')"
+      ':!*.md' ':!tests' ':!specifications' ':!docs' ':!docs-extra' ':!.vscode' ':!.github' ':!release.sh')"
     if [[ -n "${CHANGED}" ]]; then
       echo "ERROR: ${name} has changed since ${version}. Release the tracker first, or name a release with TRACKER_VERSION." >&2
       echo "${CHANGED}" >&2
