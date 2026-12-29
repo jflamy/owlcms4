@@ -282,6 +282,7 @@ class ScoreboardRegistry {
 		this.initializingPromise = null;  // Track ongoing initialization to prevent race conditions
 		this.lastRuntimeSignature = null;  // Cache to skip no-op refreshes
 		this.dropinRefresh = Promise.resolve();  // The refreshes are done one after the other
+		this.dropinsRegistered = false;  // The live reload can create a registry after the plugins were read
 		this.refusedDropins = [];
 		this.extendedPlugins = new Set();  // Standard plugins changed by a config.js of the user
 		this.replacedPlugins = new Set();  // Standard plugins replaced by a plugin of the user
@@ -355,9 +356,12 @@ class ScoreboardRegistry {
 	refreshDropins() {
 		this.dropinRefresh = this.dropinRefresh
 			.then(async () => {
-				if (await refreshDropins()) {
+				const changed = await refreshDropins();
+				if (changed || !this.dropinsRegistered) {
 					await this.registerDropins();
+					this.dropinsRegistered = true;
 					this.instanceSignatures.clear();  // their plugin may be different
+					this.flushCaches();  // what the previous version of the plugin computed
 				}
 				await this.registerInstances();
 			})

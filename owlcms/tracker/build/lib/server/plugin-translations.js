@@ -4,7 +4,7 @@
  *
  * The first sheet is like the translation sheet of OWLCMS: the keys in the first column, and a column for each language (en, fr,
  * fr_CA...). The tracker reads it when it loads the plugin, and uses its texts before those of OWLCMS. They are for that plugin
- * only. See "Translating a plugin" in CREATE_YOUR_OWN.md.
+ * only. See docs/plugins/translations.md.
  */
 
 import { existsSync } from 'node:fs';

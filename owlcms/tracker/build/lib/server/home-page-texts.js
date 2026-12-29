@@ -1,7 +1,8 @@
 import { competitionHub } from './competition-hub.js';
 import { textsFor } from './plugin-translations.js';
 import { CATEGORY_TEXTS, HOME_TEXTS, OWLCMS_TEXTS, WAITING_KEY, cardKeys, interfaceLanguage } from '../home-texts.js';
-import waitingTexts from './waiting-texts.json';
+// Node loads this file as it is for the plugins of the plugins folder: it needs the type
+import waitingTexts from './waiting-texts.json' with { type: 'json' };
 
 /** the choice made in the drop-down of the home page */
 export const LANGUAGE_COOKIE = 'tracker-language';

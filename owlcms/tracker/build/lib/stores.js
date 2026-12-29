@@ -46,7 +46,7 @@ function createCompetitionStore() {
   const status = writable('connecting');
   
   // LEGACY SYSTEM - SSE connection disabled
-  // New scoreboard system uses per-component SSE in [scoreboard]/+page.svelte
+  // New scoreboard system uses per-component SSE in [...plugin=plugin]/+page.svelte
   if (browser && false) { // Disabled
     const eventSource = new EventSource('/api/client-stream');
 

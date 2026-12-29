@@ -1,6 +1,6 @@
-/** For the home page: the competitions of the plugins that have a copy of their settings for each (config.instances). */
+/** For the home page: the instances of the plugins that can have several, each with its own settings (config.instances). */
 
-/** the competitions of a card, by name */
+/** the instances of a card, by name */
 export function instancesOf(scoreboards, card) {
 	return scoreboards.filter((scoreboard) => scoreboard.instanceOf === card.type)
 		.sort((a, b) => a.instanceName.localeCompare(b.instanceName, undefined, { numeric: true }));
@@ -10,6 +10,29 @@ export function instancesOf(scoreboards, card) {
 export function chosenInstance(scoreboards, card, chosen) {
 	const instances = instancesOf(scoreboards, card);
 	return instances.find((instance) => instance.type === chosen[card.type]) || instances[0] || null;
+}
+
+/** Whether a plugin has a page for each platform. */
+export function usesPlatforms(scoreboard) {
+	return scoreboard?.fopRequired !== false && !scoreboard?.standalone;
+}
+
+/** Whether some options are saved per platform (perPlatform): each platform then has a dialog for its own. */
+export function hasPlatformSettings(scoreboard) {
+	return usesPlatforms(scoreboard) && (scoreboard?.options || []).some((option) => option.perPlatform);
+}
+
+/** The options in the dialog of the platform `fop`: its own. Without `fop`, those of the plugin, or of one of its instances. */
+export function optionsInDialog(scoreboard, fop = '') {
+	const options = scoreboard?.options || [];
+	if (!usesPlatforms(scoreboard)) return options;
+	return options.filter((option) => (fop ? option.perPlatform : !option.perPlatform));
+}
+
+/** The platforms that a dialog can open the page for; '' is for a page without a platform. */
+export function platformsToOpen(scoreboard, fop, fops = []) {
+	if (fop || !usesPlatforms(scoreboard)) return [fop || ''];
+	return scoreboard.fopRequired === 'optional' ? [...fops, ''] : fops;
 }
 
 /** whether what is typed in a dialog is different from what is saved. A field that has never been filled is the same as an empty one. */
