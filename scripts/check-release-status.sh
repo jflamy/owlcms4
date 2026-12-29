@@ -195,6 +195,11 @@ for repo_path in "${REPOS[@]}"; do
   if [[ -n "${release_tag}" ]] && git -C "${repo_dir}" rev-parse -q --verify "refs/tags/${release_tag}" >/dev/null 2>&1; then
     release_tag_exists=true
   fi
+  # several tags can be on the same commit, with the same date: the one in release.sh is the one to compare with
+  if [[ "${release_tag_exists}" == "true" && -n "${latest_tag}" ]] \
+    && [[ "$(git -C "${repo_dir}" rev-parse "refs/tags/${release_tag}^{commit}")" == "$(git -C "${repo_dir}" rev-parse "refs/tags/${latest_tag}^{commit}")" ]]; then
+    latest_tag="${release_tag}"
+  fi
 
   commit_word="commits"
   if [[ "${ahead}" == "1" ]]; then
