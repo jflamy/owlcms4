@@ -6,6 +6,7 @@
  *******************************************************************************/
 package app.owlcms.utils;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.EOFException;
 import java.io.File;
@@ -20,6 +21,7 @@ import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -64,6 +66,26 @@ public class ZipUtils {
 			throw new UncheckedIOException(e);
 		}
 		return bytes.toByteArray();
+	}
+
+	/**
+	 * Checks that an archive can be extracted and contains at least one file. It is extracted to a scratch directory in
+	 * memory, removed before returning.
+	 *
+	 * @throws IOException if the archive cannot be used
+	 */
+	public static void requireValidZip(byte[] zip) throws IOException {
+		Path scratch = MemTempUtils.createTempDirectory("zipCheck");
+		try {
+			extractZip(new ByteArrayInputStream(zip), scratch);
+			try (Stream<Path> extracted = Files.walk(scratch)) {
+				if (extracted.noneMatch(Files::isRegularFile)) {
+					throw new IOException("the zip archive contains no files");
+				}
+			}
+		} finally {
+			deleteDirectoryRecursively(scratch);
+		}
 	}
 
 	@SuppressWarnings("deprecation")

@@ -6,6 +6,7 @@
  *******************************************************************************/
 package app.owlcms.data.config;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
 import java.util.TimeZone;
@@ -25,6 +26,7 @@ import app.owlcms.data.jpa.JpaTransactions;
 import app.owlcms.data.jpa.SingletonSaves;
 import app.owlcms.data.jpa.StaleSingletonException;
 import app.owlcms.data.jpa.StaleSingletonException.Kind;
+import app.owlcms.utils.ZipUtils;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 
@@ -132,6 +134,17 @@ public class ConfigRepository {
 		}
 		afterCommit(result, origin);
 		return result.config();
+	}
+
+	/**
+	 * Saves the zip of the override files in the database, replacing the one already there. The files in use do not
+	 * change: OWLCMS extracts the stored zip when it starts, so the caller restarts it.
+	 *
+	 * @throws IOException if the zip cannot be used; the one already stored is kept
+	 */
+	public static void saveLocalOverrideZip(byte[] zip, AuditOrigin origin) throws IOException {
+		ZipUtils.requireValidZip(zip);
+		apply(c -> c.setLocalZipBlob(zip), origin);
 	}
 
 	/** Stores settings when there are none (startup, initial data). */

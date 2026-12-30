@@ -6,6 +6,7 @@
  *******************************************************************************/
 package app.owlcms.nui.preparation;
 
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.customfield.CustomField;
 
@@ -16,13 +17,13 @@ public class ZipFileField extends CustomField<byte[]> {
 
 	ZipFileField() {
 		Button uploadButton = new Button(Translator.translate("Config.Select"),
-		        buttonClickEvent -> new LocalOverrideUploadDialog(this).open());
+		        buttonClickEvent -> new LocalOverrideUploadDialog(UI.getCurrent()).open());
 		add(uploadButton);
 	}
 
 	@Override
 	protected byte[] generateModelValue() {
-		// not used the field is updated by the upload using setValue.
+		// not used, the upload dialog saves the zip itself.
 		return null;
 	}
 
