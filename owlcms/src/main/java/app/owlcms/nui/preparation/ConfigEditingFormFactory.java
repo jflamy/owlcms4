@@ -469,6 +469,8 @@ public class ConfigEditingFormFactory
 		Upload uploadZip = new Upload(uploadHandler);
 		uploadZip.setUploadButton(uploadButton);
 		uploadZip.setDropLabel(new NativeLabel(Translator.translate("LocalOverride.DirUploadDropZone")));
+		// restoring replaces ./local, which is not used when OWLCMS_LOCALDIR designates another directory
+		uploadZip.setEnabled(!ResourceWalker.isLocalDirFromEnvironment());
 		layout.addFormItem(uploadZip, Translator.translate("LocalOverride.Title"));
 
 		return layout;

@@ -65,6 +65,8 @@ import ch.qos.logback.classic.Logger;
 public class ResourceWalker {
 
 	static Logger logger = (Logger) LoggerFactory.getLogger(ResourceWalker.class);
+	private static final String LOCALDIR_ENV = "OWLCMS_LOCALDIR";
+	private static final Path DEFAULT_LOCAL_DIR = Paths.get(".", "local").normalize();
 	private static boolean initializedLocalDir = false;
 	private static Path localDirPath = null;
 	private static boolean localDirFromZip = false;
@@ -78,39 +80,55 @@ public class ResourceWalker {
 
 	public static void checkForLocalOverrideDirectory() {
 		localDirFromZip = false;
-		// Start with default directory
-		Path curDir = Paths.get(".", "local").normalize();
-		
-		// Check for environment variable override
-		String envLocalDir = System.getenv("OWLCMS_LOCALDIR");
-		if (envLocalDir != null && !envLocalDir.trim().isEmpty()) {
+		String envLocalDir = System.getenv(LOCALDIR_ENV);
+		if (envLocalDir != null && !envLocalDir.isBlank()) {
 			Path envDir = Paths.get(envLocalDir.trim()).normalize();
-			logger.info("Environment directory path: {}, exists: {}", envDir.toAbsolutePath(), Files.exists(envDir));
-			
 			if (Files.exists(envDir)) {
-				// Environment variable exists and directory found - use it instead
-				curDir = envDir;
-				logger.info("using OWLCMS_LOCALDIR environment variable: {}", envLocalDir);
+				logger.info("using {} environment variable: {}", LOCALDIR_ENV, envLocalDir);
 			} else {
-				// Environment variable defined but directory missing - report error but continue
-				logger.error("OWLCMS_LOCALDIR directory not found: {}, using default instead", envDir.toAbsolutePath());
+				logger.error("{} directory not found: {}, using default instead", LOCALDIR_ENV, envDir.toAbsolutePath());
 			}
 		}
-		
-		// Process the final curDir (either default or env override)
-		if (Files.exists(curDir)) {
+
+		Path curDir = findLocalOverrideDirectory(DEFAULT_LOCAL_DIR, envLocalDir);
+		if (curDir != null) {
 			logger.info("local override directory = {}", curDir.toAbsolutePath());
-			ResourceWalker.setLocalDirPath(curDir);
 		} else {
-			logger.info("no override directory {}", curDir.toAbsolutePath());
-			ResourceWalker.setLocalDirPath(null);
+			logger.info("no override directory {}", DEFAULT_LOCAL_DIR.toAbsolutePath());
 		}
+		ResourceWalker.setLocalDirPath(curDir);
 	}
 
+	/** @return true if there is a directory of override files, whether or not a zip from the database is used instead */
 	public static boolean existsLocalOverrideDirectory() {
-		Path curDir = Paths.get(".", "local");
-		curDir = curDir.normalize();
-		return Files.exists(curDir);
+		return findLocalOverrideDirectory(DEFAULT_LOCAL_DIR, System.getenv(LOCALDIR_ENV)) != null;
+	}
+
+	/** @return true if the OWLCMS_LOCALDIR environment variable designates the directory of override files */
+	public static boolean isLocalDirFromEnvironment() {
+		return findEnvironmentDirectory(System.getenv(LOCALDIR_ENV)) != null;
+	}
+
+	/**
+	 * @param defaultDir  used when no other directory is given, or when that one does not exist
+	 * @param envLocalDir value of the OWLCMS_LOCALDIR environment variable, may be null
+	 * @return the directory of the override files, null if there is none
+	 */
+	static Path findLocalOverrideDirectory(Path defaultDir, String envLocalDir) {
+		Path envDir = findEnvironmentDirectory(envLocalDir);
+		if (envDir != null) {
+			return envDir;
+		}
+		return Files.exists(defaultDir) ? defaultDir : null;
+	}
+
+	/** @return the directory given by the environment variable, null if it is not set or does not exist */
+	static Path findEnvironmentDirectory(String envLocalDir) {
+		if (envLocalDir == null || envLocalDir.isBlank()) {
+			return null;
+		}
+		Path envDir = Paths.get(envLocalDir.trim()).normalize();
+		return Files.exists(envDir) ? envDir : null;
 	}
 
 	public static synchronized Path createLocalDir() {
