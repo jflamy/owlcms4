@@ -43,7 +43,7 @@
     {
       // as the control panel does: the built-in tracker has a connection of its own, and the Plug-ins menu entry is shown
       "type": "java",
-      "name": "🟨 owlcms → tracker sidecar",
+      "name": "🟨 owlcms → tracker-dev sidecar",
       "request": "launch",
       "preLaunchTask": "clear owlcms file logs",
       "mainClass": "${config:owlcms.mainClass}",
@@ -179,7 +179,7 @@
     },
     {
       "type": "java",
-      "name": "🟩 EDIT large demo owlcms memory",
+      "name": "🟩 EDIT large demo owlcms memory + tracker",
       "request": "launch",
       "preLaunchTask": "clear owlcms file logs",
       "mainClass": "${config:owlcms.mainClass}",
@@ -189,13 +189,11 @@
       "envFile": "${workspaceFolder}/.vscode/.env",
       "env": {
         "OWLCMS_MEMORYMODE": "true",
-        "OWLCMS_ENABLEEVENTFORWARDING": "false",
         "OWLCMS_INITIALDATA": "LARGEGROUP_DEMO",
         //"OWLCMS_FEATURESWITCHES": "attemptTraces",
         "OWLCMS_PORT": "8081",
-        //"OWLCMS_REMOTE": "http://localhost:8082",
-        //"OWLCMS_VIDEODATA": "ws://127.0.0.1:8096/ws"
-        //"OWLCMS_VIDEODATA": "wss://fhq.fly.dev/ws"
+        "OWLCMS_TRACKER": "ws://localhost:8096/ws",
+        "OWLCMS_TRACKERKEY": "sidecar"
       }
     },
     {
@@ -344,7 +342,7 @@
       ]
     },
     {
-      "name": "🟪 owlcms + tracker",
+      "name": "🟪 owlcms + tracker normal",
       "configurations": [
         "🟨 owlcms → tracker",
         "🔳 tracker normal"
@@ -358,16 +356,16 @@
       ]
     },
     {
-      "name": "🟪 owlcms + tracker sidecar",
+      "name": "🟪 owlcms + tracker-dev sidecar",
       "configurations": [
-        "🟨 owlcms → tracker sidecar",
+        "🟨 owlcms → tracker-dev sidecar",
         "🔳 tracker sidecar"
       ]
     },
     {
-      "name": "🟪 owlcms + tracker release",
+      "name": "🟪 owlcms + tracker release sidecar",
       "configurations": [
-        "🟨 owlcms → tracker sidecar",
+        "🟨 owlcms → tracker-dev sidecar",
         "🔳 tracker release"
       ]
     }
