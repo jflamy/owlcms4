@@ -363,6 +363,20 @@
       ]
     },
     {
+      "name": "🟪 large demo owlcms memory + tracker normal",
+      "configurations": [
+        "🟩 EDIT large demo owlcms memory + tracker",
+        "🔳 tracker normal"
+      ]
+    },
+    {
+      "name": "🟪 large demo owlcms memory + tracker-dev sidecar",
+      "configurations": [
+        "🟩 EDIT large demo owlcms memory + tracker",
+        "🔳 tracker sidecar"
+      ]
+    },
+    {
       "name": "🟪 owlcms + tracker release sidecar",
       "configurations": [
         "🟨 owlcms → tracker-dev sidecar",
