@@ -480,6 +480,12 @@ public class Main {
             return;
         }
 
+        String userNameParam = StartupUtils.getStringParam("mqttUserName");
+        String dbUserName = Config.getCurrent().getMqttUserName();
+        if (userNameParam != null && userNameParam.isBlank() && dbUserName != null && !dbUserName.isBlank()) {
+            logger./**/warn("empty OWLCMS_MQTTUSERNAME or mqttUserName parameter: the MQTT user name and password in the database are ignored, all MQTT clients are accepted");
+        }
+
         final Server broker = new Server();
         List<InterceptHandler> userHandlers = new java.util.ArrayList<>();
         userHandlers.add(new MQTTInterceptHandlers.PublisherListener());

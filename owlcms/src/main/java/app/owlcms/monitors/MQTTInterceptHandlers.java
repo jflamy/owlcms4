@@ -57,7 +57,9 @@ public class MQTTInterceptHandlers {
 				String clientId = msg.getClientID();
 				String requiredUserName = Config.getCurrent().getParamMqttUserName();
 				String userName = msg.getUsername();
-				if (requiredUserName != null && (userName == null || userName.isBlank())) {
+				// an explicit empty OWLCMS_MQTTUSERNAME turns off the check, same as MoquetteAuthenticator
+				boolean userNameRequired = requiredUserName != null && !requiredUserName.isBlank();
+				if (userNameRequired && (userName == null || userName.isBlank())) {
 					String key = clientId != null ? clientId : "";
 					warnAnonymousRejected(key);
 					Server broker = Main.getMqttBroker();

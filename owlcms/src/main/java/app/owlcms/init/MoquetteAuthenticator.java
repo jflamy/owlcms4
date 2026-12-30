@@ -36,7 +36,8 @@ public class MoquetteAuthenticator implements IAuthenticator {
 			return true;
 		}
 
-		String expectedUserName = Config.getCurrent().getMqttUserName();
+		// the startup parameter has priority over the database; an explicit empty value turns off the check
+		String expectedUserName = Config.getCurrent().getParamMqttUserName();
 		if (expectedUserName == null || expectedUserName.isBlank()) {
 			// no check, anonymous allowed
 			this.logger.debug("no user name configured, anonymous MQTT access allowed");
