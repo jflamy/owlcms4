@@ -1,6 +1,6 @@
 ### Installation
 
-- Click on this link: [Release Repository](https://github.com/owlcms/owlcms-controlpanel/releases).  **Scroll down to the Assets section**. 
+- Click on this link: [Release Repository](https://github.com/owlcms/controlpanel/releases).  **Scroll down to the Assets section**. 
   
 - Download the installation package by clicking on the file that ends with **`pi.deb`.** 
   If you are installing on Intel Linux, use **`amd64.deb`** instead

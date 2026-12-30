@@ -148,8 +148,9 @@ jobs:
           fi
 
           sed -i \
-            -e 's#https://github.com/jflamy/owlcms4/blob/HEAD/ReleaseNotes.md#https://github.com/owlcms/${{ env.RELEASE_REPO }}/releases/tag/${{ env.REVISION }}#g' \
+            -e 's#https://github.com/jflamy/owlcms4/blob/HEAD/src/main/markdown/ReleaseNotes.md#https://github.com/owlcms/${{ env.RELEASE_REPO }}/releases/tag/${{ env.REVISION }}#g' \
             -e 's#https://github.com/jflamy/owlcms4/releases#https://github.com/owlcms/${{ env.RELEASE_REPO }}/releases#g' \
+            -e 's#https://github.com/owlcms/prereleases/releases#https://github.com/owlcms/${{ env.RELEASE_REPO }}/releases#g' \
             -e 's#https://jflamy.github.io/owlcms4#https://owlcms.github.io/${{ env.RELEASE_REPO }}#g' \
             "${RELEASE_NOTES_FILE}"
 
@@ -187,8 +188,9 @@ jobs:
           # documentation for its stable or prerelease publication target.
           find ../new-repo/docs -type f \( -name '*.md' -o -name '*.html' \) -print0 | \
             xargs -0 sed -i \
-              -e 's#https://github.com/jflamy/owlcms4/blob/HEAD/ReleaseNotes.md#https://github.com/owlcms/${{ env.RELEASE_REPO }}/releases/tag/${{ env.REVISION }}#g' \
+              -e 's#https://github.com/jflamy/owlcms4/blob/HEAD/src/main/markdown/ReleaseNotes.md#https://github.com/owlcms/${{ env.RELEASE_REPO }}/releases/tag/${{ env.REVISION }}#g' \
               -e 's#https://github.com/jflamy/owlcms4/releases#https://github.com/owlcms/${{ env.RELEASE_REPO }}/releases#g' \
+              -e 's#https://github.com/owlcms/prereleases/releases#https://github.com/owlcms/${{ env.RELEASE_REPO }}/releases#g' \
               -e 's#https://jflamy.github.io/owlcms4#https://owlcms.github.io/${{ env.RELEASE_REPO }}#g'
 
           echo ${{ env.REVISION }} > ../new-repo/version.txt

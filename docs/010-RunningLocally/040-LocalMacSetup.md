@@ -2,9 +2,9 @@
 
 This is a typical macOS installation process.  If you prefer command-line installs using `brew`, see [this page](./070-LocalMacBrewSetup).
 
-- Download the `.dmg` installer from the [release repository](https://github.com/owlcms/owlcms-controlpanel/releases/latest) 
-  - For current AppleSilicon Macs (M1/M2/M3...) use this link:  [macOS Installer](https://github.com/owlcms/owlcms-controlpanel/releases/latest/download/macOS_OWLMCS.dmg)
-  - For older Intel Macs: use this link: [macOS **Intel** Installer](https://github.com/owlcms/owlcms-controlpanel/releases/latest/download/macOS_Intel_OWLMCS.dmg)
+- Download the `.dmg` installer from the [release repository](https://github.com/owlcms/controlpanel/releases/latest) 
+  - For current AppleSilicon Macs (M1/M2/M3...) use this link:  [macOS Installer](https://github.com/owlcms/controlpanel/releases/latest/download/macOS_OWLCMS.dmg)
+  - For older Intel Macs: use this link: [macOS **Intel** Installer](https://github.com/owlcms/controlpanel/releases/latest/download/macOS_Intel_OWLCMS.dmg)
 - Open the `.dmg` file.   You should see something like this
   ![image-20260721110844283](img/040-LocalMacSetup/image-20260721110844283.png)
 - Drag the owlcms icon over the Application icon.  This will copy the OWLCMS Control Panel to your Applications folder.

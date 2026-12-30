@@ -8,5 +8,5 @@ The installation details vary slightly by platform.  See the links just below. A
 
 ### Release Notes
 
-Release Notes: [Release Notes](https://github.com/jflamy/owlcms4/blob/HEAD/ReleaseNotes.md)
+Release Notes: [Release Notes](https://github.com/jflamy/owlcms4/blob/HEAD/src/main/markdown/ReleaseNotes.md)
 

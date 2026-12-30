@@ -2,7 +2,7 @@
 
 ### Installation
 
-- Click on this link: [Release Repository](https://github.com/owlcms/owlcms-controlpanel/releases).  **Scroll down to the Assets section**.
+- Click on this link: [Release Repository](https://github.com/owlcms/controlpanel/releases).  **Scroll down to the Assets section**.
   
 - Download the file named **Windows_Control_Panel_Installer** 
   If you get Warnings about the file as in the picture, see [these instructions](./080-DefenderOff).  You simply need to insist to keep the downloaded file, multiple times.
