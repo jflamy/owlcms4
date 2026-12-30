@@ -2,7 +2,7 @@ import { h as head, a as attr, b as store_get, c as ensure_array_like, d as attr
 import { l as writable } from './utils-CfD4IOlG.js';
 import './state.svelte-qG0JgCIo.js';
 import { u as urlName } from './url-language-Di9rgs0B.js';
-import { n as fillText } from './scoreboard-registry-BiWhTsEx.js';
+import { q as removedPlatforms, u as hasUnsavedChanges, v as optionsInDialog, w as chosenInstance, x as usesPlatforms, y as instancesOf, z as hasPlatformSettings, A as isSent, B as fillText } from './scoreboard-registry-Dsg3vMV_.js';
 import { X as escape_html } from './context-BKgtwneT.js';
 import '@owlcms/tracker-core';
 import '@owlcms/tracker-core/utils';
@@ -33,31 +33,6 @@ function html(value) {
   return open + html2 + "<!---->";
 }
 const colorScheme = writable("dark");
-function instancesOf(scoreboards, card) {
-  return scoreboards.filter((scoreboard) => scoreboard.instanceOf === card.type).sort((a, b) => a.instanceName.localeCompare(b.instanceName, void 0, { numeric: true }));
-}
-function chosenInstance(scoreboards, card, chosen) {
-  const instances = instancesOf(scoreboards, card);
-  return instances.find((instance) => instance.type === chosen[card.type]) || instances[0] || null;
-}
-function usesPlatforms(scoreboard) {
-  return scoreboard?.fopRequired !== false && !scoreboard?.standalone;
-}
-function hasPlatformSettings(scoreboard) {
-  return usesPlatforms(scoreboard) && (scoreboard?.options || []).some((option) => option.perPlatform);
-}
-function optionsInDialog(scoreboard, fop = "") {
-  const options = scoreboard?.options || [];
-  if (!usesPlatforms(scoreboard)) return options;
-  return options.filter((option) => fop ? option.perPlatform : !option.perPlatform);
-}
-function hasUnsavedChanges(options, values = {}, saved = {}) {
-  return options.some(({ key }) => (values[key] ?? "") !== (saved[key] ?? ""));
-}
-function isSent(option, value) {
-  if (value === void 0 || value === null) return false;
-  return value !== "" || Boolean(option && option.type !== "number");
-}
 function keepWhileWaiting(shown, received) {
   if (received.ready || !shown?.ready) return received;
   const before = new Map(shown.scoreboards.map((scoreboard) => [scoreboard.type, scoreboard]));
@@ -191,6 +166,7 @@ function _page($$renderer, $$props) {
     versionTitle = versionInfo.trackerVersion ? `tracker ${versionInfo.trackerVersion} (${versionInfo.trackerCommit || "unknown"})
 tracker-core ${versionInfo.trackerCoreVersion || "unknown"} (${versionInfo.trackerCoreCommit || "unknown"})
 built ${versionInfo.builtAt || "unknown"}` : "";
+    Boolean(showModal) && removedPlatforms(modalScoreboard, data.owlcmsFops).includes(modalFop);
     Boolean(showModal) && hasUnsavedChanges(optionsInDialog(modalScoreboard, modalFop), scoreboardOptions[modalScoreboard.type]?.[modalFop], getOptionDefaults(modalScoreboard, modalFop));
     function cardSettings($$renderer3, card, scoreboard) {
       if (card.hasInstances) {
@@ -253,6 +229,17 @@ built ${versionInfo.builtAt || "unknown"}` : "";
       }
       $$renderer3.push(`<!--]-->`);
     }
+    function removedPlatformRows($$renderer3, scoreboard) {
+      $$renderer3.push(`<!--[-->`);
+      const each_array_1 = ensure_array_like(removedPlatforms(scoreboard, data.owlcmsFops));
+      for (let $$index_1 = 0, $$length = each_array_1.length; $$index_1 < $$length; $$index_1++) {
+        let fop = each_array_1[$$index_1];
+        $$renderer3.push(`<div class="fop-row svelte-1uha8ag"><span class="lumo-btn fop-link fop-removed svelte-1uha8ag"${attr("title", t("Tracker.Home.PlatformRemoved", fop))}>${escape_html(t("Platform"))} ${escape_html(fop)}</span> `);
+        platformSettingsButton($$renderer3, scoreboard, fop);
+        $$renderer3.push(`<!----></div>`);
+      }
+      $$renderer3.push(`<!--]-->`);
+    }
     head($$renderer2, ($$renderer3) => {
       $$renderer3.title(($$renderer4) => {
         $$renderer4.push(`<title>${escape_html(pageTitle)}</title>`);
@@ -290,9 +277,9 @@ built ${versionInfo.builtAt || "unknown"}` : "";
         },
         ($$renderer3) => {
           $$renderer3.push(`<!--[-->`);
-          const each_array_1 = ensure_array_like(data.pageLanguages);
-          for (let $$index_1 = 0, $$length = each_array_1.length; $$index_1 < $$length; $$index_1++) {
-            let language = each_array_1[$$index_1];
+          const each_array_2 = ensure_array_like(data.pageLanguages);
+          for (let $$index_2 = 0, $$length = each_array_2.length; $$index_2 < $$length; $$index_2++) {
+            let language = each_array_2[$$index_2];
             $$renderer3.option({ value: language }, ($$renderer4) => {
               $$renderer4.push(`${escape_html(languageNames[language] || language)}`);
             });
@@ -328,9 +315,9 @@ built ${versionInfo.builtAt || "unknown"}` : "";
     if (data.dropinProblems?.length > 0) {
       $$renderer2.push("<!--[-->");
       $$renderer2.push(`<div class="lumo-banner lumo-banner-error" role="alert"><div class="banner-body svelte-1uha8ag"><div class="lumo-banner-title">${escape_html(t("Tracker.Home.PluginErrors"))}</div> <!--[-->`);
-      const each_array_2 = ensure_array_like(data.dropinProblems);
-      for (let $$index_2 = 0, $$length = each_array_2.length; $$index_2 < $$length; $$index_2++) {
-        let problem = each_array_2[$$index_2];
+      const each_array_3 = ensure_array_like(data.dropinProblems);
+      for (let $$index_3 = 0, $$length = each_array_3.length; $$index_3 < $$length; $$index_3++) {
+        let problem = each_array_3[$$index_3];
         $$renderer2.push(`<p class="banner-text svelte-1uha8ag"><strong>${escape_html(problem.plugin)}</strong>: ${escape_html(problem.message)}`);
         if (problem.previousInUse) {
           $$renderer2.push("<!--[-->");
@@ -348,16 +335,16 @@ built ${versionInfo.builtAt || "unknown"}` : "";
     if (data.ready) {
       $$renderer2.push("<!--[-->");
       $$renderer2.push(`<div class="categories-stack svelte-1uha8ag"><!--[-->`);
-      const each_array_3 = ensure_array_like(categorySections);
-      for (let $$index_7 = 0, $$length = each_array_3.length; $$index_7 < $$length; $$index_7++) {
-        let section = each_array_3[$$index_7];
+      const each_array_4 = ensure_array_like(categorySections);
+      for (let $$index_8 = 0, $$length = each_array_4.length; $$index_8 < $$length; $$index_8++) {
+        let section = each_array_4[$$index_8];
         $$renderer2.push(`<section${attr_class("lumo-section svelte-1uha8ag", void 0, { "documents-section": section.category === "documents" })}${attr_style("", { order: categoryOrder(section.category) })}><button type="button" class="lumo-details-summary"${attr("aria-expanded", expandedCategory === section.category)}><svg class="lumo-details-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"></path></svg> <span class="category-heading svelte-1uha8ag">${escape_html(section.title)}</span> <span class="lumo-badge category-count svelte-1uha8ag">${escape_html(section.scoreboards.length)}</span></button> `);
         if (expandedCategory === section.category) {
           $$renderer2.push("<!--[-->");
           $$renderer2.push(`<div class="scoreboards-grid svelte-1uha8ag"><!--[-->`);
-          const each_array_4 = ensure_array_like(section.scoreboards);
-          for (let $$index_6 = 0, $$length2 = each_array_4.length; $$index_6 < $$length2; $$index_6++) {
-            let card = each_array_4[$$index_6];
+          const each_array_5 = ensure_array_like(section.scoreboards);
+          for (let $$index_7 = 0, $$length2 = each_array_5.length; $$index_7 < $$length2; $$index_7++) {
+            let card = each_array_5[$$index_7];
             const scoreboard = card.hasInstances ? chosenInstance(data.scoreboards, card, chosenInstances) : card;
             if (section.category === "documents") {
               $$renderer2.push("<!--[-->");
@@ -382,17 +369,6 @@ built ${versionInfo.builtAt || "unknown"}` : "";
                   if (scoreboard.fopRequired === "optional") {
                     $$renderer2.push("<!--[-->");
                     $$renderer2.push(`<div class="fop-subheading svelte-1uha8ag">${escape_html(t("SelectPlatform"))}</div> <div class="fop-list svelte-1uha8ag"><!--[-->`);
-                    const each_array_5 = ensure_array_like(data.fops);
-                    for (let $$index_3 = 0, $$length3 = each_array_5.length; $$index_3 < $$length3; $$index_3++) {
-                      let fop = each_array_5[$$index_3];
-                      $$renderer2.push(`<div class="fop-row svelte-1uha8ag"><a${attr("href", getCardUrl(scoreboard, fop))} class="lumo-btn lumo-btn-primary fop-link svelte-1uha8ag" target="_blank" rel="noopener noreferrer">${escape_html(t("Platform"))} ${escape_html(fop)}</a> `);
-                      platformSettingsButton($$renderer2, scoreboard, fop);
-                      $$renderer2.push(`<!----></div>`);
-                    }
-                    $$renderer2.push(`<!--]--> <div class="fop-row svelte-1uha8ag"><a${attr("href", getCardUrl(scoreboard, null))} class="lumo-btn lumo-btn-secondary fop-link svelte-1uha8ag" target="_blank" rel="noopener noreferrer">${escape_html(t("Access.Grant.AllPlatforms"))}</a></div></div>`);
-                  } else {
-                    $$renderer2.push("<!--[!-->");
-                    $$renderer2.push(`<div class="fop-subheading svelte-1uha8ag">${escape_html(t("SelectPlatform"))}</div> <div class="fop-list svelte-1uha8ag"><!--[-->`);
                     const each_array_6 = ensure_array_like(data.fops);
                     for (let $$index_4 = 0, $$length3 = each_array_6.length; $$index_4 < $$length3; $$index_4++) {
                       let fop = each_array_6[$$index_4];
@@ -400,7 +376,22 @@ built ${versionInfo.builtAt || "unknown"}` : "";
                       platformSettingsButton($$renderer2, scoreboard, fop);
                       $$renderer2.push(`<!----></div>`);
                     }
-                    $$renderer2.push(`<!--]--></div>`);
+                    $$renderer2.push(`<!--]--> `);
+                    removedPlatformRows($$renderer2, scoreboard);
+                    $$renderer2.push(`<!----> <div class="fop-row svelte-1uha8ag"><a${attr("href", getCardUrl(scoreboard, null))} class="lumo-btn lumo-btn-secondary fop-link svelte-1uha8ag" target="_blank" rel="noopener noreferrer">${escape_html(t("Access.Grant.AllPlatforms"))}</a></div></div>`);
+                  } else {
+                    $$renderer2.push("<!--[!-->");
+                    $$renderer2.push(`<div class="fop-subheading svelte-1uha8ag">${escape_html(t("SelectPlatform"))}</div> <div class="fop-list svelte-1uha8ag"><!--[-->`);
+                    const each_array_7 = ensure_array_like(data.fops);
+                    for (let $$index_5 = 0, $$length3 = each_array_7.length; $$index_5 < $$length3; $$index_5++) {
+                      let fop = each_array_7[$$index_5];
+                      $$renderer2.push(`<div class="fop-row svelte-1uha8ag"><a${attr("href", getCardUrl(scoreboard, fop))} class="lumo-btn lumo-btn-primary fop-link svelte-1uha8ag" target="_blank" rel="noopener noreferrer">${escape_html(t("Platform"))} ${escape_html(fop)}</a> `);
+                      platformSettingsButton($$renderer2, scoreboard, fop);
+                      $$renderer2.push(`<!----></div>`);
+                    }
+                    $$renderer2.push(`<!--]--> `);
+                    removedPlatformRows($$renderer2, scoreboard);
+                    $$renderer2.push(`<!----></div>`);
                   }
                   $$renderer2.push(`<!--]-->`);
                 }
@@ -423,14 +414,16 @@ built ${versionInfo.builtAt || "unknown"}` : "";
                 } else {
                   $$renderer2.push("<!--[!-->");
                   $$renderer2.push(`<div class="fop-subheading svelte-1uha8ag">${escape_html(t("SelectPlatform"))}</div> <div class="fop-list svelte-1uha8ag"><!--[-->`);
-                  const each_array_7 = ensure_array_like(data.fops);
-                  for (let $$index_5 = 0, $$length3 = each_array_7.length; $$index_5 < $$length3; $$index_5++) {
-                    let fop = each_array_7[$$index_5];
+                  const each_array_8 = ensure_array_like(data.fops);
+                  for (let $$index_6 = 0, $$length3 = each_array_8.length; $$index_6 < $$length3; $$index_6++) {
+                    let fop = each_array_8[$$index_6];
                     $$renderer2.push(`<div class="fop-row svelte-1uha8ag"><a${attr("href", getCardUrl(scoreboard, fop))} class="lumo-btn lumo-btn-primary fop-link svelte-1uha8ag" target="_blank" rel="noopener noreferrer">${escape_html(t("Platform"))} ${escape_html(fop)}</a> `);
                     platformSettingsButton($$renderer2, scoreboard, fop);
                     $$renderer2.push(`<!----></div>`);
                   }
-                  $$renderer2.push(`<!--]--></div>`);
+                  $$renderer2.push(`<!--]--> `);
+                  removedPlatformRows($$renderer2, scoreboard);
+                  $$renderer2.push(`<!----></div>`);
                 }
                 $$renderer2.push(`<!--]--></div>`);
               } else {
@@ -458,9 +451,9 @@ built ${versionInfo.builtAt || "unknown"}` : "";
     if (toasts.length > 0) {
       $$renderer2.push("<!--[-->");
       $$renderer2.push(`<div class="lumo-toast-container" aria-live="polite"><!--[-->`);
-      const each_array_19 = ensure_array_like(toasts);
-      for (let $$index_19 = 0, $$length = each_array_19.length; $$index_19 < $$length; $$index_19++) {
-        let toast = each_array_19[$$index_19];
+      const each_array_20 = ensure_array_like(toasts);
+      for (let $$index_20 = 0, $$length = each_array_20.length; $$index_20 < $$length; $$index_20++) {
+        let toast = each_array_20[$$index_20];
         $$renderer2.push(`<div${attr_class(`lumo-toast lumo-toast-${stringify(toast.variant)}`, "svelte-1uha8ag")} role="status"><span>${escape_html(toast.message)}</span> <button type="button" class="lumo-toast-close"${attr("aria-label", t("Tracker.Home.Dismiss"))}>×</button></div>`);
       }
       $$renderer2.push(`<!--]--></div>`);
@@ -474,4 +467,4 @@ built ${versionInfo.builtAt || "unknown"}` : "";
 }
 
 export { _page as default };
-//# sourceMappingURL=_page.svelte-v2xz3Emq.js.map
+//# sourceMappingURL=_page.svelte-Cc7w3szI.js.map

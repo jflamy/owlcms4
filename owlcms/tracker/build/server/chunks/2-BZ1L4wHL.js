@@ -1,6 +1,6 @@
-import { h as homePageLanguage, L as LANGUAGE_COOKIE, s as scoreboardRegistry, t as translatedDialog, c as cardTexts, a as translatedSections, b as activeChampionshipNames, d as homeTexts, e as homePageState, C as CATEGORY_TEXTS } from './scoreboard-registry-BiWhTsEx.js';
+import { h as homePageLanguage, L as LANGUAGE_COOKIE, s as scoreboardRegistry, t as translatedDialog, c as cardTexts, a as translatedSections, b as activeChampionshipNames, d as homeTexts, e as homePageState, o as owlcmsPlatforms, C as CATEGORY_TEXTS } from './scoreboard-registry-Dsg3vMV_.js';
 import { competitionHub, logger } from '@owlcms/tracker-core';
-import { w as withUploadButton } from './plugin-upload-DkNvcyOR.js';
+import { w as withUploadButton } from './plugin-upload-4vLZp0TH.js';
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { resolve, join } from 'path';
 import { p as pluginsFolder } from './folders-B3AsHicd.js';
@@ -126,11 +126,11 @@ function loadLandingPageCategories(scoreboards = []) {
   }
   return getVisibleCategories(appendExtraCategories(cachedConfiguredLandingPageCategories, scoreboards));
 }
-const trackerVersion = "4.0.0-rc03";
-const trackerCommit = "5899757";
+const trackerVersion = "4.0.0-rc04";
+const trackerCommit = "31808b6";
 const trackerCoreVersion = "2.4.0";
 const trackerCoreCommit = "91b9b984ce36d92249bd3beeed0035cbae9e95ca";
-const builtAt = "2026-12-29T22:45:49.796Z";
+const builtAt = "2026-12-30T15:50:03.299Z";
 const versionInfo = {
   trackerVersion,
   trackerCommit,
@@ -255,6 +255,8 @@ async function load({ url, cookies, request }) {
     dropinProblems: scoreboardRegistry.getDropinProblems(),
     landingPageCategories,
     fops: availableFOPs,
+    owlcmsFops: owlcmsPlatforms(),
+    // null until OWLCMS has sent its platforms
     competitionName,
     competitionSettings,
     hasData: availableFOPs.length > 0,
@@ -277,11 +279,11 @@ var _page_server = /*#__PURE__*/Object.freeze({
 
 const index = 2;
 let component_cache;
-const component = async () => component_cache ??= (await import('./_page.svelte-v2xz3Emq.js')).default;
+const component = async () => component_cache ??= (await import('./_page.svelte-Cc7w3szI.js')).default;
 const server_id = "src/routes/+page.server.js";
-const imports = ["_app/immutable/nodes/2.D7VhMqDf.js","_app/immutable/chunks/CWj6FrbW.js","_app/immutable/chunks/CwxOBB6x.js","_app/immutable/chunks/CxtfOWf-.js","_app/immutable/chunks/j6bTpuDp.js","_app/immutable/chunks/Df-ELpSR.js","_app/immutable/chunks/yUITB7ue.js","_app/immutable/chunks/AT7rfVe-.js","_app/immutable/chunks/B5ZeMTMy.js","_app/immutable/chunks/DD_k6l4G.js","_app/immutable/chunks/CLp8-Hua.js","_app/immutable/chunks/C2JKSmZw.js","_app/immutable/chunks/PBllQjkY.js","_app/immutable/chunks/BegUEJS_.js","_app/immutable/chunks/CxkZufA0.js","_app/immutable/chunks/CLwbOJgS.js","_app/immutable/chunks/T1BeAlAl.js","_app/immutable/chunks/Dy1ochh6.js","_app/immutable/chunks/DL4cD_m4.js","_app/immutable/chunks/BvzOKIkW.js"];
-const stylesheets = ["_app/immutable/assets/2.CgGtXUdo.css"];
+const imports = ["_app/immutable/nodes/2.CD1ZgfLY.js","_app/immutable/chunks/CWj6FrbW.js","_app/immutable/chunks/CwxOBB6x.js","_app/immutable/chunks/CxtfOWf-.js","_app/immutable/chunks/j6bTpuDp.js","_app/immutable/chunks/Df-ELpSR.js","_app/immutable/chunks/yUITB7ue.js","_app/immutable/chunks/AT7rfVe-.js","_app/immutable/chunks/B5ZeMTMy.js","_app/immutable/chunks/DD_k6l4G.js","_app/immutable/chunks/CLp8-Hua.js","_app/immutable/chunks/C2JKSmZw.js","_app/immutable/chunks/PBllQjkY.js","_app/immutable/chunks/BegUEJS_.js","_app/immutable/chunks/DFkucNtd.js","_app/immutable/chunks/CLwbOJgS.js","_app/immutable/chunks/T1BeAlAl.js","_app/immutable/chunks/Dy1ochh6.js","_app/immutable/chunks/DL4cD_m4.js","_app/immutable/chunks/BvzOKIkW.js"];
+const stylesheets = ["_app/immutable/assets/2.D8s-UWZa.css"];
 const fonts = [];
 
 export { component, fonts, imports, index, _page_server as server, server_id, stylesheets };
-//# sourceMappingURL=2-C43hZ7VJ.js.map
+//# sourceMappingURL=2-BZ1L4wHL.js.map

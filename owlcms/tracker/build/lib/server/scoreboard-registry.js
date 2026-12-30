@@ -20,6 +20,7 @@
  * `instance`, which is given to all the functions of the plugin.
  */
 
+import { messageText } from '../message-texts.js';
 import { bumpCacheEpoch } from './cache-epoch.js';
 import { competitionHub } from './competition-hub.js';
 import { userPluginPath } from './folders.js';
@@ -31,6 +32,7 @@ import { inheritCoreConfig, isCore, pageTypes } from './plugin-delegation.js';
 import { SETTINGS_FILE, createInstance, defaultInstanceFolder, deleteInstance, filesIn, instanceContext, instanceZip, listInstances, writeInstance } from './plugin-instances.js';
 import { templateFiles } from './plugin-template.js';
 import { protectStoredSecrets, revealSecretDefault, savedOptionEntries, writeOverrideFile } from './override-secrets.js';
+import { readSettings, settingsContent } from './settings-format.js';
 import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
 import { resolve, join } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -137,17 +139,25 @@ function baseConfigOf(config) {
 /** the helpers of a plugin of the build or of the plugins folder */
 const helpersAt = (pluginPath) => (providerAt(pluginPath) || { helpersModule: helperModules[`../../plugins/${pluginPath}/helpers.data.js`] }).helpersModule;
 
+/** The names of the platforms of OWLCMS, or null when it has not sent them: getAvailableFOPs would then be a guess. */
+export function owlcmsPlatforms() {
+	const fops = competitionHub.getDatabaseState()?.fops;
+	return Array.isArray(fops) && fops.length > 0 ? competitionHub.getAvailableFOPs() : null;
+}
+
 function applyConfigOverrideDefaults(config, overrideConfig) {
 	const merged = clonePluginConfig(config);
-	if (!Array.isArray(merged?.options) || !Array.isArray(overrideConfig?.options)) {
+	const { options: savedOptions, platforms: savedPlatforms } = readSettings(overrideConfig);
+	// for the home page, which also shows those that are no longer in OWLCMS
+	if (merged?.options?.some?.((option) => option?.perPlatform)) merged.savedPlatforms = savedPlatforms;
+	if (!Array.isArray(merged?.options) || savedOptions.length === 0) {
 		return { config: merged, overriddenKeys: [] };
 	}
 
 	const defaultsByKey = new Map();
 	// values saved for one platform, for the options declared perPlatform
 	const platformsByKey = new Map();
-	for (const option of overrideConfig.options) {
-		if (!option?.key) continue;
+	for (const option of savedOptions) {
 		if (Object.prototype.hasOwnProperty.call(option, 'default')) defaultsByKey.set(option.key, option.default);
 		if (option.platforms && typeof option.platforms === 'object') platformsByKey.set(option.key, option.platforms);
 	}
@@ -465,7 +475,7 @@ class ScoreboardRegistry {
 		const stored = this.storedOptions(source.instance);
 		const { payload } = savedOptionEntries(source.config.options, stored.entries, values, fop);
 		const result = createInstance(instancesNameOf(this.scoreboards.get(source.config.instanceOf)), {
-			name, files: filesIn(source.instance.filesFolder), options: payload.options
+			name, files: filesIn(source.instance.filesFolder), saved: settingsContent({ ...payload, platforms: stored.platforms }, source.config.options, owlcmsPlatforms())
 		});
 		if (result.success) await this.refreshDropins();
 		return result;
@@ -485,9 +495,8 @@ class ScoreboardRegistry {
 		const source = this.instanceAt(type);
 		if (!source) return { success: false, message: `${type} is not an instance` };
 		const { instance } = source;
-		const secretKeys = source.config.options.filter((option) => option.type === 'password').map((option) => option.key);
 		return {
-			success: true, binary: true, buffer: instanceZip(instance, secretKeys).toString('base64'), contentType: 'application/zip',
+			success: true, binary: true, buffer: instanceZip(instance, source.config.options).toString('base64'), contentType: 'application/zip',
 			filename: `${instance.address.replace('/', '-')}.zip`
 		};
 	}
@@ -806,7 +815,7 @@ class ScoreboardRegistry {
 		}
 
 		try {
-			writeOverrideFile(writePath, { ...stored.settings, ...payload });
+			writeOverrideFile(writePath, settingsContent({ settings: stored.settings, platforms: stored.platforms, ...payload }, declaredOptions, owlcmsPlatforms()));
 		} catch (err) {
 			return { success: false, error: 'write_failed', message: err.message };
 		}
@@ -815,12 +824,59 @@ class ScoreboardRegistry {
 	}
 
 	/**
+	 * Copy As New, for a platform: `values` are saved for a platform that neither OWLCMS nor the settings have. It is then ready
+	 * when OWLCMS gets it.
+	 */
+	copyPlatform(type, name, values = {}) {
+		const scoreboard = this.scoreboards.get(type);
+		const declared = (scoreboard?.config?.options || []).filter((option) => option?.perPlatform);
+		if (!scoreboard?.instance || declared.length === 0) return { success: false, error: 'no_platform_options' };
+		const fop = String(name ?? '').trim();
+		if (!fop) return { success: false, message: messageText('NameNeeded') };
+		const { settingsFile } = scoreboard.instance;
+		try {
+			const { settings, entries, platforms } = this.storedOptions(scoreboard.instance);
+			const fops = owlcmsPlatforms();
+			if ([...platforms, ...(fops || [])].includes(fop)) return { success: false, message: messageText('NameUsed', fop) };
+			// the shared settings are not in the dialog of a platform
+			const own = Object.fromEntries(declared.filter(({ key }) => key in values).map(({ key }) => [key, values[key]]));
+			const { payload } = savedOptionEntries(scoreboard.config.options, entries, own, fop);
+			writeOverrideFile(settingsFile, settingsContent({ settings, ...payload }, scoreboard.config.options, [...(fops || platforms), fop]));
+		} catch (err) {
+			return { success: false, error: 'write_failed', message: `${settingsFile}: ${err.message}` };
+		}
+		return { success: true };
+	}
+
+	/**
+	 * Remove a platform that is no longer in OWLCMS from the settings of `type`. One that is in OWLCMS stays: its values can
+	 * only be reset.
+	 */
+	deletePlatform(type, fop) {
+		const scoreboard = this.scoreboards.get(type);
+		const fops = owlcmsPlatforms();
+		if (!scoreboard?.instance || !fops || fops.includes(fop)) return { success: false, error: 'platform_in_use' };
+		const { settingsFile } = scoreboard.instance;
+		try {
+			const { settings, entries, platforms } = this.storedOptions(scoreboard.instance);
+			if (!platforms.includes(fop)) return { success: false, error: 'platform_not_found' };
+			const options = [...entries.values()].map(({ platforms: values, ...entry }) => ({
+				...entry, platforms: Object.fromEntries(Object.entries(values || {}).filter(([name]) => name !== fop))
+			}));
+			writeOverrideFile(settingsFile, settingsContent({ settings, options }, scoreboard.config.options, fops));
+		} catch (err) {
+			return { success: false, error: 'write_failed', message: `${settingsFile}: ${err.message}` };
+		}
+		return { success: true, message: messageText('Deleted', fop) };
+	}
+
+	/**
 	 * What is saved for an instance, as stored (secrets still encrypted): the entries by key, which have the values of all the
-	 * platforms, and what the file has besides the options, such as the name of an instance.
+	 * platforms, the names of these platforms, and what the file has besides the options, such as the name of an instance.
 	 */
 	storedOptions({ settingsFile }) {
-		const { options = [], ...settings } = (existsSync(settingsFile) && JSON5.parse(readFileSync(settingsFile, 'utf8'))) || {};
-		return { settings, entries: new Map(options.filter((entry) => entry?.key).map((entry) => [entry.key, entry])) };
+		const { settings, options, platforms } = readSettings(existsSync(settingsFile) ? JSON5.parse(readFileSync(settingsFile, 'utf8')) : null);
+		return { settings, platforms, entries: new Map(options.map((entry) => [entry.key, entry])) };
 	}
 
 	/**

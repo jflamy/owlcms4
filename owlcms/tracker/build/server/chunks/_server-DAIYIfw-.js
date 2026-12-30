@@ -1,4 +1,4 @@
-import { s as scoreboardRegistry } from './scoreboard-registry-BiWhTsEx.js';
+import { s as scoreboardRegistry } from './scoreboard-registry-Dsg3vMV_.js';
 import { b as buildOptions } from './build-options-4i10R_Kb.js';
 import { f as fileResponse } from './file-response-DNVAkpU1.js';
 import '@owlcms/tracker-core';
@@ -53,4 +53,4 @@ async function GET({ url, request }) {
 }
 
 export { GET };
-//# sourceMappingURL=_server-i0eLCWoz.js.map
+//# sourceMappingURL=_server-DAIYIfw-.js.map

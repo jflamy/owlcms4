@@ -1,5 +1,5 @@
 import { f as fileResponse } from './file-response-DNVAkpU1.js';
-import { s as scoreboardRegistry, k as pluginFile, l as contentTypeOf } from './scoreboard-registry-BiWhTsEx.js';
+import { s as scoreboardRegistry, l as pluginFile, n as contentTypeOf } from './scoreboard-registry-Dsg3vMV_.js';
 import 'node:fs';
 import 'node:crypto';
 import 'node:fs/promises';
@@ -33,4 +33,4 @@ async function GET({ params, request }) {
 }
 
 export { GET };
-//# sourceMappingURL=_server-BOvIJE_6.js.map
+//# sourceMappingURL=_server-CJaG5ved.js.map

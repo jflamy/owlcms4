@@ -17,6 +17,7 @@ import JSON5 from 'json5';
 import { messageText } from '../message-texts.js';
 import { settingsFolder } from './folders.js';
 import { overrideFileText } from './override-secrets.js';
+import { readSettings, settingsContent } from './settings-format.js';
 import { isFileName } from './plugin-files.js';
 
 /** The saved settings of an instance, in its folder */
@@ -115,16 +116,16 @@ export function writeInstance(folder, { settings = null, files = [] }) {
  * @param {object} instance
  * @param {string} instance.name as typed by the user
  * @param {Array<{ name: string, content: Buffer }>} instance.files
- * @param {object[]} [instance.options] its settings, as they are stored
+ * @param {object} [instance.saved] its settings, as they are in the file
  * @returns {{ success: boolean, message: string, instance?: string }} instance: its address
  */
-export function createInstance(plugin, { name, files, options = [] }) {
+export function createInstance(plugin, { name, files, saved = { options: [] } }) {
 	const title = String(name ?? '').trim();
 	const folderName = instanceFolderName(title);
 	if (!folderName) return { success: false, message: messageText('NameNeeded') };
 	const folder = join(settingsFolder(), plugin, folderName);
 	if (existsSync(folder)) return { success: false, message: messageText('NameUsed', folderName) };
-	writeInstance(folder, { settings: { name: title, options }, files });
+	writeInstance(folder, { settings: { name: title, ...saved }, files });
 	return { success: true, message: messageText('Created', title, folder), instance: `${plugin}/${folderName}` };
 }
 
@@ -149,12 +150,14 @@ export function deleteInstance({ folder, name }) {
  * An instance as a zip file, to unpack in the settings folder of another tracker. The passwords are left out: they can only
  * be read on this computer.
  * @param {{ address: string, folder: string, name: string }} instance
- * @param {string[]} secretKeys the options that are passwords
+ * @param {object[]} declared the options of the plugin
  * @returns {Buffer}
  */
-export function instanceZip({ address, folder, name }, secretKeys = []) {
-	const { options = [], ...settings } = settingsOf(folder);
-	const shared = { ...settings, name, options: options.filter((option) => !secretKeys.includes(option?.key)) };
+export function instanceZip({ address, folder, name }, declared = []) {
+	const { settings, options, platforms } = readSettings(settingsOf(folder));
+	const secretKeys = declared.filter((option) => option.type === 'password').map((option) => option.key);
+	const withoutSecrets = (list) => list.filter((option) => !secretKeys.includes(option.key));
+	const shared = settingsContent({ settings: { ...settings, name }, options: withoutSecrets(options), platforms }, withoutSecrets(declared));
 	const zip = new AdmZip();
 	zip.addFile(`${address}/${SETTINGS_FILE}`, Buffer.from(overrideFileText(shared)));
 	for (const file of filesIn(filesFolderOf(folder))) zip.addFile(`${address}/files/${file.name}`, file.content);

@@ -1,7 +1,7 @@
 import { j as json } from './index-Djsj11qr.js';
-import { f as LANGUAGE_HEADER, s as scoreboardRegistry, m as messageText, o as optionFileChoices, g as saveOptionFile, j as translatedResult } from './scoreboard-registry-BiWhTsEx.js';
+import { f as LANGUAGE_HEADER, s as scoreboardRegistry, m as messageText, g as optionFileChoices, j as saveOptionFile, k as translatedResult } from './scoreboard-registry-Dsg3vMV_.js';
 import { b as buildOptions } from './build-options-4i10R_Kb.js';
-import { S as SAVE_FILE, L as LIST_FILES } from './plugin-upload-DkNvcyOR.js';
+import { S as SAVE_FILE, L as LIST_FILES } from './plugin-upload-4vLZp0TH.js';
 import '@owlcms/tracker-core';
 import '@owlcms/tracker-core/utils';
 import 'node:fs';
@@ -27,10 +27,12 @@ import 'node:url';
 import './url-language-Di9rgs0B.js';
 
 const FILE_ACTIONS = [LIST_FILES, SAVE_FILE];
+const COPY_PLATFORM = "copyPlatform";
+const DELETE_PLATFORM = "deletePlatform";
 const INSTANCE_ACTIONS = ["createInstance", "copyInstance", "downloadInstance", "deleteInstance"];
 async function GET({ url }) {
   const action = url.searchParams.get("action");
-  if (["deleteInstance", SAVE_FILE].includes(action)) {
+  if (["deleteInstance", COPY_PLATFORM, DELETE_PLATFORM, SAVE_FILE].includes(action)) {
     return json({ success: false, error: "post_required", message: `${action} requires POST` }, { status: 405 });
   }
   return handleRequest(url);
@@ -77,7 +79,7 @@ async function handleRequest(url, optionParams = url.searchParams, language = nu
       message: `Plugin "${pluginName}" not found`
     }, { status: 404 });
   }
-  const isGeneric = action === "saveOptions" || INSTANCE_ACTIONS.includes(action) || FILE_ACTIONS.includes(action);
+  const isGeneric = ["saveOptions", COPY_PLATFORM, DELETE_PLATFORM].includes(action) || INSTANCE_ACTIONS.includes(action) || FILE_ACTIONS.includes(action);
   if (typeof scoreboard.handleAction !== "function" && !isGeneric) {
     return json({
       success: false,
@@ -115,6 +117,12 @@ async function handleRequest(url, optionParams = url.searchParams, language = nu
           message: result.message || messageText("DefaultsNotSaved", result.error)
         };
       }
+    } else if (action === COPY_PLATFORM) {
+      result = scoreboardRegistry.copyPlatform(pluginName, options.platformName, options);
+      if (result.success) result = { ...result, refreshRegistry: true };
+    } else if (action === DELETE_PLATFORM) {
+      result = scoreboardRegistry.deletePlatform(pluginName, options.fop);
+      if (result.success) result = { ...result, refreshRegistry: true };
     } else if (action === LIST_FILES) {
       result = { success: true, optionChoices: optionFileChoices(scoreboard) };
     } else if (action === SAVE_FILE) {
@@ -159,4 +167,4 @@ async function handleRequest(url, optionParams = url.searchParams, language = nu
 }
 
 export { GET, POST };
-//# sourceMappingURL=_server-Bl_eT1tu.js.map
+//# sourceMappingURL=_server-DGwn3ldr.js.map

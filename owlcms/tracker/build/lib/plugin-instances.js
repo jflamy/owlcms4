@@ -22,11 +22,31 @@ export function hasPlatformSettings(scoreboard) {
 	return usesPlatforms(scoreboard) && (scoreboard?.options || []).some((option) => option.perPlatform);
 }
 
+/** The platforms that have saved settings and are no longer in OWLCMS. `fops` is null when OWLCMS has not sent its platforms. */
+export function removedPlatforms(scoreboard, fops) {
+	if (!fops || !hasPlatformSettings(scoreboard)) return [];
+	return (scoreboard.config?.savedPlatforms || []).filter((fop) => !fops.includes(fop));
+}
+
+/** The value of an option when nothing is saved for a platform. */
+export const defaultOf = (option) => option.default ?? (option.type === 'boolean' ? false : '');
+
 /** The options in the dialog of the platform `fop`: its own. Without `fop`, those of the plugin, or of one of its instances. */
 export function optionsInDialog(scoreboard, fop = '') {
 	const options = scoreboard?.options || [];
 	if (!usesPlatforms(scoreboard)) return options;
 	return options.filter((option) => (fop ? option.perPlatform : !option.perPlatform));
+}
+
+/**
+ * What a dialog without any field says instead: 'managedByPlugin' when all its options are hidden, 'noSettings' when the plugin
+ * declares none. '' when the dialog has something to show, or when the options are in the dialogs of the platforms.
+ */
+export function emptyDialogReason(scoreboard, fop = '') {
+	if (!fop && scoreboard?.config?.uploads?.length > 0) return '';
+	if (!scoreboard?.options?.length) return 'noSettings';
+	const options = optionsInDialog(scoreboard, fop);
+	return options.length > 0 && options.every((option) => option.hidden) ? 'managedByPlugin' : '';
 }
 
 /** The platforms that a dialog can open the page for; '' is for a page without a platform. */

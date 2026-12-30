@@ -1,7 +1,7 @@
 import { j as json } from './index-Djsj11qr.js';
 import crypto from 'crypto';
 import { gzipSync, brotliCompressSync, constants } from 'zlib';
-import { s as scoreboardRegistry, i as isCore, r as registerCache } from './scoreboard-registry-BiWhTsEx.js';
+import { s as scoreboardRegistry, i as isCore, r as registerCache } from './scoreboard-registry-Dsg3vMV_.js';
 import { competitionHub, logger } from '@owlcms/tracker-core';
 import { s as sseBroker } from './sse-broker-D9gp3ssJ.js';
 import { b as buildOptions } from './build-options-4i10R_Kb.js';
@@ -216,4 +216,4 @@ async function POST({ request }) {
 }
 
 export { GET, POST };
-//# sourceMappingURL=_server-D_GXvTXx.js.map
+//# sourceMappingURL=_server-D2-5S99s.js.map

@@ -1,6 +1,6 @@
 import { j as json } from './index-Djsj11qr.js';
 import { competitionHub } from '@owlcms/tracker-core';
-import { s as scoreboardRegistry } from './scoreboard-registry-BiWhTsEx.js';
+import { s as scoreboardRegistry } from './scoreboard-registry-Dsg3vMV_.js';
 import '@owlcms/tracker-core/utils';
 import 'node:fs';
 import 'node:path';
@@ -73,4 +73,4 @@ async function GET() {
 }
 
 export { GET, POST };
-//# sourceMappingURL=_server-ftwsMXw5.js.map
+//# sourceMappingURL=_server-BD1qCepM.js.map

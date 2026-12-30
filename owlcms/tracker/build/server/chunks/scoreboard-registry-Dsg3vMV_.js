@@ -31,6 +31,15 @@ const HOME_TEXTS = {
   "Tracker.Home.NewPrompt": "Name of the new settings for {0}:",
   "Tracker.Home.Settings": "Settings",
   "Tracker.Home.NoSettings": "No settings yet",
+  "Tracker.Home.ManagedByPlugin": "Settings are managed by the plugin itself.",
+  "Tracker.Home.PluginNoSettings": "This plugin has no settings.",
+  "Tracker.Home.PlatformRemoved": "Platform {0} is not in OWLCMS",
+  "Tracker.Home.Reset": "Reset",
+  "Tracker.Home.ResetHelp": "Show the default values. They are used once you click {0}.",
+  "Tracker.Home.CopyPlatformHelp": "Save these settings for a new platform, before it is added in OWLCMS. You stay on platform {0}.",
+  "Tracker.Home.CopyPlatformPrompt": "Name of the new platform, exactly as it will be in OWLCMS:",
+  "Tracker.Home.DeletePlatformHelp": "Delete the settings of platform {0}",
+  "Tracker.Home.DeletePlatformConfirm": "Delete the settings of platform {0}? This cannot be undone.",
   "Tracker.Home.PdfDelay": "Creating the PDF can take more than a minute.",
   "Tracker.Home.ReplaysFailed": "Unable to open Replays: {0}",
   "Tracker.Home.SettingsMissing": "These settings are no longer in the settings folder",
@@ -113,6 +122,36 @@ function fillText(text, ...values) {
 }
 const RIGHT_TO_LEFT = ["ar", "he"];
 const interfaceLanguage = (language) => RIGHT_TO_LEFT.includes(String(language || "").split(/[-_]/)[0].toLowerCase()) ? "en" : language;
+function instancesOf(scoreboards, card) {
+  return scoreboards.filter((scoreboard) => scoreboard.instanceOf === card.type).sort((a, b) => a.instanceName.localeCompare(b.instanceName, void 0, { numeric: true }));
+}
+function chosenInstance(scoreboards, card, chosen) {
+  const instances = instancesOf(scoreboards, card);
+  return instances.find((instance) => instance.type === chosen[card.type]) || instances[0] || null;
+}
+function usesPlatforms(scoreboard) {
+  return scoreboard?.fopRequired !== false && !scoreboard?.standalone;
+}
+function hasPlatformSettings(scoreboard) {
+  return usesPlatforms(scoreboard) && (scoreboard?.options || []).some((option) => option.perPlatform);
+}
+function removedPlatforms(scoreboard, fops) {
+  if (!fops || !hasPlatformSettings(scoreboard)) return [];
+  return (scoreboard.config?.savedPlatforms || []).filter((fop) => !fops.includes(fop));
+}
+const defaultOf = (option) => option.default ?? (option.type === "boolean" ? false : "");
+function optionsInDialog(scoreboard, fop = "") {
+  const options = scoreboard?.options || [];
+  if (!usesPlatforms(scoreboard)) return options;
+  return options.filter((option) => fop ? option.perPlatform : !option.perPlatform);
+}
+function hasUnsavedChanges(options, values = {}, saved = {}) {
+  return options.some(({ key }) => (values[key] ?? "") !== (saved[key] ?? ""));
+}
+function isSent(option, value) {
+  if (value === void 0 || value === null) return false;
+  return value !== "" || Boolean(option && option.type !== "number");
+}
 
 const config$d = {
   // Display name
@@ -11194,9 +11233,44 @@ function pageTypes(type, pageKey, { extendsCore = false } = {}) {
   const own = `${type}/${pageKey}`;
   return extendsCore ? [own] : [pageKey, own];
 }
+const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const byName = (a, b) => a.localeCompare(b, void 0, { numeric: true });
+const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+function readSettings(content) {
+  const { options, platforms, ...settings } = isObject(content) ? content : {};
+  const entries = new Map((Array.isArray(options) ? options : []).filter((option) => option?.key).map(({ perPlatform, ...entry }) => [entry.key, entry]));
+  for (const [fop, section] of Object.entries(isObject(platforms) ? platforms : {})) {
+    for (const [key, value] of Object.entries(isObject(section) ? section : {})) {
+      const entry = entries.get(key) || { key };
+      entries.set(key, { ...entry, platforms: { ...entry.platforms, [fop]: value } });
+    }
+  }
+  const names = new Set([...entries.values()].flatMap((entry) => Object.keys(entry.platforms || {})));
+  for (const fop of Object.keys(isObject(platforms) ? platforms : {})) names.add(fop);
+  return { settings, options: [...entries.values()], platforms: [...names].sort(byName) };
+}
+function settingsContent({ settings = {}, options, platforms: savedPlatforms = [] }, declared = [], fops = null) {
+  const perPlatform = new Map(declared.filter((option) => option?.key && option.perPlatform).map((option) => [option.key, option]));
+  const saved = new Set(options.map(({ key }) => key));
+  const entries = [...options, ...[...perPlatform.keys()].filter((key) => !saved.has(key)).map((key) => ({ key }))];
+  const listed = [];
+  const sections = new Map(perPlatform.size > 0 ? (fops || savedPlatforms).map((fop) => [fop, {}]) : []);
+  for (const { platforms, ...entry } of entries) {
+    const option = perPlatform.get(entry.key);
+    if (option && !has(entry, "default")) entry.default = defaultOf(option);
+    if (has(entry, "default")) listed.push({ ...entry, ...option ? { perPlatform: true } : {} });
+    for (const [fop, value] of Object.entries(platforms || {})) {
+      if (has(entry, "default") && value === entry.default) continue;
+      sections.set(fop, { ...sections.get(fop), [entry.key]: value });
+    }
+  }
+  const sorted = [...sections].sort(([a], [b]) => byName(a, b));
+  return { ...settings, options: listed, ...sorted.length > 0 ? { platforms: Object.fromEntries(sorted) } : {} };
+}
 const OVERRIDE_HEADER = [
   "// Runtime default overrides for this plugin.",
-  "// The tracker reads only options[].default, and options[].platforms for the options saved per platform.",
+  "// options has the default of each option. Only the options declared in the config.js of the plugin are read.",
+  "// platforms has a section for each platform, with what is different there, for the options that are perPlatform.",
   "// name is that of a competition, when the plugin has a copy of its settings for each.",
   "// Password options are encrypted with ~/.owlcms/tracker.aes.",
   "// JSON5 syntax: comments and trailing commas are allowed.",
@@ -11242,16 +11316,20 @@ function protectStoredSecrets(override, config2) {
     (config2?.options || []).filter((option) => option?.type === "password" && option.key).map((option) => option.key)
   );
   let changed = false;
+  const protect = (value) => {
+    if (typeof value !== "string" || value.trim() === "" || isEncrypted(value)) return value;
+    changed = true;
+    return encryptSecret(value);
+  };
   try {
-    const options = (override.config?.options || []).map((option) => {
-      if (!passwordKeys.has(option?.key) || typeof option.default !== "string" || option.default.trim() === "" || isEncrypted(option.default)) {
-        return option;
-      }
-      changed = true;
-      return { ...option, default: encryptSecret(option.default) };
+    const { settings, options, platforms } = readSettings(override.config);
+    const encrypted = options.map((option) => !passwordKeys.has(option.key) ? option : {
+      ...option,
+      ..."default" in option ? { default: protect(option.default) } : {},
+      ...option.platforms ? { platforms: Object.fromEntries(Object.entries(option.platforms).map(([fop, value]) => [fop, protect(value)])) } : {}
     });
     if (!changed) return;
-    override.config = { ...override.config, options };
+    override.config = settingsContent({ settings, options: encrypted, platforms }, config2?.options);
     writeOverrideFile(override.path, override.config);
     console.log(`[ScoreboardRegistry] Encrypted saved secrets in ${override.path}`);
   } catch (err) {
@@ -11314,13 +11392,13 @@ function writeInstance(folder, { settings = null, files = [] }) {
     rmSync(temporary, { recursive: true, force: true });
   }
 }
-function createInstance(plugin, { name, files, options = [] }) {
+function createInstance(plugin, { name, files, saved = { options: [] } }) {
   const title = String(name ?? "").trim();
   const folderName = instanceFolderName(title);
   if (!folderName) return { success: false, message: messageText("NameNeeded") };
   const folder = join(settingsFolder(), plugin, folderName);
   if (existsSync$1(folder)) return { success: false, message: messageText("NameUsed", folderName) };
-  writeInstance(folder, { settings: { name: title, options }, files });
+  writeInstance(folder, { settings: { name: title, ...saved }, files });
   return { success: true, message: messageText("Created", title, folder), instance: `${plugin}/${folderName}` };
 }
 function deleteInstance({ folder, name }) {
@@ -11333,9 +11411,11 @@ function deleteInstance({ folder, name }) {
   rmSync(removed, { recursive: true, force: true, maxRetries: 3 });
   return { success: true, message: messageText("Deleted", name) };
 }
-function instanceZip({ address, folder, name }, secretKeys = []) {
-  const { options = [], ...settings } = settingsOf(folder);
-  const shared = { ...settings, name, options: options.filter((option) => !secretKeys.includes(option?.key)) };
+function instanceZip({ address, folder, name }, declared = []) {
+  const { settings, options, platforms } = readSettings(settingsOf(folder));
+  const secretKeys = declared.filter((option) => option.type === "password").map((option) => option.key);
+  const withoutSecrets = (list) => list.filter((option) => !secretKeys.includes(option.key));
+  const shared = settingsContent({ settings: { ...settings, name }, options: withoutSecrets(options), platforms }, withoutSecrets(declared));
   const zip = new AdmZip();
   zip.addFile(`${address}/${SETTINGS_FILE}`, Buffer.from(overrideFileText(shared)));
   for (const file of filesIn(filesFolderOf(folder))) zip.addFile(`${address}/files/${file.name}`, file.content);
@@ -11424,15 +11504,20 @@ function baseConfigOf(config2) {
   return baseConfigModule?.default || baseConfigModule || null;
 }
 const helpersAt = (pluginPath) => (providerAt(pluginPath) || { helpersModule: helperModules[`../../plugins/${pluginPath}/helpers.data.js`] }).helpersModule;
+function owlcmsPlatforms() {
+  const fops = competitionHub.getDatabaseState()?.fops;
+  return Array.isArray(fops) && fops.length > 0 ? competitionHub.getAvailableFOPs() : null;
+}
 function applyConfigOverrideDefaults(config2, overrideConfig) {
   const merged = clonePluginConfig(config2);
-  if (!Array.isArray(merged?.options) || !Array.isArray(overrideConfig?.options)) {
+  const { options: savedOptions, platforms: savedPlatforms } = readSettings(overrideConfig);
+  if (merged?.options?.some?.((option) => option?.perPlatform)) merged.savedPlatforms = savedPlatforms;
+  if (!Array.isArray(merged?.options) || savedOptions.length === 0) {
     return { config: merged, overriddenKeys: [] };
   }
   const defaultsByKey = /* @__PURE__ */ new Map();
   const platformsByKey = /* @__PURE__ */ new Map();
-  for (const option of overrideConfig.options) {
-    if (!option?.key) continue;
+  for (const option of savedOptions) {
     if (Object.prototype.hasOwnProperty.call(option, "default")) defaultsByKey.set(option.key, option.default);
     if (option.platforms && typeof option.platforms === "object") platformsByKey.set(option.key, option.platforms);
   }
@@ -11684,7 +11769,7 @@ class ScoreboardRegistry {
     const result = createInstance(instancesNameOf(this.scoreboards.get(source.config.instanceOf)), {
       name,
       files: filesIn(source.instance.filesFolder),
-      options: payload.options
+      saved: settingsContent({ ...payload, platforms: stored.platforms }, source.config.options, owlcmsPlatforms())
     });
     if (result.success) await this.refreshDropins();
     return result;
@@ -11702,11 +11787,10 @@ class ScoreboardRegistry {
     const source = this.instanceAt(type);
     if (!source) return { success: false, message: `${type} is not an instance` };
     const { instance } = source;
-    const secretKeys = source.config.options.filter((option) => option.type === "password").map((option) => option.key);
     return {
       success: true,
       binary: true,
-      buffer: instanceZip(instance, secretKeys).toString("base64"),
+      buffer: instanceZip(instance, source.config.options).toString("base64"),
       contentType: "application/zip",
       filename: `${instance.address.replace("/", "-")}.zip`
     };
@@ -11982,19 +12066,64 @@ class ScoreboardRegistry {
       return { success: false, error: "no_matching_options" };
     }
     try {
-      writeOverrideFile(writePath, { ...stored.settings, ...payload });
+      writeOverrideFile(writePath, settingsContent({ settings: stored.settings, platforms: stored.platforms, ...payload }, declaredOptions, owlcmsPlatforms()));
     } catch (err) {
       return { success: false, error: "write_failed", message: err.message };
     }
     return { success: true, path: writePath, savedKeys };
   }
   /**
+   * Copy As New, for a platform: `values` are saved for a platform that neither OWLCMS nor the settings have. It is then ready
+   * when OWLCMS gets it.
+   */
+  copyPlatform(type, name, values = {}) {
+    const scoreboard = this.scoreboards.get(type);
+    const declared = (scoreboard?.config?.options || []).filter((option) => option?.perPlatform);
+    if (!scoreboard?.instance || declared.length === 0) return { success: false, error: "no_platform_options" };
+    const fop = String(name ?? "").trim();
+    if (!fop) return { success: false, message: messageText("NameNeeded") };
+    const { settingsFile } = scoreboard.instance;
+    try {
+      const { settings, entries, platforms } = this.storedOptions(scoreboard.instance);
+      const fops = owlcmsPlatforms();
+      if ([...platforms, ...fops || []].includes(fop)) return { success: false, message: messageText("NameUsed", fop) };
+      const own = Object.fromEntries(declared.filter(({ key }) => key in values).map(({ key }) => [key, values[key]]));
+      const { payload } = savedOptionEntries(scoreboard.config.options, entries, own, fop);
+      writeOverrideFile(settingsFile, settingsContent({ settings, ...payload }, scoreboard.config.options, [...fops || platforms, fop]));
+    } catch (err) {
+      return { success: false, error: "write_failed", message: `${settingsFile}: ${err.message}` };
+    }
+    return { success: true };
+  }
+  /**
+   * Remove a platform that is no longer in OWLCMS from the settings of `type`. One that is in OWLCMS stays: its values can
+   * only be reset.
+   */
+  deletePlatform(type, fop) {
+    const scoreboard = this.scoreboards.get(type);
+    const fops = owlcmsPlatforms();
+    if (!scoreboard?.instance || !fops || fops.includes(fop)) return { success: false, error: "platform_in_use" };
+    const { settingsFile } = scoreboard.instance;
+    try {
+      const { settings, entries, platforms } = this.storedOptions(scoreboard.instance);
+      if (!platforms.includes(fop)) return { success: false, error: "platform_not_found" };
+      const options = [...entries.values()].map(({ platforms: values, ...entry }) => ({
+        ...entry,
+        platforms: Object.fromEntries(Object.entries(values || {}).filter(([name]) => name !== fop))
+      }));
+      writeOverrideFile(settingsFile, settingsContent({ settings, options }, scoreboard.config.options, fops));
+    } catch (err) {
+      return { success: false, error: "write_failed", message: `${settingsFile}: ${err.message}` };
+    }
+    return { success: true, message: messageText("Deleted", fop) };
+  }
+  /**
    * What is saved for an instance, as stored (secrets still encrypted): the entries by key, which have the values of all the
-   * platforms, and what the file has besides the options, such as the name of an instance.
+   * platforms, the names of these platforms, and what the file has besides the options, such as the name of an instance.
    */
   storedOptions({ settingsFile }) {
-    const { options = [], ...settings } = existsSync(settingsFile) && JSON5.parse(readFileSync(settingsFile, "utf8")) || {};
-    return { settings, entries: new Map(options.filter((entry) => entry?.key).map((entry) => [entry.key, entry])) };
+    const { settings, options, platforms } = readSettings(existsSync(settingsFile) ? JSON5.parse(readFileSync(settingsFile, "utf8")) : null);
+    return { settings, platforms, entries: new Map(options.map((entry) => [entry.key, entry])) };
   }
   /**
    * Get base scoreboard if this scoreboard delegates to another
@@ -12067,5 +12196,5 @@ class ScoreboardRegistry {
 }
 const scoreboardRegistry = new ScoreboardRegistry();
 
-export { CATEGORY_TEXTS as C, LANGUAGE_COOKIE as L, translatedSections as a, activeChampionshipNames as b, cardTexts as c, homeTexts as d, homePageState as e, LANGUAGE_HEADER as f, saveOptionFile as g, homePageLanguage as h, isCore as i, translatedResult as j, pluginFile as k, contentTypeOf as l, messageText as m, fillText as n, optionFileChoices as o, pageTexts as p, registerCache as r, scoreboardRegistry as s, translatedDialog as t };
-//# sourceMappingURL=scoreboard-registry-BiWhTsEx.js.map
+export { isSent as A, fillText as B, CATEGORY_TEXTS as C, LANGUAGE_COOKIE as L, translatedSections as a, activeChampionshipNames as b, cardTexts as c, homeTexts as d, homePageState as e, LANGUAGE_HEADER as f, optionFileChoices as g, homePageLanguage as h, isCore as i, saveOptionFile as j, translatedResult as k, pluginFile as l, messageText as m, contentTypeOf as n, owlcmsPlatforms as o, pageTexts as p, removedPlatforms as q, registerCache as r, scoreboardRegistry as s, translatedDialog as t, hasUnsavedChanges as u, optionsInDialog as v, chosenInstance as w, usesPlatforms as x, instancesOf as y, hasPlatformSettings as z };
+//# sourceMappingURL=scoreboard-registry-Dsg3vMV_.js.map

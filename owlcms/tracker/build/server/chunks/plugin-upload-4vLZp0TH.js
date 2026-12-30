@@ -1,4 +1,4 @@
-import { m as messageText } from './scoreboard-registry-BiWhTsEx.js';
+import { m as messageText } from './scoreboard-registry-Dsg3vMV_.js';
 
 const LIST_FILES = "listOptionFiles";
 const SAVE_FILE = "saveOptionFile";
@@ -18,4 +18,4 @@ function withUploadButton(option) {
 }
 
 export { LIST_FILES as L, SAVE_FILE as S, withUploadButton as w };
-//# sourceMappingURL=plugin-upload-DkNvcyOR.js.map
+//# sourceMappingURL=plugin-upload-4vLZp0TH.js.map

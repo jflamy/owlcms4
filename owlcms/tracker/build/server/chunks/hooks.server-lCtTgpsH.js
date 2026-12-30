@@ -1,5 +1,5 @@
 import '@owlcms/tracker-core';
-import { s as scoreboardRegistry } from './scoreboard-registry-BiWhTsEx.js';
+import { s as scoreboardRegistry } from './scoreboard-registry-Dsg3vMV_.js';
 import fs from 'fs';
 import path from 'path';
 import 'http-proxy-middleware';
@@ -177,4 +177,4 @@ async function handle({ event, resolve }) {
 }
 
 export { handle };
-//# sourceMappingURL=hooks.server-CKYgMfbv.js.map
+//# sourceMappingURL=hooks.server-lCtTgpsH.js.map

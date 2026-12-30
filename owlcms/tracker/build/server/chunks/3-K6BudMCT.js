@@ -1,4 +1,4 @@
-import { s as scoreboardRegistry, i as isCore, p as pageTexts } from './scoreboard-registry-BiWhTsEx.js';
+import { s as scoreboardRegistry, i as isCore, p as pageTexts } from './scoreboard-registry-Dsg3vMV_.js';
 import { competitionHub } from '@owlcms/tracker-core';
 import { b as buildOptions } from './build-options-4i10R_Kb.js';
 import { r as refreshResourcesForDocuments } from './document-refresh-DAxWdI8I.js';
@@ -113,9 +113,9 @@ const index = 3;
 let component_cache;
 const component = async () => component_cache ??= (await import('./_page.svelte-BA_qe4ml.js')).default;
 const server_id = "src/routes/[...plugin=plugin]/+page.server.js";
-const imports = ["_app/immutable/nodes/3.B7gMULjZ.js","_app/immutable/chunks/CJAl_pFf.js","_app/immutable/chunks/CZC93b8e.js","_app/immutable/chunks/CxtfOWf-.js","_app/immutable/chunks/CWj6FrbW.js","_app/immutable/chunks/CwxOBB6x.js","_app/immutable/chunks/j6bTpuDp.js","_app/immutable/chunks/Df-ELpSR.js","_app/immutable/chunks/BegUEJS_.js","_app/immutable/chunks/CxkZufA0.js","_app/immutable/chunks/T1BeAlAl.js"];
+const imports = ["_app/immutable/nodes/3.NWxThg-o.js","_app/immutable/chunks/DC0s9enM.js","_app/immutable/chunks/CZC93b8e.js","_app/immutable/chunks/CxtfOWf-.js","_app/immutable/chunks/CWj6FrbW.js","_app/immutable/chunks/CwxOBB6x.js","_app/immutable/chunks/j6bTpuDp.js","_app/immutable/chunks/Df-ELpSR.js","_app/immutable/chunks/BegUEJS_.js","_app/immutable/chunks/DFkucNtd.js","_app/immutable/chunks/T1BeAlAl.js"];
 const stylesheets = ["_app/immutable/assets/3.DU1G2IY4.css"];
 const fonts = [];
 
 export { component, fonts, imports, index, _page_server as server, server_id, stylesheets };
-//# sourceMappingURL=3-D2843c4Y.js.map
+//# sourceMappingURL=3-K6BudMCT.js.map

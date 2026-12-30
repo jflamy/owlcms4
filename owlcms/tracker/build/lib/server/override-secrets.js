@@ -8,10 +8,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { decryptSecret, encryptSecret, isEncrypted } from './secret-store.js';
+import { readSettings, settingsContent } from './settings-format.js';
 
 const OVERRIDE_HEADER = [
 	'// Runtime default overrides for this plugin.',
-	'// The tracker reads only options[].default, and options[].platforms for the options saved per platform.',
+	'// options has the default of each option. Only the options declared in the config.js of the plugin are read.',
+	'// platforms has a section for each platform, with what is different there, for the options that are perPlatform.',
 	'// name is that of a competition, when the plugin has a copy of its settings for each.',
 	'// Password options are encrypted with ~/.owlcms/tracker.aes.',
 	'// JSON5 syntax: comments and trailing commas are allowed.',
@@ -31,7 +33,8 @@ export function valueForStorage(option, value) {
 }
 
 /**
- * The entries of the override file once `suppliedOptions` are saved, secrets encrypted.
+ * What is saved for the options once `suppliedOptions` are, secrets encrypted. This is the form used in memory: see
+ * settings-format.js for that of the file.
  * An option declared `perPlatform: true` is saved for the platform `fop` only, when one is given; the values saved
  * for the other platforms, and the options not supplied, are kept as `stored` has them.
  *
@@ -70,9 +73,9 @@ export function revealSecretDefault(key, value) {
 }
 
 /**
- * Encrypts the password defaults that an earlier version wrote in plain text, and rewrites the file.
+ * Encrypts the passwords that are in plain text, such as those typed in the file, and rewrites the file.
  *
- * @param {{path: string, config: {options?: Array}}} override the parsed override file; its config is updated
+ * @param {{path: string, config: object}} override the parsed override file; its config is updated
  * @param {{options?: Array}} config the plugin configuration that declares the option types
  */
 export function protectStoredSecrets(override, config) {
@@ -80,17 +83,22 @@ export function protectStoredSecrets(override, config) {
 		(config?.options || []).filter((option) => option?.type === 'password' && option.key).map((option) => option.key)
 	);
 	let changed = false;
+	const protect = (value) => {
+		if (typeof value !== 'string' || value.trim() === '' || isEncrypted(value)) return value;
+		changed = true;
+		return encryptSecret(value);
+	};
 	try {
-		const options = (override.config?.options || []).map((option) => {
-			if (!passwordKeys.has(option?.key) || typeof option.default !== 'string'
-				|| option.default.trim() === '' || isEncrypted(option.default)) {
-				return option;
-			}
-			changed = true;
-			return { ...option, default: encryptSecret(option.default) };
-		});
+		const { settings, options, platforms } = readSettings(override.config);
+		const encrypted = options.map((option) => (!passwordKeys.has(option.key) ? option : {
+			...option,
+			...('default' in option ? { default: protect(option.default) } : {}),
+			...(option.platforms
+				? { platforms: Object.fromEntries(Object.entries(option.platforms).map(([fop, value]) => [fop, protect(value)])) }
+				: {})
+		}));
 		if (!changed) return;
-		override.config = { ...override.config, options };
+		override.config = settingsContent({ settings, options: encrypted, platforms }, config?.options);
 		writeOverrideFile(override.path, override.config);
 		console.log(`[ScoreboardRegistry] Encrypted saved secrets in ${override.path}`);
 	} catch (err) {
