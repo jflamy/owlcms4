@@ -3,9 +3,9 @@
 ⚠️⚠️⚠️
 **To install and run OWLCMS, you need to use the OWLCMS Control Panel.** This location contains the release notes and the software modules that the control panel will install for you.
 
-- **The OWLCMS Control Panel can be downloaded at [this location](https://github.com/owlcms/owlcms-controlpanel/releases). and you can refer to the [Installation Instructions](https://jflamy.github.io/owlcms4/#/LocalDownloads.md)**
+- **The OWLCMS Control Panel can be downloaded at [this location](https://github.com/owlcms/controlpanel/releases) and you can refer to the [Installation Instructions](https://jflamy.github.io/owlcms4/#/010-RunningLocally/020-LocalDownloads).**
 
-- **User Documentation for the Control Panel is located at [this location](https://jflamy.github.io/owlcms4/#/LocalControlPanel.md)**
+- **User Documentation for the Control Panel is located at [this location](https://jflamy.github.io/owlcms4/#/010-RunningLocally/010-LocalControlPanel).**
 
 <br>
 
