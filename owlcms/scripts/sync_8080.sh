@@ -18,7 +18,7 @@ echo "Connecting to remote server for port cleanup and owlcms download..."
 
 # Set up variables locally
 REPO_OWNER="owlcms"
-REPO_NAME="owlcms4"
+REPO_NAME="releases"
 FILE_PREFIX="owlcms"
 GITHUB_API_URL="https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest"
 echo "GitHub API URL: ${GITHUB_API_URL}"
