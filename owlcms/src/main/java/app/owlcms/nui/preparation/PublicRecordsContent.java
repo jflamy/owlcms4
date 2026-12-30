@@ -12,10 +12,10 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.FlexLayout;
 import com.vaadin.flow.router.BeforeEnterEvent;
+import app.owlcms.access.PinModeAuthenticator;
 import app.owlcms.access.PublicPage;
 import com.vaadin.flow.router.Route;
 
-import app.owlcms.data.config.Config;
 import app.owlcms.i18n.Translator;
 import app.owlcms.init.OwlcmsSession;
 import app.owlcms.nui.home.LoginView;
@@ -53,7 +53,7 @@ public class PublicRecordsContent extends RecordContent {
 		applyRecordsOnlyToolbarOffset();
 
 		Button exportRecordsButton = createExportRecordsButton();
-		boolean pinExpected = hasAccessPassword();
+		boolean pinExpected = PinModeAuthenticator.officialsPinExpected();
 
 		Button loginButton = new Button(Translator.translate(pinExpected ? "Login" : "Edit"), e -> {
 			if (!pinExpected) {
@@ -69,11 +69,5 @@ public class PublicRecordsContent extends RecordContent {
 
 		this.topBar.add(exportRecordsButton, loginButton);
 		return this.topBar;
-	}
-
-	private boolean hasAccessPassword() {
-		String paramPin = Config.getCurrent().getParamPin();
-		String dbPin = Config.getCurrent().getPin();
-		return (paramPin != null && !paramPin.isBlank()) || (dbPin != null && !dbPin.isBlank());
 	}
 }

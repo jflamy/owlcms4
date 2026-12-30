@@ -74,7 +74,6 @@ public final class PinModeAuthenticator {
 
 		Config config = Config.getCurrent();
 		String displayList = config.getParamDisplayList();
-		// An explicit empty OWLCMS_DISPLAYPIN disables any database display PIN.
 		String displayPinOverride = config.getParamDisplayPin();
 		String dbDisplayPin = config.getDisplayPin();
 
@@ -111,13 +110,13 @@ public final class PinModeAuthenticator {
 		return null;
 	}
 
-	/** @return true if a display PIN is configured (an empty override disables the stored one) */
+	/** @return true if a display PIN is configured, by parameter or in the database */
 	public static boolean displayPinExpected() {
 		Config config = Config.getCurrent();
 		return pinExpected(config.getParamDisplayPin(), config.getDisplayPin());
 	}
 
-	/** @return true if an officials PIN is configured (an empty override disables the stored one) */
+	/** @return true if an officials PIN is configured, by parameter or in the database */
 	public static boolean officialsPinExpected() {
 		Config config = Config.getCurrent();
 		return pinExpected(config.getParamPin(), config.getPin());
@@ -183,6 +182,6 @@ public final class PinModeAuthenticator {
 	}
 
 	static boolean pinExpected(String override, String storedPin) {
-		return override != null ? !override.isBlank() : storedPin != null && !storedPin.isBlank();
+		return override != null || storedPin != null && !storedPin.isBlank();
 	}
 }

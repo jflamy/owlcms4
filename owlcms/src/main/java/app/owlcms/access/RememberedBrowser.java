@@ -36,7 +36,7 @@ public final class RememberedBrowser {
 		}
 		String override = kind == Kind.OFFICIALS ? config.getParamPin() : config.getParamDisplayPin();
 		if (override != null) {
-			return override.isBlank() ? null : "override:" + override;
+			return "override:" + override;
 		}
 		String stored = kind == Kind.OFFICIALS ? config.getPin() : config.getDisplayPin();
 		return stored == null || stored.isBlank() ? null : "stored:" + stored;

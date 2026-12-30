@@ -953,29 +953,13 @@ public class Config {
 	}
 
 	/**
-	 * @return the current password.
+	 * @return the display password given as a startup parameter, or null when there is none or it is empty: the one in the
+	 *         database is then required
 	 */
 	@JsonIgnore
 	public String getParamDisplayPin() {
 		String uPin = StartupUtils.getStringParam("displayPin");
-		if (uPin == null) {
-			// // not defined in environment
-			// // use pin from database, which is either empty (no password required)
-			// // or current.
-			// uPin = Config.getCurrent().getDisplayPin();
-			// // logger.debug("pin = {}", uPin);
-			// if (uPin == null || uPin.isBlank()) {
-			// return null;
-			// } else {
-			// return uPin; // what is in the database is already encrypted
-			// }
-			return null;
-		} else if (uPin.isBlank()) {
-			// no password will be expected
-			return null;
-		} else {
-			return uPin;
-		}
+		return uPin == null || uPin.isBlank() ? null : uPin;
 	}
 
 	@JsonIgnore
@@ -1069,37 +1053,13 @@ public class Config {
 	}
 
 	/**
-	 * @return the current password.
+	 * @return the officials password given as a startup parameter, or null when there is none or it is empty: the one in the
+	 *         database is then required
 	 */
 	@JsonIgnore
 	public String getParamPin() {
 		String uPin = StartupUtils.getStringParam("pin");
-		if (uPin == null) {
-			// not defined in environment
-			// use pin from database, which is either empty (no password required)
-			// or legacy (not crypted) or current.
-			// uPin = Config.getCurrent().getPin();
-			// logger.debug("getParamPin uPin = {}", uPin);
-			// if (uPin == null || uPin.isBlank() || uPin.trim().contentEquals(FAKE_PIN)) {
-			// logger.debug("no uPin");
-			// return null;
-			// } else if (uPin.length() < 64) {
-			// // assume legacy
-			// logger.debug("legacy uPin");
-			// String encodedPin = AccessUtils.encodePin(uPin, Config.getCurrent().getPin(), false);
-			// return encodedPin;
-			// } else {
-			// logger.debug("encrypted uPin");
-			// return uPin; // what is in the database is already encrypted
-			// }
-			return null;
-		} else if (uPin.isBlank()) {
-			// no password will be expected
-			return null;
-		} else {
-			logger.debug("param uPin {}", uPin);
-			return uPin;
-		}
+		return uPin == null || uPin.isBlank() ? null : uPin;
 	}
 
 	/**

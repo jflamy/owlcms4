@@ -44,39 +44,51 @@ public class AccessUtils {
 
 	/** Throttling keys: PIN attempts are counted apart from account logins. */
 	static final String OFFICIALS_PIN_THROTTLE = "officials-pin";
+	/** Counted apart, so that failures from addresses not on the list cannot block the officials. */
+	static final String UNLISTED_ADDRESS_THROTTLE = "officials-unlisted-address";
 	static final String DISPLAY_PIN_THROTTLE = "display-pin";
 
 	/**
-	 * The officials PIN login. The control panel token is accepted too, so that a forgotten PIN can be replaced in the
-	 * settings. Attempts are throttled.
+	 * The officials PIN login. The control panel token is accepted too, from any address, so that a forgotten PIN or a
+	 * wrong address list can be replaced in the settings. Attempts are throttled.
 	 */
 	public static PinCheck checkOfficialsPin(String password) {
 		if (OwlcmsSession.isAuthenticated()) {
 			return PinCheck.ACCEPTED;
 		}
-		String clientIp = getClientIp();
-		if (!ipIsAllowedForOfficials(clientIp)) {
-			OwlcmsSession.setAuthenticated(false);
-			return PinCheck.REFUSED;
-		}
-		LoginThrottle throttle = LoginThrottle.shared();
-		long blocked = throttle.blockedSeconds(OFFICIALS_PIN_THROTTLE, clientIp);
+		PinCheck check = checkOfficialsPin(password, getClientIp(), SameMachineProof.configuredToken(),
+		        LoginThrottle.shared());
+		OwlcmsSession.setAuthenticated(check.accepted());
+		return check;
+	}
+
+	/**
+	 * The check itself; no session is read or set.
+	 *
+	 * @param token the control panel token OWLCMS was started with, or null
+	 */
+	static PinCheck checkOfficialsPin(String password, String clientIp, String token, LoginThrottle throttle) {
+		boolean addressAllowed = ipIsAllowedForOfficials(clientIp);
+		String throttleKey = addressAllowed ? OFFICIALS_PIN_THROTTLE : UNLISTED_ADDRESS_THROTTLE;
+		long blocked = throttle.blockedSeconds(throttleKey, clientIp);
 		if (blocked > 0) {
 			logger./**/warn("officials PIN login throttled ip={} seconds={}", clientIp, blocked);
 			return new PinCheck(false, false, blocked);
 		}
-		if (SameMachineProof.matches(password, SameMachineProof.configuredToken())) {
-			throttle.success(OFFICIALS_PIN_THROTTLE, clientIp);
-			OwlcmsSession.setAuthenticated(true);
+		if (SameMachineProof.matches(password, token)) {
+			throttle.success(throttleKey, clientIp);
 			logger./**/warn("officials login with the control panel token ip={}", clientIp);
 			return new PinCheck(true, true, 0);
+		}
+		if (!addressAllowed) {
+			throttle.fail(throttleKey, clientIp);
+			return PinCheck.REFUSED;
 		}
 		Config config = Config.getCurrent();
 		String storedPin = config.getPin();
 		boolean valid = checkPassword(password, config.getParamPin(), storedPin, "TO",
 		        pin -> upgradePin("Officials", storedPin, Config::getPin, c -> c.setPin(PinHashes.hash(pin))));
-		recordAttempt(throttle, OFFICIALS_PIN_THROTTLE, clientIp, valid);
-		OwlcmsSession.setAuthenticated(valid);
+		recordAttempt(throttle, throttleKey, clientIp, valid);
 		return valid ? PinCheck.ACCEPTED : PinCheck.REFUSED;
 	}
 
@@ -199,7 +211,7 @@ public class AccessUtils {
 		String candidate = value == null ? "" : value;
 		String pinOverride = Config.getCurrent().getParamDisplayPin();
 		if (pinOverride != null) {
-			return pinOverride.isBlank() || constantTimeEquals(pinOverride, candidate);
+			return constantTimeEquals(pinOverride, candidate);
 		}
 		String dbPin = Config.getCurrent().getDisplayPin();
 		if (dbPin == null) {
@@ -283,11 +295,7 @@ public class AccessUtils {
 	private static boolean checkPassword(String password, String pinOverride, String dbPin, String loggingContext,
 	        Consumer<String> upgrade) {
 		String candidate = password == null ? "" : password;
-		if (pinOverride != null && pinOverride.isBlank()) {
-			// no check
-			logger.info("empty {} password override", loggingContext);
-			return true;
-		} else if (pinOverride != null) {
+		if (pinOverride != null) {
 			if (constantTimeEquals(pinOverride, candidate)) {
 				logger.info("{} password override successful", loggingContext);
 				return true;

@@ -11,7 +11,6 @@ public class PinModeAuthenticatorTest {
 	public void environmentPinTakesPrecedenceOverStoredPin() {
 		assertTrue(PinModeAuthenticator.pinExpected("1234", null));
 		assertTrue(PinModeAuthenticator.pinExpected("1234", "stored"));
-		assertFalse(PinModeAuthenticator.pinExpected("", "stored"));
 	}
 
 	@Test
