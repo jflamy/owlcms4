@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       REVISION: ${{ github.event.inputs.revision }}
-      RELEASE_SUFFIX: ${{ contains(github.event.inputs.revision, '-') && '-prerelease' || '' }}
+      RELEASE_REPO: ${{ contains(github.event.inputs.revision, '-') && 'prereleases' || 'releases' }}
       DOCKER_TAG: ${{ contains(github.event.inputs.revision, '-') && 'prerelease' || 'stable' }}
     steps:
       - name: Checkout Dev Repository
@@ -131,7 +131,7 @@ jobs:
       - name: Pre-process Documentation and Release Notes
         env:
           REPO_OWNER: owlcms
-          O_REPO_NAME: owlcms4${{ env.RELEASE_SUFFIX }}
+          O_REPO_NAME: ${{ env.RELEASE_REPO }}
         run: |
           RELEASE_NOTES_FILE="${RUNNER_TEMP}/ReleaseNotes.assembled.md"
           echo "RELEASE_NOTES_FILE=${RELEASE_NOTES_FILE}" >> "${GITHUB_ENV}"
@@ -148,9 +148,9 @@ jobs:
           fi
 
           sed -i \
-            -e 's#https://github.com/jflamy/owlcms4/blob/HEAD/ReleaseNotes.md#https://github.com/owlcms/owlcms4${{ env.RELEASE_SUFFIX }}/releases/tag/${{ env.REVISION }}#g' \
-            -e 's#https://github.com/jflamy/owlcms4/releases#https://github.com/owlcms/owlcms4${{ env.RELEASE_SUFFIX }}/releases#g' \
-            -e 's#https://jflamy.github.io/owlcms4#https://owlcms.github.io/owlcms4${{ env.RELEASE_SUFFIX }}#g' \
+            -e 's#https://github.com/jflamy/owlcms4/blob/HEAD/ReleaseNotes.md#https://github.com/owlcms/${{ env.RELEASE_REPO }}/releases/tag/${{ env.REVISION }}#g' \
+            -e 's#https://github.com/jflamy/owlcms4/releases#https://github.com/owlcms/${{ env.RELEASE_REPO }}/releases#g' \
+            -e 's#https://jflamy.github.io/owlcms4#https://owlcms.github.io/${{ env.RELEASE_REPO }}#g' \
             "${RELEASE_NOTES_FILE}"
 
       - name: Install GitHub CLI
@@ -170,7 +170,7 @@ jobs:
         run: |
           set -x
           mkdir ../new-repo
-          git clone https://github.com/owlcms/owlcms4${{ env.RELEASE_SUFFIX }}.git ../new-repo
+          git clone https://github.com/owlcms/${{ env.RELEASE_REPO }}.git ../new-repo
           cd ../new-repo
           git checkout master # Explicitly check out master
           git config --local credential.helper ""
@@ -187,9 +187,9 @@ jobs:
           # documentation for its stable or prerelease publication target.
           find ../new-repo/docs -type f \( -name '*.md' -o -name '*.html' \) -print0 | \
             xargs -0 sed -i \
-              -e 's#https://github.com/jflamy/owlcms4/blob/HEAD/ReleaseNotes.md#https://github.com/owlcms/owlcms4${{ env.RELEASE_SUFFIX }}/releases/tag/${{ env.REVISION }}#g' \
-              -e 's#https://github.com/jflamy/owlcms4/releases#https://github.com/owlcms/owlcms4${{ env.RELEASE_SUFFIX }}/releases#g' \
-              -e 's#https://jflamy.github.io/owlcms4#https://owlcms.github.io/owlcms4${{ env.RELEASE_SUFFIX }}#g'
+              -e 's#https://github.com/jflamy/owlcms4/blob/HEAD/ReleaseNotes.md#https://github.com/owlcms/${{ env.RELEASE_REPO }}/releases/tag/${{ env.REVISION }}#g' \
+              -e 's#https://github.com/jflamy/owlcms4/releases#https://github.com/owlcms/${{ env.RELEASE_REPO }}/releases#g' \
+              -e 's#https://jflamy.github.io/owlcms4#https://owlcms.github.io/${{ env.RELEASE_REPO }}#g'
 
           echo ${{ env.REVISION }} > ../new-repo/version.txt
 
@@ -199,7 +199,7 @@ jobs:
         run: |
           set -x
           cd ../new-repo
-          git remote set-url origin https://x-access-token:${{ secrets.OWLCMS_ORG_TOKEN }}@github.com/owlcms/owlcms4${{ env.RELEASE_SUFFIX }}.git
+          git remote set-url origin https://x-access-token:${{ secrets.OWLCMS_ORG_TOKEN }}@github.com/owlcms/${{ env.RELEASE_REPO }}.git
           git config user.email "${{ github.actor }}@users.noreply.github.com"
           git config user.name "${{ github.actor }}"
           git add -A
@@ -220,7 +220,7 @@ jobs:
           mv owlcms/target/owlcms*.zip owlcms/target/owlcms_${{ env.REVISION }}.zip
           ls -l owlcms/target || true
           gh release create ${{ env.REVISION }} \
-            --repo owlcms/owlcms4${{ env.RELEASE_SUFFIX }} \
+            --repo owlcms/${{ env.RELEASE_REPO }} \
             --title "${{ env.REVISION }}" \
             --notes-file "${RELEASE_NOTES_FILE}" \
             owlcms/target/owlcms_${{ env.REVISION }}.zip
