@@ -1,81 +1,102 @@
-
-
 ## Advanced System Settings
 
-These settings are used when running large competitions, or when running in the cloud.
+These settings are used when running large competitions, or when running in the cloud. To reach them, use `Prepare Competition > Language and System Settings`.
+
+- The [Language and Time Zone](../030-PreCompetitionSetup/030-LanguageAndSystemSettings.md) tab is described with the initial setup.
+- Click `Update` at the bottom of the page to save your changes. The zip file buttons in the Customization tab do not need it.
+- The passwords are on the Administration page. See [Access Control](./035-AccessControl.md).
 
 ### Connections
 
-![image-20260717204355622](img/030-AdvancedSystemSettings/image-20260717204355622.png)
+![Connections tab](img/030-AdvancedSystemSettings/Connections.png)
 
-#### External Event Feeds
+#### Event Forwarding Connections
 
-The first two sections are completely interchangeable; their names are historical and reflect typical usage.  The selection of the format used depends entirely on what you put in as URL
+OWLCMS sends the competition events to each destination in this list. There can be as many destinations as needed, for example the built-in tracker, a [tracker in the cloud](./170-Tracker.md), and a video application.
 
-- Public Results Scoreboard URL 
-  - The `publicresults Cloud Application URL` normally refers to a [remote tracker](./170-Tracker.md) running in the cloud.   It will take the form `wss://scoreboards.fly.dev/ws`  (where `scoreboards` is the actual name of the application in the cloud).  To create a Tracker in the cloud, you will use the same steps as described on the [Cloud Installation](../020-RunningInTheCloud/010-Fly) page, but you will use the Tracker and Shared Key sections.  The tracker included in OWLCMS is connected automatically and does not need to be entered here.
-  - The `Secret Update Key` is the one set using the Shared Key section.  There is normally one if the target is in the cloud
-- URL for Video Data
-  - There are two formats used for Video Data.  The first one is exactly the same as the scoreboard, except that video data is typically processed on a machine on the same network as OWLCMS.  So the difference is that the URL is of the form `ws://192.168.1.101/ws` where there is no encryption (ws instead of css, and typically a numerical IP address is used.)
-  - For some applications developed before the websocket (ws) format, you can use the legacy HTTP version.  In that case, the URL is whatever the application specifies. On a local area network, it will probably be something like `http://192.168.1.101/video` as determined by the receiver.
-  - The `Secret Update Key` is sometimes omitted when running on a closed local network with a dedicated router.
+The built-in tracker is added automatically by the control panel, and is shown as **Managed by Control Panel**. There is nothing to enter for it.
 
-#### Refereeing Devices MQTT Server
+To add another destination, click `Add destination`, fill in the row, and click `Update`. There is no need to restart OWLCMS.
 
-This section is used if you wish to add protection to the OWLCMS server.  It is normally not used when running locally, and when running remotely you need to use secrets so the MQTT broker inside OWLCMS knows what to require `OWLCMS_MQTTUSERNAME` and `OWLCMS_MQTTPASSWORD` need to be set as secrets if security is expected.
+- **Destination URL**: the start of the address determines the format that is sent.
 
-### Access Control
+  | Destination | Address |
+  | --- | --- |
+  | Tracker in the cloud | `wss://my-comp.fly.dev/ws` |
+  | Tracker on another computer | `ws://192.168.1.101:8096/ws`, with the address of that computer |
+  | Application that uses the older publicresults format | The `http://` or `https://` address given by that application |
 
-This section controls who can access the system. It is on the Administration page, in the Security and Audit tab.
+- **Secret update key**: the same key as on the destination. A destination in the cloud should always have one. It can be left empty if the destination does not require a key, for example on a closed local network.
+- **Active**: uncheck to stop sending to this destination without losing its address and key.
+- **Delete**: removes the destination.
 
-![10](img/030-AdvancedSystemSettings/10.png)
+Some rows cannot be edited or deleted, because their address and key are set outside of this page. They can still be made inactive.
 
-The settings are as follows.  In actual practice only the first (Password for Officials) is in common use.
+- **Managed by Control Panel**: the destination is on this computer, and was set by the control panel.
+- **Environment variable**: the destination comes from the [configuration parameters](./140-Configuration.md#remote-public-results-and-video-parameters). This includes a remote tracker entered with `Tracker Connection` in the control panel.
 
-- **Password for Officials**  When doing streaming, it is possible that you want to prevent the people running the video from accessing the technical official's consoles. A password will be required for the various technical official screens
-- **Authorized IP addresses for Officials** For the same reason, you may want to instead (or in addition to password) use whitelisting.  Technical officials will be required to come from this network.  If running in the cloud but from a gym, this would be the public IP address shown by https://ip4.me/.
-- **IP Addresses Authorized to Access Displays** and **Password for Displays**.  You may want to authorize a video production company to see your displays, likely without setting a password.  The screen password setting is there for symmetry and is unlikely to be used.
-- **Remember this browser**  The login page offers to remember the browser after a correct password until midnight (in the competition time zone when one is set), or until the password changes or the user logs out, so that dedicated laptops and display screens need not enter it again. The remembered browsers are stored in the current database; they survive an OWLCMS restart but are not kept by an export and import. "Forget all remembered browsers" on the Administration page requires every browser to enter its PIN or password again.
-- **Allow staying logged in for the day** (on by default)  This setting makes the login page offer "Remember this browser" in Simple Access mode and "Keep me logged in for today" in User Accounts mode. The browser stays logged in until midnight (in the competition time zone when one is set), including after a restart of OWLCMS. Accounts with the administrator role always enter their password. Logging out, changing the PIN/password or disabling the account ends it; turning this setting off prevents remembered logins in both access modes. The IWF compliance check reports the setting as a requirement not met while it is on.
+If two rows lead to the same place, only the first one is used. The other one shows **Inactive: resolves to the same address as** the first.
 
+#### Refereeing Device MQTT Server
+
+Refereeing devices connect to the MQTT server that is included in OWLCMS. The default settings work without any change. By default, any device on the network can connect.
+
+- **MQTT User Name** and **MQTT Password**: if a user name is set, the devices must provide it, with the password. Set both: the password is not checked if there is no user name. Setting them is recommended in the cloud, or if the network is shared. If they are also set as [startup parameters](./190-MQTT.md#configuration-using-the-configuration-file-or-environment-variables), the parameters have priority.
+- **MQTT Port Number**: 1883 if left empty. Restart OWLCMS after changing it.
+- **Enable Built-in MQTT Server**: uncheck if no refereeing devices are used. Restart OWLCMS after changing it.
+
+See [MQTT Server Configuration](./190-MQTT.md) for the details, and for using an external MQTT server.
 
 ### Features
 
-The system has a large number of specialty features that can be turned on or off from this page. See [Feature Toggles])FeatureToggles) for information.
+This tab turns specialty features on or off. Each one is explained on the page itself. See [Feature Toggles](./150-FeatureToggles.md).
 
 ### Customization
 
-![image-20260718084214010](img/030-AdvancedSystemSettings/image-20260718084214010.png)
+![Customization tab](img/030-AdvancedSystemSettings/Customization.png)
 
-This page has several sections that reflect the work that has been done to override/adjust the default OWLCMS styling and templates
+#### Selection of the Available Excel Templates
 
-- Visual Styling
+OWLCMS comes with predefined document templates. A federation can edit them, and rename them, for example to translate the names. The modified templates are in the `local/templates` folder.
 
-  When started from the [Control Panel](../010-RunningLocally/010-LocalControlPanel.md) OWLCMS copies 4 visual themes in the `local/css`directory
+Check **Show only local templates** to hide the templates provided with OWLCMS, so that only the ones in `local/templates` are listed.
 
-  - nogrid which is the usual theme for scoreboards
-  - grid which is a legacy style where the scoreboard cells have borders
-  - public which is used in large venues for a fancier display without the athlete information at the top
-  - transparent which is like public, but with no background so that, when streaming, video software can put the live camera in the back.
+#### Override Resources
 
-  These files can be edited as explained in the  [Scoreboard Styling](./080-Styles) page
+The `local` folder contains the files that replace the ones provided with OWLCMS: templates, styles, age groups, flags, etc. In the cloud, there is no permanent folder, so a zip of the `local` folder is stored in the database instead.
 
-  - `Directory for scoreboard styles`:  normally `nogrid`
-  - `Styles for video streaming`: normally `transparent`
-  - `Styles for public scoreboards` If unspecified, `nogrid`.  You may also choose `public`
+Prepare and test the files on a laptop first. When everything is correct, create the zip and load it in the cloud application. See [Packaging Local Settings](./070-UploadingLocalSettings.md) for the steps.
 
-- Selection of the available Excel templates
+These buttons are for the zip stored in the database:
 
-  The system comes with predefiined document templates. Federation can edit them to their liking and name them as they prefer (for example to translate the names).  In which case the ones in `local/templates` should replace the default ones and the default ones should be hidden.  Use the `Show only local templates` checkbox to hide the OWLCMS-provided templates.
+- **Load a local override zip to the database**: click `Select zip file`, select the zip, and click `Import and Restart`. This stores the zip and restarts OWLCMS to use it. The zip is then used instead of the whole `local` folder. For the files that are not in the zip, the ones provided with OWLCMS are used.
+- **Retrieve the override zip from database**: downloads the stored zip, for example to modify it.
+- **Clear stored overrides**: `Delete stored zip file` deletes the stored zip, after a confirmation. The `local` folder is used again, if there is one. OWLCMS does not restart, and the translations and scoring coefficients that came from the zip stay in use until the next restart.
 
-- Overrride Local Resources
+These buttons are for the `local` folder of the laptop:
 
-  This is normally used in cloud settings.  In the cloud there is no persistent file storage except the database.  So the system provides for a way to package a customized `/local` and store it in the database.
+- **Backup the laptop local override directory**: downloads the override files in use as a zip. If a zip is stored in the database, these are the files from that zip, not the ones in the `local` folder. In the cloud, where there is no `local` folder, this is disabled: use **Retrieve the override zip from database**. Before loading this zip in the cloud, we recommend removing the files that you did not change.
+- **Restore the laptop local override directory**: replaces the `local` folder with the contents of a zip. This is disabled when the `OWLCMS_LOCALDIR` environment variable designates another folder, because the `local` folder is then not used. See [Local Override Files](./140-Configuration.md#local-override-files).
 
-  The process is done locally, on a laptop, until satisfied that the age groups, championships, templates, styles, etc. are all correct.  Then the buttons in this section are used.
+> **Restore deletes everything in the `local` folder** before unpacking the zip, and does not ask for a confirmation. Make a backup first.
 
-  - `Backup the laptop local override directory` To create the zip you can use the system zip commands, or use this button.  We recommend that you only keep the files you actually override in your zip -- remove anything you don't need to change.
-  - `Load a local override zip to the database` the selected zip is stored inside the database.  From that point, the normal retrieval is turned off (files on disk in /local, and OWLCMS-default files are not used)
-  - `Clear stored overrides` This removes the zip from the database.  The normal lookup (files on disk and files inside the OWLCMS distribution) is restored.
-  - `Retrieve the override zip from database` This allows you to get back a zip from a cloud installation.
-  - `Restore the laptop local override directory`. You can use the first "Backup" button to take a snapshot of your local files without using the system zip commands.  You can restore a backup this way.  Or, you can use this button to take a backup of a cloud setup, and to modify it at a later date, use this button to unzip it to your laptop without using the system zip commands.
+### Visual Styling
+
+The scoreboard styles are now selected on the `Start Displays` page, at the top of the tab where they are used. Select the style and click `Apply`.
+
+![Style selection](img/030-AdvancedSystemSettings/VisualStyling.jpg)
+
+| Tab | Default style |
+| --- | --- |
+| Warmup Scoreboards | `nogrid` |
+| Public Scoreboards | `nogrid` |
+| Video Streaming | `transparent` |
+
+The following styles are provided:
+
+- `nogrid`: the usual style for scoreboards.
+- `grid`: an older style, where the cells have borders.
+- `public`: a fancier display for large venues, without the athlete information at the top.
+- `transparent`: like `public`, but without a background, so that the video software can show the camera behind it.
+
+To create your own style, see [Scoreboard Styling](./080-Styles.md). The list also shows the styles found in `local/css`.

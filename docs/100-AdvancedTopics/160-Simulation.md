@@ -16,7 +16,7 @@ Before a large meet, you may wish to test your configuration and equipment.  The
 
 2. Check who can start the simulation
 
-   The simulation is started from the Simulation page, which is available from the Admin page (or by adding `/simulation` to the address of OWLCMS).
+   The simulation is started from the Simulation page, which is available from the `System` tab of the Administration page (or by adding `/simulation` to the address of OWLCMS).
 
    - In accounts mode, log in with an account that has the Admin Pages or the Competition Supervisor role.
    - In Simple Access mode, enter the officials password as usual.
@@ -25,7 +25,7 @@ Before a large meet, you may wish to test your configuration and equipment.  The
 
 3. Export your registration data from the Preparation page (for reference)
 
-4. Export the full database from the System Settings page
+4. Export the full database, using `Export Database` on the Preparation page
 
 #### Install a monitoring tool (optional)
 
@@ -39,7 +39,7 @@ If you like watching scrolling graphics and have a computer or programming backg
 
 #### Start the simulation
 
-Open the Simulation page (Admin page, then Simulation, or add `/simulation` at the end of the address, for example `http://127.0.0.1:8080/simulation` on the laptop or https://mycompetition.fly.dev/simulation in the cloud). Choose the options and click Start:
+Open the Simulation page (`Administration`, `System` tab, then Simulation, or add `/simulation` at the end of the address, for example `http://127.0.0.1:8080/simulation` on the laptop or https://mycompetition.fly.dev/simulation in the cloud). Choose the options and click Start:
 
 - Skip sessions already done (keep their results)
 - Skip sessions before a given session
@@ -58,7 +58,7 @@ All the displays should update according to the same cycle:  call athlete, start
 
 #### Restore your database
 
-After your simulation is over, go to the Language and System Settings page and reload the saved file you created at the beginning.
+After your simulation is over, use `Import Database` on the Preparation page and select the file you saved at the beginning. This replaces everything in the database.
 
 #### Technical Monitoring and Tuning Hints
 

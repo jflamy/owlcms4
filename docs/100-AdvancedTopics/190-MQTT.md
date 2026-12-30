@@ -14,7 +14,7 @@ If you have a wired network with no wifi you might be comfortable doing that, bu
 
 The simplest way of doing this is using the user interface.  The values you set in these fields are the values you will use from your MQTT device controllers.
 
-![](img/190-MQTT/30.png)
+![MQTT user name and password](img/190-MQTT/UserNameAndPassword.jpg)
 
 > These fields were previously used to configure how owlcms connected to an external server such as Mosquitto or aedes.  *They no longer control the external server.*  If you need to connect to an external server, you will need to use the [Using an External MQTT Server](#using-an-external-mqtt-server) method described at the end of this page
 
@@ -39,6 +39,14 @@ On Windows, you can do as follows
 > NOTE that the variable `mqttServer` is NOT defined (see the next section)
 
 3. You can also use the three equivalent environment variables OWLCMS_MQTTUSERNAME, OWLCMS_MQTTPASSWORD and OWLCMS_MQTTPORT
+
+These values have priority over the ones in the database. If a value is set in both places, the devices must use the one from the configuration file or environment variable.
+
+Set both the user name and the password. The password is not checked if there is no user name, and any password is accepted if only the user name is set.
+
+> **Do not define an empty user name.** If OWLCMS_MQTTUSERNAME or `mqttUserName` is defined with an empty value, security is turned off: any device can connect, even if there is a user name in the database. To use the values in the database, remove the definition completely.
+>
+> In the same way, an empty OWLCMS_MQTTPASSWORD or `mqttPassword` is not ignored: the password in the database is not used, and the devices must provide an empty password.
 
 ### MQTT over WebSocket
 

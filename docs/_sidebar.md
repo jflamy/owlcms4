@@ -48,6 +48,7 @@
   * [Optional Modified Competition Rules](/100-AdvancedTopics/010-ModifiedRules)
   * [Competition Rules Reference](/100-AdvancedTopics/020-ReferenceCompetiionInformationAndRules)
   * [System Settings Reference](/100-AdvancedTopics/030-AdvancedSystemSettings)
+  * [Access Control](/100-AdvancedTopics/035-AccessControl)
   * [Age Group and Categories Definitions](/100-AdvancedTopics/040-AgeGroupDefinitions)
   * [Technical Officials Assignment](/100-AdvancedTopics/050-TechnicalOfficials)
   * [Record Repository](/100-AdvancedTopics/060-RecordsRepository)

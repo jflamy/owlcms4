@@ -6,14 +6,14 @@ This allows a federation to have an easy to use way to keep, update and publish 
 
 In order to run OWLCMS in record repository mode, you need to 2 things:
 
-1. Set a password on the Access Control page of the systems settings
-2. set the `recordRepository` Feature Toggle on the system settings Customization page
+1. Set a password for officials on the Administration page (see [Access Control](./035-AccessControl.md))
+2. set the `recordRepository` Feature Toggle on the Features tab of the system settings, and click `Update`
 
-![image-20260603170559265](img/060-RecordsRepository/image-20260603170559265.png)
+![The recordRepository toggle](img/060-RecordsRepository/RecordRepositoryToggle.jpg)
 
 You should also set a password if the repository is on a cloud setup
 
-![image-20260603170916451](img/060-RecordsRepository/image-20260603170916451.png)
+![Password for officials](img/060-RecordsRepository/OfficialsPassword.jpg)
 
 ## Public Access
 

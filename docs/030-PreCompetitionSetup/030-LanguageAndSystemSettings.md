@@ -1,6 +1,6 @@
 The second button in the group gives access to the technical settings for the application.
 
-![50](img/030-LanguageAndSystemSettings/50.png)
+![Language and System Settings button](img/030-LanguageAndSystemSettings/Preparation.jpg)
 
 ### Language and Time Zone
 
@@ -8,8 +8,8 @@ The second button in the group gives access to the technical settings for the ap
 - The system will propose a default paper size based on your time zone.  For locations that use more than one paper size, you can pick which one you want.
 - You do NOT need to set the time zone if you are running locally, or on a cloud server that is in your own time zone.
 
-![image-20260717203744850](img/030-LanguageAndSystemSettings/image-20260717203744850.png)
+![Language and Time Zone tab](img/030-LanguageAndSystemSettings/LanguageAndTimeZone.jpg)
 
 ### Advanced Technical Settings
 
-See this [page](../100-AdvancedTopics/030-AdvancedSystemSettings) for details about technical settings used to control access, connect to complementary applications, etc.
+See this [page](../100-AdvancedTopics/030-AdvancedSystemSettings) for details about technical settings used to connect to complementary applications, select templates, etc. To set passwords, see [Access Control](../100-AdvancedTopics/035-AccessControl).

@@ -112,7 +112,7 @@ local/
 ```
 
 9. **Only keep in local what you have modified**
- Delete every other subfolder of `local` (`templates`, `styles`, `i18n`, etc.) you have not touched, and delete the untouched default files inside `sounds` that you did not replace.<br>
+ Delete every other subfolder of `local` (`templates`, `css`, `i18n`, etc.) you have not touched, and delete the untouched default files inside `sounds` that you did not replace.<br>
  Why: `local/` is an **override layer** — OWLCMS looks there first and then falls back to the original inside `owlcms.jar`.  On your next update the Control Panel treats those files as yours and carries them forward. So anything left in `local/` becomes a *frozen* copy that permanently overrides the current version's defaults, and you are responsible for making any required adjustments if OWLCMS evolves. Keep only what you actually changed so everything else tracks the new version automatically.
 
 ## Launch and enable the feature switch
@@ -122,7 +122,7 @@ Break timer sounds are off by default and need a feature switch. (Athlete timer 
 10. In the Control Panel, click **Launch** on that version row.
 11. Click **Open OWLCMS in a browser** once it appears.
 12. Go to **Prepare Competition ▸ Language and System Settings**.
-13. In **Feature Switches**, add `breakTimerSounds` (comma-separated if other switches are present) and save.
+13. In the **Features** tab, check `breakTimerSounds`, and click **Update**.
 
 ## Check it worked
 

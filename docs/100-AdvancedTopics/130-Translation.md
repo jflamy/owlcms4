@@ -60,11 +60,11 @@ If you see a string that starts with `\u`, it is a way to write down characters 
 
 ## Testing your screen and display translations
 
-5. When ready to test, go to the bottom of the Language and System Settings page and select **Download local translation overrides**. OWLCMS uses the public sheet export and writes `local/i18n/translation4.csv` in the selected control panel version. Confirm that these overrides take precedence over the official version until they are removed.
+5. When ready to test, go to the bottom of the Language and Time Zone tab of the Language and System Settings page and select **Download Official Translations**. OWLCMS uses the public sheet export and writes `local/i18n/translation4.csv` in the selected control panel version. Confirm that these overrides take precedence over the official version until they are removed.
 
    If the number of rows has fallen by more than 100, OWLCMS asks for confirmation before replacing the current file. This allows for the occasional removal of unused translation keys while warning about an unexpectedly short download.
 
-   **Reload local translation overrides** reloads an existing local file. **Remove local translation overrides** deletes it so that the bundled official file is used again. The public download never changes the source-tree copy. The API response remains the authoritative copy used for releases; in a development source tree with `GOOGLE_SHEETS_API_KEY`, an additional **Update Development Translation File** button is shown.
+   **Reload local translation overrides** reloads an existing local file. **Remove local translation overrides** deletes it so that the bundled official file is used again. The public download never changes the source-tree copy. The API response remains the authoritative copy used for releases; in a development source tree with `GOOGLE_SHEETS_API_KEY`, an **Update Translation File** button is shown instead of the other translation buttons.
 
 6. You can also download manually by using the `File` `Download` `Comma-separated values` option from the sheet.![C_Download](img/130-Translation/C_Download.png)
 
@@ -86,7 +86,7 @@ If you see a string that starts with `\u`, it is a way to write down characters 
 
   - Any string you have not translated will come out as `!xx: SomeCode`. This means that there is no value in the row `SomeCode` for the language `xx`.
 
-- **HINT**: If you update the file while the program is running, you can reload the file to see your changes by going to the bottom of the Languages and Settings page and using the reload translations button.
+- **HINT**: If you update the file while the program is running, you can reload the file to see your changes by going to the bottom of the Language and Time Zone tab of the Language and System Settings page and using **Reload local translation overrides**.
 
 - When upgrading with the control panel, `local/i18n/translation4.csv` is copied forward like other local customizations and is listed in the migration report. Use **Remove local translation overrides** to use the translations bundled with the new release, or download again to incorporate changes made after that release.
 
