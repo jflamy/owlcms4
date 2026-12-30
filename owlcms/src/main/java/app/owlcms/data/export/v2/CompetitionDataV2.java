@@ -252,7 +252,7 @@ public class CompetitionDataV2 {
 			newData = mapper.readValue(serialized, CompetitionDataV2.class);
 			RecordConfig.normalizeImportedRecordNames(newData.getRecords(), newData.getRecordConfig());
 			newData.setPlatforms(PlatformRepository.canonicalizeImportedPlatforms(newData.getPlatforms(), null));
-			logger.info("V2 import: {} ageGroups, {} teams, {} sessions, {} athletes, {} platforms", 
+			logger.info("V2 import: {} championships, {} ageGroups, {} teams, {} sessions, {} athletes, {} platforms", 
 				newData.getChampionships() != null ? newData.getChampionships().size() : 0,
 				newData.getAgeGroups() != null ? newData.getAgeGroups().size() : 0,
 				newData.getTeams() != null ? newData.getTeams().size() : 0,
