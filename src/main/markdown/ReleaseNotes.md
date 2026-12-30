@@ -29,4 +29,12 @@
 
 - 70.0.0: Speaker notes, for example how to pronounce a name, can be entered for each athlete. They are shown under the name on the announcer's change of athlete notification, which now also appears for the first athlete at the end of the breaks before the snatch and the clean and jerk, and in parentheses after the name on the introduction sheets. They are never shown on the public displays.
 
+- 70.0.0: Loading a local override zip in the Customization tab of the Language and System Settings now shows a dialog with an **Import and Restart** button. OWLCMS stores the zip in the database and restarts to use it. A file that is not a valid zip, or that is empty, is refused, and the zip already stored is kept.
+
+- 70.0.0: With Simple Access, the control panel token can be used to log in from any address, so that a wrong list of authorized addresses for officials can be corrected.
+
+- 70.0.0: Fix: The MQTT user name and password are now correctly checked when they are set with the `OWLCMS_MQTTUSERNAME` and `OWLCMS_MQTTPASSWORD` environment variables.
+
+- 70.0.0: Fix: When `OWLCMS_LOCALDIR` is used, the backup of the local override directory is now available even if there is no `local` folder. The restore is disabled, because it would replace the `local` folder, which is not used in that case.
+
 For other recent changes, see [the release repository](https://github.com/jflamy/owlcms4/releases)
