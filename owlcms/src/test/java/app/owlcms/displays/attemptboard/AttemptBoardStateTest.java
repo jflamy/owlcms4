@@ -14,9 +14,25 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import app.owlcms.fieldofplay.FOPState;
+import app.owlcms.uievents.BreakType;
+import app.owlcms.uievents.CeremonyType;
 import tools.jackson.databind.node.ObjectNode;
 
 public class AttemptBoardStateTest {
+
+	@Test
+	public void everyCeremonyReplacesTheEndOfSessionAndTheWaitingScreen() {
+		for (CeremonyType ceremony : CeremonyType.values()) {
+			assertTrue(AbstractAttemptBoard.isCeremonyOnly(FOPState.BREAK, BreakType.GROUP_DONE, ceremony));
+			assertTrue(AbstractAttemptBoard.isCeremonyOnly(FOPState.INACTIVE, null, ceremony));
+			// the ceremony is shown with the countdown to the lifting
+			assertFalse(AbstractAttemptBoard.isCeremonyOnly(FOPState.BREAK, BreakType.FIRST_SNATCH, ceremony));
+			assertFalse(AbstractAttemptBoard.isCeremonyOnly(FOPState.CURRENT_ATHLETE_DISPLAYED, null, ceremony));
+		}
+		assertFalse(AbstractAttemptBoard.isCeremonyOnly(FOPState.BREAK, BreakType.GROUP_DONE, null));
+		assertFalse(AbstractAttemptBoard.isCeremonyOnly(FOPState.INACTIVE, null, null));
+	}
 
 	@Test
 	public void emptyWeightFeedbackMatchesBrowserWhitespaceTrimming() {

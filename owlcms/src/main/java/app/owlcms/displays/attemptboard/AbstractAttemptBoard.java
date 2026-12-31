@@ -601,7 +601,7 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 					publish(buildBreakState(fop, state, breakType, ceremonyType, athlete, group, requestedWeight));
 				}
 			} else if (state == FOPState.INACTIVE) {
-				publish(buildWaitState(fop));
+				publish(buildInactiveState(fop));
 			} else if (!e.isCurrentDisplayAffected()) {
 				// same as next case
 				// logging to see if this ever occurs
@@ -696,7 +696,7 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 			FieldOfPlay fop = getFop();
 			switch (fop.getState()) {
 				case INACTIVE:
-					publish(buildWaitState(fop));
+					publish(buildInactiveState(fop));
 					break;
 				case BREAK:
 					if (e.getGroup() == null) {
@@ -858,6 +858,30 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 				.build();
 	}
 
+	/** no session is loaded: a ceremony can still take place */
+	private AttemptBoardState buildInactiveState(FieldOfPlay fop) {
+		return fop.getCeremonyType() != null ? buildCeremonyState(fop, fop.getCeremonyType(), null)
+		        : buildWaitState(fop);
+	}
+
+	private AttemptBoardState buildCeremonyState(FieldOfPlay fop, CeremonyType ceremonyType, BreakType breakType) {
+		return AttemptBoardState.builder(nextBoardStateSequence(), BoardMode.CEREMONY.name())
+				.breakType(breakType != null ? breakType.name() : "")
+				.breakTimerHasTime(fop.getBreakTimer().liveTimeRemaining() > 0)
+				.breakTimerRunning(fop.getBreakTimer().isRunning())
+				.lastName(inferMessage(breakType, ceremonyType, true))
+				.build();
+	}
+
+	/**
+	 * When the session is done or no session is loaded, only the ceremony is shown. During the other breaks, the
+	 * ceremony is shown together with the information on the break.
+	 */
+	static boolean isCeremonyOnly(FOPState fopState, BreakType breakType, CeremonyType ceremonyType) {
+		return ceremonyType != null && (fopState == FOPState.INACTIVE
+		        || (fopState == FOPState.BREAK && breakType == BreakType.GROUP_DONE));
+	}
+
 	private AttemptBoardState buildBreakState(FieldOfPlay fop) {
 		FOPState fopState = fop.getState();
 		BreakType breakType = fopState == FOPState.BREAK ? fop.getBreakType() : null;
@@ -870,6 +894,9 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 	private AttemptBoardState buildBreakState(FieldOfPlay fop, FOPState fopState, BreakType breakType,
 	        CeremonyType ceremonyType, Athlete athlete, Group group, Integer requestedWeight) {
 		setDecisionLightsVisible(false, null);
+		if (isCeremonyOnly(fopState, breakType, ceremonyType)) {
+			return buildCeremonyState(fop, ceremonyType, breakType);
+		}
 		BoardMode boardMode = computeBoardMode(fopState, breakType, ceremonyType);
 		boolean weightVisible = boardMode == BoardMode.LIFT_COUNTDOWN
 				|| (boardMode == BoardMode.INTERRUPTION && breakType == BreakType.TECHNICAL);
@@ -887,7 +914,7 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 
 		if (breakType == BreakType.GROUP_DONE) {
 			if (athlete != null && athlete.getAttemptsDone() < 6) {
-				return builder.lastName(inferGroupName(group, ceremonyType))
+				return builder.lastName(inferGroupName(group))
 						.firstName(inferMessage(breakType, ceremonyType, true))
 						.build();
 			}
@@ -900,8 +927,13 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 			return buildReviewState(builder, fop, breakType);
 		}
 
-		builder.lastName(inferGroupName(group, breakType == BreakType.CEREMONY ? ceremonyType : null))
-				.firstName(inferMessage(breakType, ceremonyType, true));
+		String message = inferMessage(breakType, ceremonyType, true);
+		if (ceremonyType != null) {
+			// no session name: the medals can be those of a session other than the one of the countdown
+			builder.lastName(message);
+		} else {
+			builder.lastName(inferGroupName(group)).firstName(message);
+		}
 		if (athlete != null) {
 			Category category = athlete.getCategory();
 			builder.category(category != null ? category.getDisplayName() : "")
@@ -945,8 +977,8 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 		return key != null ? Translator.translate(key) : "";
 	}
 
-	private String inferGroupName(Group group, CeremonyType ceremonyType) {
-		if (ceremonyType == CeremonyType.MEDALS || group == null || group.getName().isBlank()) {
+	private String inferGroupName(Group group) {
+		if (group == null || group.getName().isBlank()) {
 			return "";
 		}
 		return Translator.translate("Group_number", group.getName());

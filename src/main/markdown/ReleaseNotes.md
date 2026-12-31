@@ -39,4 +39,6 @@
 
 - 70.0.0: Fix: When `OWLCMS_LOCALDIR` is used, the backup of the local override directory is now available even if there is no `local` folder. The restore is disabled, because it would replace the `local` folder, which is not used in that case.
 
+- 70.0.0: Fix: The attempt board now shows the ceremony under way, for example "Medal Ceremony", when the session is done or when no session is loaded. The name of the session is no longer shown during the ceremonies, because the medals can be those of an earlier session.
+
 For other recent changes, see [the release repository](https://github.com/jflamy/owlcms4/releases)
