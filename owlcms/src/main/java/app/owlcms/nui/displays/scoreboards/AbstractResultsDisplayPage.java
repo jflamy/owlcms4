@@ -19,9 +19,13 @@ import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Location;
 
+import app.owlcms.apputils.queryparameters.DisplayParameters;
 import app.owlcms.apputils.queryparameters.DisplayParametersReader;
 import app.owlcms.apputils.queryparameters.ResultsParameters;
+import app.owlcms.apputils.queryparameters.SoundParameters;
 import app.owlcms.displays.options.DisplayOptions;
+import app.owlcms.displays.scoreboard.ResultsMedals;
+import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.nui.displays.AbstractDisplayPage;
 import app.owlcms.nui.displays.SoundEntries;
 import app.owlcms.nui.shared.SafeEventBusRegistration;
@@ -166,6 +170,38 @@ public abstract class AbstractResultsDisplayPage extends AbstractDisplayPage
 			element.setProperty("twOverride", "--clubWidth:" + formattedTW + "em;");
 		} else {
 			element.setProperty("twOverride", "");
+		}
+	}
+
+	/**
+	 * A public scoreboard shows the medals for as long as the medal ceremony is under way, whatever the session and the
+	 * break of the platform; it is also right when the page is opened or reloaded during the ceremony.
+	 */
+	protected void showMedalsDuringCeremony(ResultsMedals medalsBoard, Component resultsBoard) {
+		FieldOfPlay fop = getFop();
+		if (fop == null || !isAttached()) {
+			return;
+		}
+		boolean medals = fop.getActiveCeremony() != null && fop.getActiveCeremony().isMedals();
+		if (medals) {
+			// the options can have been changed since the page was opened
+			DisplayParameters source = (DisplayParameters) getBoard();
+			medalsBoard.setDownSilenced(true);
+			medalsBoard.setDarkMode(source.isDarkMode());
+			medalsBoard.setVideo(source.isVideo());
+			medalsBoard.setPublicDisplay(source.isPublicDisplay());
+			medalsBoard.setSingleReferee(((SoundParameters) getBoard()).isSingleReferee());
+			medalsBoard.setAbbreviatedName(source.isAbbreviatedName());
+			medalsBoard.setShowKgDelta(source.isShowKgDelta());
+			medalsBoard.setShowKgLeader(source.isShowKgLeader());
+			medalsBoard.setTeamWidth(source.getTeamWidth());
+			medalsBoard.setEmFontSize(source.getEmFontSize());
+			computeStylesDir(medalsBoard);
+		}
+		medalsBoard.getStyle().set("display", medals ? "block" : "none");
+		resultsBoard.getElement().getStyle().set("display", medals ? "none" : "block");
+		if (medals) {
+			medalsBoard.syncWithFOP(fop);
 		}
 	}
 

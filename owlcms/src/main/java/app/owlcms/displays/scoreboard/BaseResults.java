@@ -664,6 +664,12 @@ public class BaseResults extends LitTemplate
 		uiLog(e);
 		UIEventProcessor.uiAccess(this, this.uiEventBus, () -> {
 			setDisplay();
+			FieldOfPlay fop = getFop();
+			if (fop != null && fop.getState() != FOPState.BREAK && fop.getState() != FOPState.INACTIVE) {
+				// the countdown ran out during the medals: an athlete is already called
+				syncWithFOP();
+				return;
+			}
 			// revert to current break
 			doBreakLocked(null);
 		});

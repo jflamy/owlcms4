@@ -1321,7 +1321,8 @@ public class FieldOfPlay implements IUnregister {
 				} else if (e instanceof ForceTime) {
 					doForceTime((ForceTime) e);
 				} else if (e instanceof CeremonyDone) {
-					// ignore, already dealt by timer
+					// the medals can outlast the countdown to the first snatch; ignored if the ceremony is already over
+					doEndCeremony((CeremonyDone) e);
 				} else if (e instanceof DecisionFullUpdate) {
 					// Accept decision even though clock was not started
 					// Clear stale decisions and set up for decision processing
@@ -2507,7 +2508,7 @@ public class FieldOfPlay implements IUnregister {
 			setBreakType(null);
 			setCountdownType(null);
 			if (!sameGroup) {
-				setCeremonyType(null);
+				endIntroduction(origin);
 			}
 			loadGroup(newGroup, this, true, false);
 		}
@@ -3504,6 +3505,18 @@ public class FieldOfPlay implements IUnregister {
 		}
 		setCeremonyType(null);
 		pushOutUIEvent(new UIEvent.CeremonyDone(e.getCeremonyType(), e, this));
+	}
+
+	/**
+	 * An introduction belongs to the session that is loaded, it ends when the session changes. The medals are those of a
+	 * finished session, they go on until they are ended.
+	 */
+	private void endIntroduction(Object origin) {
+		CeremonyType current = getCeremonyType();
+		if (current != null && current != CeremonyType.MEDALS) {
+			setCeremonyType(null);
+			pushOutUIEvent(new UIEvent.CeremonyDone(current, origin, this));
+		}
 	}
 
 	private void endMedalCeremony(Object origin) {

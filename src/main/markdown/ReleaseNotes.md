@@ -41,4 +41,8 @@
 
 - 70.0.0: Fix: The attempt board now shows the ceremony under way, for example "Medal Ceremony", when the session is done or when no session is loaded. The name of the session is no longer shown during the ceremonies, because the medals can be those of an earlier session.
 
+- 70.0.0: Fix: The medal ceremony now goes on until it is ended, even if the announcer moves on to the next session or if the countdown runs out in the meantime. It was cut short when the next session was selected in the dialog shown when starting the countdown, and it could not be ended once the countdown to the snatch had run out.
+
+- 70.0.0: Fix: The public multi-ranks and ranking order scoreboards now show the medals during the medal ceremony, like the other public scoreboards.
+
 For other recent changes, see [the release repository](https://github.com/jflamy/owlcms4/releases)

@@ -31,7 +31,6 @@ import app.owlcms.displays.scoreboard.ResultsMedals;
 import app.owlcms.displays.scoreboard.ResultsRankingOrder;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.i18n.Translator;
-import app.owlcms.uievents.CeremonyType;
 import app.owlcms.uievents.UIEvent;
 import ch.qos.logback.classic.Logger;
 
@@ -65,38 +64,11 @@ public class PublicRankingOrderPage extends AbstractResultsDisplayPage {
 	}
 
 	@Subscribe
-	public void slaveCeremonyDone(UIEvent.CeremonyDone e) {
-		if (e.getCeremonyType() != CeremonyType.MEDALS) {
+	public void reconcileDisplay(UIEvent e) {
+		if (this.ui == null) {
 			return;
 		}
-		this.ui.access(() -> {
-			getMedalsBoard().getStyle().set("display", "none");
-			getResultsBoard().getStyle().set("display", "block");
-		});
-	}
-
-	@Subscribe
-	public void slaveCeremonyStarted(UIEvent.CeremonyStarted e) {
-		if (e.getCeremonyType() != CeremonyType.MEDALS) {
-			return;
-		}
-		this.ui.access(() -> {
-			/* copy current parameters from results board to medals board */
-			this.getMedalsBoard().setDownSilenced(true);
-			this.getMedalsBoard().setDarkMode(((DisplayParameters) getBoard()).isDarkMode());
-			this.getMedalsBoard().setVideo(((DisplayParameters) getBoard()).isVideo());
-			this.getMedalsBoard().setPublicDisplay(((DisplayParameters) getBoard()).isPublicDisplay());
-			this.getMedalsBoard().setSingleReferee(((SoundParameters) getBoard()).isSingleReferee());
-			this.getMedalsBoard().setAbbreviatedName(((DisplayParameters) getBoard()).isAbbreviatedName());
-			this.getMedalsBoard().setShowKgDelta(((DisplayParameters) getBoard()).isShowKgDelta());
-			this.getMedalsBoard().setShowKgLeader(((DisplayParameters) getBoard()).isShowKgLeader());
-			this.getMedalsBoard().setTeamWidth(((DisplayParameters) getBoard()).getTeamWidth());
-			this.getMedalsBoard().setEmFontSize(((DisplayParameters) getBoard()).getEmFontSize());
-			computeStylesDir(this.getMedalsBoard());
-			getMedalsBoard().getStyle().set("display", "block");
-
-			getResultsBoard().getStyle().set("display", "none");
-		});
+		this.ui.access(() -> showMedalsDuringCeremony(getMedalsBoard(), (Component) getBoard()));
 	}
 
 	protected void createComponents() {
@@ -145,6 +117,8 @@ public class PublicRankingOrderPage extends AbstractResultsDisplayPage {
 
 	@Override
 	protected void onAttach(AttachEvent attachEvent) {
+		uiEventBusRegister(this, getFop());
+
 		DisplayParameters board = (DisplayParameters) this.getBoard();
 		board.setFop(getFop());
 		board.setLeadersDisplay(board.isLeadersDisplay());
@@ -155,8 +129,8 @@ public class PublicRankingOrderPage extends AbstractResultsDisplayPage {
 		this.setMedalsBoard(getMedalsBoard());
 
 		this.addComponent((Component) board);
-		getMedalsBoard().setVisible(false);
 		this.addComponent(getMedalsBoard());
+		showMedalsDuringCeremony(getMedalsBoard(), (Component) board);
 	}
 
 	protected void setDefaultParameters() {
