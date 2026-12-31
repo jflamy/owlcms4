@@ -200,25 +200,25 @@ public class AthleteSorter implements Serializable {
 	 * @return number of lifts
 	 */
 	static public int countLiftsDone(List<Athlete> lifters) {
-		if (lifters != null && !lifters.isEmpty()) {
-			int totalSnatch = 0;
-			int totalCJ = 0;
-			boolean cJHasStarted = false;
-			for (Athlete Athlete : lifters) {
-				totalSnatch += Athlete.getSnatchAttemptsDone();
-				totalCJ += Athlete.getCleanJerkAttemptsDone();
-				if (Athlete.getCleanJerkTotal() > 0) {
-					cJHasStarted = true;
-				}
-			}
-			if (cJHasStarted || totalSnatch >= lifters.size() * 3) {
-				return totalCJ;
-			} else {
-				return totalSnatch;
-			}
-		} else {
+		if (lifters == null) {
 			return 0;
 		}
+		return isSnatchDone(lifters) ? lifters.stream().mapToInt(Athlete::getCleanJerkAttemptsDone).sum()
+		        : lifters.stream().mapToInt(Athlete::getSnatchAttemptsDone).sum();
+	}
+
+	/**
+	 * Tells which lift {@link #countLiftsDone} counts: the clean and jerk as soon as every athlete has taken the three
+	 * snatches, or someone has a clean and jerk.
+	 *
+	 * @param lifters the athletes in the group
+	 */
+	static public boolean isSnatchDone(List<Athlete> lifters) {
+		if (lifters == null || lifters.isEmpty()) {
+			return false;
+		}
+		return lifters.stream().anyMatch(a -> a.getCleanJerkTotal() > 0)
+		        || lifters.stream().mapToInt(Athlete::getSnatchAttemptsDone).sum() >= lifters.size() * 3;
 	}
 
 	static public int countAllLiftsDone(List<Athlete> lifters) {

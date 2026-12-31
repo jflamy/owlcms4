@@ -45,4 +45,6 @@
 
 - 70.0.0: Fix: The public multi-ranks and ranking order scoreboards now show the medals during the medal ceremony, like the other public scoreboards.
 
+- 70.0.0: Fix: On the scoreboards, the line with the session and the number of attempts done now shows the clean and jerk as soon as the last snatch has been judged. It was showing the snatch with no attempts done.
+
 For other recent changes, see [the release repository](https://github.com/jflamy/owlcms4/releases)

@@ -8,6 +8,7 @@ package app.owlcms.tests;
 
 import static app.owlcms.tests.AllTests.assertEqualsToReferenceFile;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -63,6 +64,31 @@ public class AthleteSorterTest {
 
     private static final Level LOGGER_LEVEL = Level.OFF;
     Logger logger = (Logger) LoggerFactory.getLogger(AthleteSorterTest.class);
+
+    @Test
+    public void countAndLiftTypeSwitchTogetherAfterTheLastSnatch() {
+        Athlete first = new Athlete();
+        Athlete last = new Athlete();
+        List<Athlete> session = List.of(first, last);
+        session.forEach(a -> a.setValidation(false));
+        assertFalse(AthleteSorter.isSnatchDone(List.of()));
+        first.setSnatch1ActualLift("70");
+        first.setSnatch2ActualLift("-72");
+        first.setSnatch3ActualLift("72");
+        last.setSnatch1ActualLift("80");
+        last.setSnatch2ActualLift("-82");
+        // the first athlete has finished the snatch, the session has not
+        assertFalse(AthleteSorter.isSnatchDone(session));
+        assertEquals(5, AthleteSorter.countLiftsDone(session));
+
+        last.setSnatch3ActualLift("-82");
+        assertTrue(AthleteSorter.isSnatchDone(session));
+        assertEquals(0, AthleteSorter.countLiftsDone(session));
+
+        first.setCleanJerk1ActualLift("-90");
+        assertTrue(AthleteSorter.isSnatchDone(session));
+        assertEquals(1, AthleteSorter.countLiftsDone(session));
+    }
 
     @Test
     public void scoringSystemsHaveRequestedDisplayOrder() {

@@ -1758,8 +1758,11 @@ public class BaseResults extends LitTemplate
 			setLiftsDoneProperty("");
 		} else if (this.curGroup != null && liftType != null) {
 			String name = groupDescription != null ? groupDescription : this.curGroup.getName();
-			String value = groupDescription == null ? Translator.translate("Scoreboard.GroupLiftType", name, liftType)
-			        : Translator.translate("Scoreboard.DescriptionLiftTypeFormat", groupDescription, liftType);
+			// same rule as the number of attempts next to it: after the last snatch, both are for the clean and jerk
+			String countedLift = Translator
+			        .translate(AthleteSorter.isSnatchDone(this.displayOrder) ? "Clean_and_Jerk" : "Snatch");
+			String value = groupDescription == null ? Translator.translate("Scoreboard.GroupLiftType", name, countedLift)
+			        : Translator.translate("Scoreboard.DescriptionLiftTypeFormat", groupDescription, countedLift);
 			setGroupNameProperty(value);
 			this.liftsDone = AthleteSorter.countLiftsDone(this.displayOrder);
 			if ((isPublicDisplay() || isVideo())) {
