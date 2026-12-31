@@ -43,7 +43,7 @@
     "id": 1,
     "imwa": true,
     "invitedIfBornBefore": 0,
-    "jurySize": 0,
+    "jurySize": 4,
     "localizedCompetitionDate": "3/23/2026",
     "longerBreakDuration": 10,
     "longerBreakMax": 7,

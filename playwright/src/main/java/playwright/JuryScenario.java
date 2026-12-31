@@ -719,7 +719,7 @@ public class JuryScenario {
 		return this.failures;
 	}
 
-	/** The Speaker page loads the session given in its URL, which switches the platform to that session. */
+	/** The Speaker selects the session in the Session menu, which switches the platform to that session. */
 	private void selectSession(String session) {
 		if (this.currentSession == null) {
 			// the Speaker page was opened on the session of the run
@@ -737,11 +737,21 @@ public class JuryScenario {
 			return;
 		}
 		Page speaker = this.pages.get("speaker");
-		speaker.navigate(this.options.base() + "/lifting/announcer?fop=" + this.options.fop() + "&group="
-		        + URLEncoder.encode(session, StandardCharsets.UTF_8));
-		speaker.waitForLoadState(LoadState.NETWORKIDLE);
+		Locator sessionMenu = speaker.locator("vaadin-menu-bar-button")
+		        .filter(new Locator.FilterOptions().setHasText(this.currentSession)).first();
+		if (!sessionMenu.isVisible()) {
+			// the previous scenario ended with a clock started and no decision: the referee boxes are shown in place of
+			// the menu until the decision
+			speaker.reload();
+			speaker.waitForLoadState(LoadState.NETWORKIDLE);
+			action("Speaker refreshes the page: the referee boxes hide the Session menu");
+		}
+		sessionMenu.click();
+		speaker.getByRole(AriaRole.MENUITEM, new Page.GetByRoleOptions().setName(session).setExact(true)).last()
+		        .click();
+		speaker.waitForTimeout(1500);
 		this.currentSession = session;
-		action("Speaker loads session " + session);
+		action("Speaker selects session " + session + " in the Session menu");
 	}
 
 	/** status.txt in the scenario folder: time of the run, number of failed checks, number of steps */
@@ -780,7 +790,7 @@ public class JuryScenario {
 		Files.writeString(out.resolve("index.html"), sb.toString(), StandardCharsets.UTF_8);
 	}
 
-	private static void deleteRecursively(Path dir) throws IOException {
+	static void deleteRecursively(Path dir) throws IOException {
 		if (!Files.exists(dir)) {
 			return;
 		}
@@ -883,7 +893,7 @@ public class JuryScenario {
 		pause(1500);
 		List<Check> checks = new ArrayList<>(List.of(
 		        new Check("speaker", "the waiting dialog is closed", "!(" + dialogContains("Waiting for") + ")"),
-		        new Check("jury", "Deliberation and Challenge are back", buttonVisible("Jury Deliberation")),
+		        new Check("jury", "Deliberation and Challenge are back", buttonVisible(deliberationButton())),
 		        new Check("attempt", "no jury decision was entered",
 		                "!document.body.innerText.includes('JURY REVERSAL') && "
 		                        + "!document.body.innerText.includes('JURY CONFIRMATION')")));
@@ -988,7 +998,7 @@ public class JuryScenario {
 			                "!(" + dialogContains(VOTE_PENDING_TEXT) + ")"),
 			        new Check("jury", "no clock warning", "!(" + notificationContains("Clock not started") + ")"),
 			        new Check("jury", "Deliberation and Challenge are offered",
-			                buttonVisible("Jury Deliberation") + " && " + buttonVisible("Challenge")),
+			                buttonVisible(deliberationButton()) + " && " + buttonVisible("Challenge")),
 			        new Check("attempt", "no jury decision was shown",
 			                "!document.body.innerText.includes('JURY REVERSAL') && "
 			                        + "!document.body.innerText.includes('JURY CONFIRMATION')"),
@@ -1192,7 +1202,7 @@ public class JuryScenario {
 			        attemptOnNextCheck(), decisionBlockClockCheck(),
 			        new Check("jury", review + " can still be started",
 			                "Challenge".equals(review) ? buttonEnabled("Challenge")
-			                        : buttonEnabled("Jury Deliberation"))));
+			                        : buttonEnabled(deliberationButton()))));
 			for (String page : List.of("speaker", "attempt", "scoreboard")) {
 				checks.add(runningClockCheck(page));
 			}
@@ -1512,7 +1522,7 @@ public class JuryScenario {
 		pause(1500);
 		List<Check> agreedChecks = new ArrayList<>(List.of(
 		        new Check("speaker", "no jury dialog", "!(" + dialogContains("Waiting for") + ")"),
-		        new Check("jury", "Deliberation and Challenge still offered", buttonVisible("Jury Deliberation")),
+		        new Check("jury", "Deliberation and Challenge still offered", buttonVisible(deliberationButton())),
 		        attemptHeldCheck(), votesShown, blockOnReview));
 		if (!panel) {
 			agreedChecks.add(new Check("jury", "Summon Referees (all) is not orange",
@@ -1580,7 +1590,7 @@ public class JuryScenario {
 		        List.of(attemptOnNextCheck(), blockOnReview,
 		                new Check("speaker", "no jury dialog", "!(" + dialogContains("Waiting for") + ")"),
 		                new Check("jury", "Deliberation and Challenge still offered",
-		                        buttonVisible("Jury Deliberation"))));
+		                        buttonVisible(deliberationButton()))));
 
 		if (!WAIT_OUT_BLOCK_HOLD.contains(sc.id())) {
 			return;
@@ -1628,7 +1638,7 @@ public class JuryScenario {
 		juror(3, liftJury[2]);
 		pause(1000);
 		List<Check> threeVotedChecks = new ArrayList<>(List.of(
-		        new Check("jury", "Deliberation and Challenge still offered", buttonVisible("Jury Deliberation")),
+		        new Check("jury", "Deliberation and Challenge still offered", buttonVisible(deliberationButton())),
 		        new Check("speaker", "no jury dialog yet", "!(" + dialogContains("Waiting for") + ")")));
 		if (sc.challenge()) {
 			threeVotedChecks.add(challengeAvailable("the referees' No Lift, no review"));
@@ -1645,7 +1655,7 @@ public class JuryScenario {
 		        buttonColor("Call for Votes", ORANGE)),
 		        new Check("jury", "No Lift and Good Lift replace Deliberation and Challenge",
 		                buttonVisible("No Lift") + " && " + buttonVisible("Good Lift") + " && !"
-		                        + buttonVisible("Jury Deliberation")),
+		                        + buttonVisible(deliberationButton())),
 		        new Check("jury", "Summon Referees (all) is disabled", buttonDisabled("Summon Referees")),
 		        new Check("speaker", "the Speaker waits for the decision", dialogContains("Waiting for"))));
 		reviewChecks.add(reviewWeightCheck());
@@ -1660,7 +1670,7 @@ public class JuryScenario {
 			                + "agrees with the " + liftDecision + ", so there is no automatic review. The four jury "
 			                + "votes are revealed. Jury Control: Deliberation offered, Challenge still available. "
 			                + "Speaker: no dialog.",
-			        List.of(new Check("jury", "Deliberation still offered", buttonVisible("Jury Deliberation")),
+			        List.of(new Check("jury", "Deliberation still offered", buttonVisible(deliberationButton())),
 			                challengeAvailable("no review: the referees' " + liftDecision + " stands"),
 			                new Check("speaker", "no jury dialog", "!(" + dialogContains("Waiting for") + ")")));
 
@@ -1773,7 +1783,7 @@ public class JuryScenario {
 		}
 		pause(1000);
 		List<Check> partialChecks = new ArrayList<>(List.of(
-		        new Check("jury", "Deliberation and Challenge still offered", buttonVisible("Jury Deliberation")),
+		        new Check("jury", "Deliberation and Challenge still offered", buttonVisible(deliberationButton())),
 		        new Check("speaker", "no jury dialog", "!(" + dialogContains("Waiting for") + ")")));
 		if (sc.challenge()) {
 			partialChecks.add(challengeAvailable("the referees' No Lift, no deliberation"));
@@ -1793,7 +1803,7 @@ public class JuryScenario {
 			        "Jury " + describe(liftJury) + ": not unanimous, the referees' " + liftDecision + " stands. The "
 			                + all + " jury votes are revealed. Jury Control: Deliberation offered, Challenge still "
 			                + "available, Summon Referees (all) not orange. Speaker: no dialog.",
-			        List.of(new Check("jury", "Deliberation still offered", buttonVisible("Jury Deliberation")),
+			        List.of(new Check("jury", "Deliberation still offered", buttonVisible(deliberationButton())),
 			                challengeAvailable("no deliberation: the referees' " + liftDecision + " stands"),
 			                new Check("jury", "Summon Referees (all) is not orange",
 			                        "!(" + buttonColor("Summon Referees", ORANGE) + ")"),
@@ -1813,14 +1823,14 @@ public class JuryScenario {
 			                + "competition goes on until the Chair acts. The " + all + " jury votes are revealed. Jury Control: Summon Referees (all) orange (prompt), Deliberation / "
 			                + "Challenge offered. Speaker: no dialog.",
 			        List.of(new Check("jury", "Summon Referees (all) is orange", buttonColor("Summon Referees", ORANGE)),
-			                new Check("jury", "Deliberation still offered", buttonVisible("Jury Deliberation")),
+			                new Check("jury", "Deliberation still offered", buttonVisible(deliberationButton())),
 			                new Check("speaker", "no jury dialog", "!(" + dialogContains("Waiting for") + ")")));
 
 			if (sc.afterNextClock()) {
 				startNextClockBeforeReview("Deliberation");
 			}
-			click(juryPage, "vaadin-button:has-text('Jury Deliberation')",
-			        "Jury Chair clicks Jury Deliberation on Jury Control");
+			click(juryPage, "vaadin-button:has-text('" + deliberationButton() + "')",
+			        "Jury Chair clicks " + deliberationButton() + " on Jury Control");
 			reviewName = "Deliberation";
 		}
 		pause(1500);
@@ -1828,7 +1838,7 @@ public class JuryScenario {
 		List<Check> reviewStartChecks = plus(List.of(new Check("jury",
 		        "No Lift and Good Lift replace Deliberation and Challenge",
 		        buttonVisible("No Lift") + " && " + buttonVisible("Good Lift") + " && !"
-		                + buttonVisible("Jury Deliberation")),
+		                + buttonVisible(deliberationButton())),
 		        new Check("jury", "Call for Votes is not orange",
 		                "!(" + buttonColor("Call for Votes", ORANGE) + ")"),
 		        new Check("jury", "Summon Referees (all) is enabled",
@@ -1977,7 +1987,7 @@ public class JuryScenario {
 		        + " s: next athlete. Jury Control: Deliberation "
 		        + "and Challenge are back. Nobody presses Resume. The scoreboard decision block keeps the reviewed "
 		        + "athlete and the jury decision.",
-		        List.of(new Check("jury", "Deliberation and Challenge are back", buttonVisible("Jury Deliberation")),
+		        List.of(new Check("jury", "Deliberation and Challenge are back", buttonVisible(deliberationButton())),
 		                decisionBlockLabelCheck("the jury decision")));
 
 		pauseUntil(decided, before(this.timing.decisionBlockHold()));
@@ -2213,11 +2223,11 @@ public class JuryScenario {
 		        "The jury vote on the lift is incomplete, so there is no automatic Adjudication Panel Review. Jury "
 		                + "Control: Deliberation / Challenge offered, 3 grey \"voted\" circles. Speaker: no dialog.",
 		        List.of(new Check("jury", "Deliberation and Challenge offered",
-		                buttonVisible("Jury Deliberation") + " && " + buttonVisible("Challenge")),
+		                buttonVisible(deliberationButton()) + " && " + buttonVisible("Challenge")),
 		                new Check("speaker", "no jury dialog", "!(" + dialogContains("Waiting for") + ")")));
 
-		click(juryPage, "vaadin-button:has-text('Jury Deliberation')",
-		        "Jury Chair clicks Jury Deliberation on Jury Control");
+		click(juryPage, "vaadin-button:has-text('" + deliberationButton() + "')",
+		        "Jury Chair clicks " + deliberationButton() + " on Jury Control");
 		pause(1500);
 		step("Deliberation: the review starts",
 		        "Same procedure as the automatic review: the votes on the lift stay displayed until the vote is "
@@ -2227,10 +2237,10 @@ public class JuryScenario {
 		        plus(List.of(new Check("jury", "Call for Votes is orange", buttonColor("Call for Votes", ORANGE)),
 		                new Check("jury", "No Lift and Good Lift replace Deliberation and Challenge",
 		                        buttonVisible("No Lift") + " && " + buttonVisible("Good Lift") + " && !"
-		                                + buttonVisible("Jury Deliberation")),
+		                                + buttonVisible(deliberationButton())),
 		                new Check("jury", "Summon Referees (all) is disabled", buttonDisabled("Summon Referees")),
 		                new Check("speaker", "the Speaker waits for the decision", dialogContains("Waiting for")),
-		                panelLiftVotesCheck()), reviewLabelChecks(DELIBERATION_LABEL)));
+		                panelLiftVotesCheck()), reviewLabelChecks(deliberationButton())));
 
 		click(juryPage, "vaadin-button:has-text('Call for Votes')", "Jury Chair clicks Call for Votes on Jury Control");
 		pause(1500);
@@ -2492,14 +2502,14 @@ public class JuryScenario {
 	        """;
 
 	/** last name and attempt of the attempt board, also when the attempt is hidden by the decision lights */
-	private static final String ATTEMPT_LINE = """
+	static final String ATTEMPT_LINE = """
 	        ['attempt-board-last-name', 'attempt-board-attempt'].map(id =>
 	          (document.querySelector('attempt-board-template')?.shadowRoot
 	            ?.querySelector('[data-testid="' + id + '"]')?.textContent || '').trim().replace(/\\s+/g, ' '))
 	          .join(' | ')
 	        """;
 
-	private static String colors(String[] votes) {
+	static String colors(String[] votes) {
 		return String.join(",", Arrays.stream(votes).map(v -> "good".equals(v) ? "white" : "red").toList());
 	}
 
@@ -2524,7 +2534,7 @@ public class JuryScenario {
 	 * @param expectedRefs the three referee boxes, left to right: white, red, voted or none (empty box)
 	 * @param expectedJury the jury circles, left to right: white, red, voted or empty
 	 */
-	private static Check attemptVotesCheck(String description, String expectedRefs, String expectedJury) {
+	static Check attemptVotesCheck(String description, String expectedRefs, String expectedJury) {
 		return new Check("attempt", description,
 		        """
 		        (() => {
@@ -2584,7 +2594,7 @@ public class JuryScenario {
 		        """.formatted(ATTEMPT_LINE, js(this.attemptStartLine)));
 	}
 
-	private static final String ATTEMPT_LAST_NAME = """
+	static final String ATTEMPT_LAST_NAME = """
 	        (document.querySelector('attempt-board-template')?.shadowRoot
 	          ?.querySelector('[data-testid="attempt-board-last-name"]')?.textContent || '').trim()
 	        """;
@@ -2616,9 +2626,13 @@ public class JuryScenario {
 	 * @param expectedJury the visible jury circles: white, red, voted or empty; "" for none; null when not checked
 	 */
 	private Check decisionBlockReviewCheck(String expectedRefs, String expectedJury) {
+		return decisionBlockReviewCheck(this.attemptStart, expectedRefs, expectedJury);
+	}
+
+	static Check decisionBlockReviewCheck(String lastName, String expectedRefs, String expectedJury) {
 		String juryJs = expectedJury == null ? "null" : js(expectedJury);
 		String jury = expectedJury == null ? "" : expectedJury.isEmpty() ? "; no jury circles" : "; jury " + expectedJury;
-		return new Check("scoreboard", "the decision block is on " + this.attemptStart
+		return new Check("scoreboard", "the decision block is on " + lastName
 		        + ", the athlete under review: referees " + expectedRefs + jury,
 		        """
 		        (() => {
@@ -2636,7 +2650,7 @@ public class JuryScenario {
 		              ['white', 'red', 'voted', 'none']) === %s
 		            && (%s === null || states(jury, ['white', 'red', 'voted', 'empty']) === %s);
 		        })()
-		        """.formatted(js(this.attemptStart.toUpperCase()), js(expectedRefs), juryJs, juryJs));
+		        """.formatted(js(lastName.toUpperCase()), js(expectedRefs), juryJs, juryJs));
 	}
 
 	/**
@@ -2644,7 +2658,11 @@ public class JuryScenario {
 	 * (kept after lifting resumes, whatever the jury).
 	 */
 	private Check decisionBlockLabelCheck(String label) {
-		return new Check("scoreboard", "the decision block is on " + this.attemptStart
+		return decisionBlockLabelCheck(this.attemptStart, label);
+	}
+
+	static Check decisionBlockLabelCheck(String lastName, String label) {
+		return new Check("scoreboard", "the decision block is on " + lastName
 		        + ", the athlete under review, with " + label,
 		        """
 		        (() => {
@@ -2656,7 +2674,7 @@ public class JuryScenario {
 		          const name = (root.querySelector('.dsDecisionAthleteFullName')?.textContent || '').toUpperCase();
 		          return name.includes(%s) && !!message?.offsetWidth && message.textContent.trim().length > 0;
 		        })()
-		        """.formatted(js(this.attemptStart.toUpperCase())));
+		        """.formatted(js(lastName.toUpperCase())));
 	}
 
 	/** the scoreboard decision block no longer shows the athlete under review: no name, no decision lights */
@@ -2689,11 +2707,17 @@ public class JuryScenario {
 	private static final String PANEL_VOTE_LABEL = "Adjudication Panel Vote";
 	private static final String DELIBERATION_LABEL = "Jury Deliberation";
 	private static final String CHALLENGE_LABEL = "Challenge";
+
+	/** the button of Jury Control that starts a review: its name depends on the jury in use */
+	private String deliberationButton() {
+		return this.scenario.setup().panel ? PANEL_REVIEW_LABEL : DELIBERATION_LABEL;
+	}
+
 	/**
 	 * the jury outcome card is shown on the attempt board: Good Lift (or New Record) or No Lift, with the rule when the
 	 * Jury Chair gave one
 	 */
-	private static Check outcomeCardCheck(boolean good, boolean withRule) {
+	static Check outcomeCardCheck(boolean good, boolean withRule) {
 		return new Check("attempt", "the outcome card shows " + (good ? "Good Lift" : "No Lift")
 		        + (withRule ? " with the rule" : ", without a rule"),
 		        """
@@ -2708,7 +2732,7 @@ public class JuryScenario {
 	}
 
 	/** the jury outcome card is no longer shown on the attempt board */
-	private static Check outcomeCardGoneCheck() {
+	static Check outcomeCardGoneCheck() {
 		return new Check("attempt", "the outcome card is gone", "!(" + OUTCOME_CARD + ")");
 	}
 
@@ -2843,7 +2867,7 @@ public class JuryScenario {
 		pauseUntil(this.outcomeAt, after(this.timing.outcomeCard()));
 		List<Check> resumedChecks = new ArrayList<>(List.of(new Check("speaker", "the dialog is closed",
 		        "!(" + dialogContains(reviewResult.toUpperCase()) + ")"),
-		        new Check("jury", "Deliberation and Challenge are back", buttonVisible("Jury Deliberation")),
+		        new Check("jury", "Deliberation and Challenge are back", buttonVisible(deliberationButton())),
 		        challengeUnavailable("the lift has been reviewed"), outcomeCardGoneCheck()));
 		resumedChecks.addAll(originalRefereeChecks(originalRefereesShown));
 		resumedChecks.add(decisionBlockLabelCheck("the jury decision"));
@@ -2920,7 +2944,7 @@ public class JuryScenario {
 		List<Check> checks = new ArrayList<>(this.setupChecks);
 		checks.add(clockCheck("speaker", 60, false));
 		checks.add(new Check("jury", "Deliberation and Challenge are offered",
-		        buttonVisible("Jury Deliberation") + " && " + buttonVisible("Challenge")));
+		        buttonVisible(deliberationButton()) + " && " + buttonVisible("Challenge")));
 		return checks;
 	}
 
@@ -3019,35 +3043,33 @@ public class JuryScenario {
 		try {
 			item.click(new Locator.ClickOptions().setTimeout(5_000));
 		} catch (PlaywrightException e) {
-			System.out.println("  jury size options: " + jury.evaluate(
-			        "() => [...document.querySelectorAll('vaadin-select-item')].map(i => JSON.stringify(i.innerText)"
-			                + " + ' ' + i.getAttribute('role')).join(', ')"));
-			throw e;
+			throw new IllegalStateException("Jury Control does not offer " + jurors + " jurors; the Jury Size of the "
+			        + "competition (Competition Rules) must be at least " + jurors, e);
 		}
 		jury.waitForTimeout(1500);
 		action("Jury Control: " + jurors + " jurors selected");
 	}
 
 	/** the tab is selected by its name: the tab order of the settings page changes between versions */
-	private static void openFeaturesTab(Page page, String configPage) {
+	static void openFeaturesTab(Page page, String configPage) {
 		page.navigate(configPage);
 		page.waitForLoadState(LoadState.NETWORKIDLE);
 		page.locator("vaadin-tab").filter(new Locator.FilterOptions().setHasText("Features")).first().click();
 		page.waitForLoadState(LoadState.NETWORKIDLE);
 	}
 
-	private static Locator switchBox(Page page, String id) {
+	static Locator switchBox(Page page, String id) {
 		return page.locator("span").filter(new Locator.FilterOptions().setHasText(id))
 		        .locator("xpath=..").locator("vaadin-checkbox").first();
 	}
 
-	private static Locator vptBox(Page page) {
+	static Locator vptBox(Page page) {
 		return page.locator("vaadin-form-item").filter(new Locator.FilterOptions()
 		        .setHasText("Video Playback Technology")).locator("vaadin-checkbox").first();
 	}
 
 	/** the value shown by the jury size selection of Jury Control (the selected item is copied into the select) */
-	private static String jurySizeShown(Page jury) {
+	static String jurySizeShown(Page jury) {
 		Object shown = jury.locator("vaadin-select").first().evaluate("""
 		        s => {
 		          const vb = s.querySelector('vaadin-select-value-button') || s.shadowRoot?.querySelector('[part~="value"]');
@@ -3061,18 +3083,18 @@ public class JuryScenario {
 		return new Check("jury", description + " (read back from the settings page)", ok ? "true" : "false");
 	}
 
-	private static boolean isChecked(Locator checkbox) {
+	static boolean isChecked(Locator checkbox) {
 		checkbox.waitFor();
 		return checkbox.getAttribute("checked") != null;
 	}
 
-	private static void setChecked(Locator checkbox, boolean on) {
+	static void setChecked(Locator checkbox, boolean on) {
 		if (isChecked(checkbox) != on) {
 			checkbox.click();
 		}
 	}
 
-	private static void clickUpdate(Page page) {
+	static void clickUpdate(Page page) {
 		page.locator("vaadin-button:has-text('Update')").first().click();
 		page.waitForTimeout(1500);
 	}
@@ -3282,7 +3304,7 @@ public class JuryScenario {
 		awaitClock(clockCheck("attempt", 56, true));
 	}
 
-	private static String clockTimers(String page) {
+	static String clockTimers(String page) {
 		return switch (page) {
 			case "speaker", "timekeeper", "passive" -> "[...document.querySelectorAll('passive-timer-element')]";
 			case "attempt" -> "[document.querySelector('attempt-board-template')?.shadowRoot?.querySelector('#athleteTimer')]";
@@ -3293,7 +3315,7 @@ public class JuryScenario {
 	}
 
 	/** the athlete clock is visible and running, whatever its time: for steps, which take several seconds */
-	private static Check runningClockCheck(String page) {
+	static Check runningClockCheck(String page) {
 		String predicate = """
 		        (() => {
 		          const timers = %s;
@@ -3403,7 +3425,7 @@ public class JuryScenario {
 
 	// ------------------------------------------------------------------ pages
 
-	private static Page newPage(Browser browser, int width, int height) {
+	static Page newPage(Browser browser, int width, int height) {
 		BrowserContext context = browser.newContext(new Browser.NewContextOptions().setViewportSize(width, height));
 		context.setDefaultTimeout(15_000);
 		return context.newPage();
@@ -3438,9 +3460,19 @@ public class JuryScenario {
 		}
 	}
 
-	/** after loading a group the platform may be in a break: the Speaker starts lifting */
+	/**
+	 * After loading a group the platform may be in a break: the Speaker starts lifting. The break before clean and jerk
+	 * of the previous session goes on when another session is selected: the Speaker ends it in the break dialog.
+	 */
 	private void startLiftingIfNeeded(Page speaker) {
 		speaker.waitForTimeout(2000);
+		Locator leftoverBreak = speaker.locator("vaadin-button:has-text('Time before Clean'):visible");
+		if (leftoverBreak.count() > 0) {
+			leftoverBreak.first().click();
+			speaker.locator("vaadin-button:text-is('End Break'):visible").first().click();
+			action("Speaker ends the break of the previous session in the break dialog");
+			speaker.waitForTimeout(2000);
+		}
 		Locator start = speaker.locator("vaadin-button:has-text('Start Lifting'):visible");
 		if (start.count() > 0 && start.first().isEnabled()) {
 			start.first().click();
@@ -3480,7 +3512,7 @@ public class JuryScenario {
 	        }
 	        """;
 
-	private static String buttonVisible(String text) {
+	static String buttonVisible(String text) {
 		return "[...document.querySelectorAll('vaadin-button')].some(b => (b.offsetWidth || b.offsetHeight) && "
 		        + "(b.innerText || '').includes(" + js(text) + "))";
 	}
@@ -3530,7 +3562,7 @@ public class JuryScenario {
 		        + js(text) + "))";
 	}
 
-	private static String dialogContains(String text) {
+	static String dialogContains(String text) {
 		return "[...document.querySelectorAll('vaadin-dialog-overlay, vaadin-dialog')].some(d => "
 		        + "(d.opened || d.hasAttribute('opened')) && (d.innerText || '').includes(" + js(text) + "))";
 	}
@@ -3540,7 +3572,7 @@ public class JuryScenario {
 		        + "(n.innerText || '').includes(" + js(text) + "))";
 	}
 
-	private static String js(String s) {
+	static String js(String s) {
 		return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'";
 	}
 
@@ -3817,19 +3849,19 @@ public class JuryScenario {
 		        .append("</div><div class='light-label'>").append(label).append("</div></div>");
 	}
 
-	private static String esc(String s) {
+	static String esc(String s) {
 		return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
 	}
 
 	/** wait until the given time has elapsed since a reference instant ({@link System#nanoTime()}) */
-	private static void pauseUntil(long sinceNanos, long millis) {
+	static void pauseUntil(long sinceNanos, long millis) {
 		long remaining = millis - (System.nanoTime() - sinceNanos) / 1_000_000;
 		if (remaining > 0) {
 			pause(remaining);
 		}
 	}
 
-	private static void pause(long millis) {
+	static void pause(long millis) {
 		try {
 			Thread.sleep(millis);
 		} catch (InterruptedException e) {

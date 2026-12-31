@@ -13,6 +13,9 @@ there is one session per scenario:
 
 M6 and M7 are used without a jury, the others with a jury.
 
+The jury size of the competition is 4, the largest jury of the scenarios: Jury Control offers the sizes up to that one.
+Each scenario selects its own size on Jury Control, for the platform.
+
 The athletes are the M2 athletes with the lowest snatch declarations. The other M2 athletes lose their session.
 
 Usage (from the repository root):
@@ -99,6 +102,9 @@ def main():
             group["nbAttemptedLifts"] = 5
         print(f"{name}: {athlete['lastName']}, {athlete['firstName']} (next: third "
               f"{'snatch' if kind == 'snatch' else 'clean and jerk'})")
+
+    competition = data["competition"]
+    (competition[0] if isinstance(competition, list) else competition)["jurySize"] = 4
 
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

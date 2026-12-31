@@ -99,79 +99,8 @@ fi
 # ---------------------------------------------------------------- dedicated owlcms for the run
 
 FIXTURE="$MODULE_DIR/fixtures/jury-scenarios.json"
-OWLCMS_CP_FILE="$MODULE_DIR/owlcms-cp.txt"
-SERVER_LOG="$MODULE_DIR/logs/fixture-server.log"
-# its own working directory: logs, audit trail and MQTT data stay apart from those of the development server
-SERVER_DIR="$MODULE_DIR/target/fixture-server"
-SERVER_PID=""
-
-if [[ ! -f "$OWLCMS_CP_FILE" ]]; then
-    echo "owlcms-cp.txt not found in $MODULE_DIR; run $SCRIPT_DIR/build-owlcms-classpath.sh once" >&2
-    exit 1
-fi
-if [[ ! -f "$FIXTURE" ]]; then
-    echo "fixture not found: $FIXTURE" >&2
-    exit 1
-fi
-for port in "$SERVER_PORT" "$SERVER_MQTT_PORT" "$SERVER_MQTT_WS_PORT"; do
-    if lsof -nP -iTCP:"$port" -sTCP:LISTEN > /dev/null 2>&1; then
-        echo "port $port is already in use; choose others with --server-port, --server-mqtt-port, --server-mqtt-ws-port" >&2
-        exit 1
-    fi
-done
-
-stop_server() {
-    if [[ -n "$SERVER_PID" ]] && kill -0 "$SERVER_PID" 2> /dev/null; then
-        echo "stopping the owlcms server (pid $SERVER_PID)"
-        # MainWrapper stops owlcms when it is told to stop, as it does on Control-C; owlcms is told as well so
-        # that it shuts down at once
-        for child in $(pgrep -P "$SERVER_PID" || true); do
-            kill -TERM "$child" 2> /dev/null || true
-        done
-        kill -TERM "$SERVER_PID" 2> /dev/null || true
-        wait "$SERVER_PID" 2> /dev/null || true
-    fi
-    SERVER_PID=""
-}
-trap stop_server EXIT
-trap 'exit 130' INT TERM
-
-mkdir -p "$SERVER_DIR" "$(dirname "$SERVER_LOG")"
-echo "starting owlcms on port $SERVER_PORT (MQTT $SERVER_MQTT_PORT) from $FIXTURE; log: $SERVER_LOG"
-(
-    cd "$SERVER_DIR"
-    export OWLCMS_MEMORYMODE=true
-    export OWLCMS_LOADJSON="$FIXTURE"
-    export OWLCMS_PORT="$SERVER_PORT"
-    export OWLCMS_ENABLEEMBEDDEDMQTT=true
-    export OWLCMS_MQTTPORT="$SERVER_MQTT_PORT"
-    export OWLCMS_MQTTWSPORT="$SERVER_MQTT_WS_PORT"
-    export OWLCMS_ENABLEEVENTFORWARDING=false
-    exec java -ea -Dvaadin.devmode.devTools.enabled=false -Dlogback.configurationFile=logback-console.xml \
-        --add-opens=jdk.unsupported/sun.misc=ALL-UNNAMED --add-opens=java.base/jdk.internal.misc=ALL-UNNAMED \
-        --enable-native-access=ALL-UNNAMED \
-        -cp "$REPO_DIR/owlcms/target/classes:$(cat "$OWLCMS_CP_FILE")" app.owlcms.MainWrapper
-) > "$SERVER_LOG" 2>&1 &
-SERVER_PID=$!
-
-# the server answers before the fixture is loaded: wait for the end of its startup. The first start after a
-# frontend change rebuilds the Vaadin development bundle, which takes a few minutes.
-for ((i = 0; i < 600; i++)); do
-    if grep -q "OWLCMS Ready" "$SERVER_LOG" 2> /dev/null; then
-        break
-    fi
-    if ! kill -0 "$SERVER_PID" 2> /dev/null; then
-        echo "the owlcms server stopped during startup; see $SERVER_LOG" >&2
-        tail -n 20 "$SERVER_LOG" >&2
-        exit 1
-    fi
-    sleep 1
-done
-if ! grep -q "OWLCMS Ready" "$SERVER_LOG" 2> /dev/null; then
-    echo "the owlcms server did not finish starting within 10 minutes; see $SERVER_LOG" >&2
-    exit 1
-fi
-echo "owlcms is ready"
+# shellcheck source=fixture-server.sh
+source "$SCRIPT_DIR/fixture-server.sh"
 
 STATUS=0
 java -cp "$CLASSPATH" playwright.JuryScenario --out="$MODULE_DIR/reports" --timing="$TIMING" \
