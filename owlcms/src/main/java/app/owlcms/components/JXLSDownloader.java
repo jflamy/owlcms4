@@ -375,7 +375,7 @@ public class JXLSDownloader {
 
 	private Anchor doCreateActualDownloadButton(JXLSWorkbookStreamSource writer, String fileName) {
 		DownloadHandler downloadHandler = event -> {
-			event.setFileName(fileName);
+			event.attachment(fileName);
 			try (InputStream is = writer.createInputStream()) {
 				is.transferTo(event.getOutputStream());
 			} catch (Exception ex) {

@@ -48,7 +48,6 @@ import app.owlcms.access.RememberedBrowser;
 import app.owlcms.access.RememberedLogins;
 import app.owlcms.access.SameMachineProof;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.server.VaadinRequest;
 import com.vaadin.flow.server.VaadinService;
 import com.vaadin.flow.server.VaadinServletRequest;
 import com.vaadin.flow.server.VaadinServletResponse;
@@ -286,9 +285,10 @@ public class LoginView extends Composite<VerticalLayout>
 	}
 
 	private void completeAccountAuthentication(UserAccount account, String clientIp, String how) {
-		VaadinRequest request = VaadinRequest.getCurrent();
+		VaadinServletRequest request = VaadinServletRequest.getCurrent();
 		if (request != null) {
-			VaadinService.reinitializeSession(request);
+			// new session id on login, against session fixation
+			request.changeSessionId();
 		}
 		Principal principal = Principal.of(account, null);
 		if (!AccessPolicy.requiresPlatformChoice(principal)) {
