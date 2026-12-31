@@ -33,6 +33,8 @@
 
 - 70.0.0: With Simple Access, the control panel token can be used to log in from any address, so that a wrong list of authorized addresses for officials can be corrected.
 
+- 70.0.0: Technical: updated to Vaadin 25.4.1.
+
 - 70.0.0: Fix: The MQTT user name and password are now correctly checked when they are set with the `OWLCMS_MQTTUSERNAME` and `OWLCMS_MQTTPASSWORD` environment variables.
 
 - 70.0.0: Fix: When `OWLCMS_LOCALDIR` is used, the backup of the local override directory is now available even if there is no `local` folder. The restore is disabled, because it would replace the `local` folder, which is not used in that case.
