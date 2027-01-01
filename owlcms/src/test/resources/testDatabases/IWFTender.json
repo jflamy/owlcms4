@@ -5,14 +5,7 @@
     "enableColorOverrides": false,
     "featureSwitchJson": "{\"decisionSectionShowAgeGroups\":true,\"decisionSection\":true,\"mqttDownSignal\":true,\"iwfLook\":true,\"bwClassThenAgeGroup\":true,\"decisionSectionShowBothJuryVotes\":true}",
     "featureSwitches": "decisionSectionShowAgeGroups,decisionSection,mqttDownSignal,iwfLook,bwClassThenAgeGroup,decisionSectionShowBothJuryVotes",
-    "forwardingDestinations": [
-      {
-        "active": true,
-        "controlPanelManaged": false,
-        "updateKey": null,
-        "url": "ws://127.0.0.1/ws"
-      }
-    ],
+    "forwardingDestinations": [],
     "id": 1,
     "localDateTimeUtcNormalized": true,
     "localTemplatesOnly": false,
