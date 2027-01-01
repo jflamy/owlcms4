@@ -58,7 +58,9 @@ import com.vaadin.flow.component.markdown.Markdown;
 import com.vaadin.flow.component.orderedlayout.BoxSizing;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.HasDynamicTitle;
+import com.vaadin.flow.router.QueryParameters;
 import app.owlcms.access.AuthenticatedPage;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.VaadinRequest;
@@ -66,6 +68,9 @@ import com.vaadin.flow.server.VaadinService;
 
 import app.owlcms.apputils.DebugUtils;
 import app.owlcms.access.AccessUi;
+import app.owlcms.access.AccountLandingPolicy;
+import app.owlcms.access.Principal;
+import app.owlcms.apputils.queryparameters.FOPParameters;
 import app.owlcms.data.jpa.JPAService;
 import app.owlcms.i18n.Translator;
 import app.owlcms.init.OwlcmsFactory;
@@ -73,6 +78,7 @@ import app.owlcms.init.OwlcmsSession;
 import app.owlcms.nui.admin.AdminView;
 import app.owlcms.nui.displays.DisplayNavigationContent;
 import app.owlcms.nui.displays.VideoNavigationContent;
+import app.owlcms.nui.home.navigation.JuryNavigationContent;
 import app.owlcms.nui.lifting.CompetitionDirectorContent;
 import app.owlcms.nui.lifting.LiftingNavigationContent;
 import app.owlcms.nui.preparation.PreparationNavigationContent;
@@ -186,6 +192,21 @@ public class HomeNavigationContent extends BaseNavigationContent implements Navi
 		layout.getElement().getStyle().set("padding-right", "1em");
 		return layout;
 	}
+	/**
+	 * The jury accounts have a home page of their own, on the platform chosen at login.
+	 *
+	 * @return true if the navigation was forwarded there
+	 */
+	static boolean forwardToJuryHome(BeforeEnterEvent event, Principal principal) {
+		if (!AccountLandingPolicy.homePage(principal).isJury()) {
+			return false;
+		}
+		event.forwardTo(JuryNavigationContent.class, principal.loginPlatform() != null
+		        ? QueryParameters.simple(Map.of(FOPParameters.FOP, principal.loginPlatform()))
+		        : QueryParameters.empty());
+		return true;
+	}
+
 	/** @return true if the control panel version is older than the one this version of OWLCMS requires */
 	static boolean isControlPanelTooOld(String curVer) {
 		String current = curVer.strip();
@@ -252,6 +273,12 @@ public class HomeNavigationContent extends BaseNavigationContent implements Navi
 
 		DebugUtils.gc();
 	}
+
+	@Override
+	public void beforeEnter(BeforeEnterEvent event) {
+		forwardToJuryHome(event, getPrincipal());
+	}
+
 	@Override
 	public String getMenuTitle() {
 		return Translator.translate("OWLCMS_Top");

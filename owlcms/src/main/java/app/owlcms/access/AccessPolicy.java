@@ -43,6 +43,21 @@ public final class AccessPolicy {
 	}
 
 	/**
+	 * Whether a launcher page shows its button for a page. While no platform is selected ({@code platform} null), a
+	 * page that can be opened on at least one platform is offered. Only accounts have buttons hidden: in Simple Access
+	 * a button to a page that needs another PIN leads to its login page.
+	 */
+	public static boolean offers(Principal principal, PageRule rule, String platform, List<String> allPlatforms) {
+		if (principal == null || principal.source() != Principal.AuthSource.ACCOUNT) {
+			return true;
+		}
+		if (platform == null && rule.platformBound()) {
+			return allPlatforms.stream().anyMatch(name -> canOpen(principal, rule, name));
+		}
+		return canOpen(principal, rule, platform);
+	}
+
+	/**
 	 * Platforms among {@code allPlatforms} on which the principal may operate a page needing one of the access rights.
 	 */
 	public static List<String> selectablePlatforms(Principal principal, Set<Access> pageAccess,

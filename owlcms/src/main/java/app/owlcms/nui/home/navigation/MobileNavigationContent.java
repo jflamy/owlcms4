@@ -22,12 +22,14 @@ import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.Route;
 
 import app.owlcms.access.Access;
+import app.owlcms.access.AccessUi;
 import app.owlcms.access.RequiresAccess;
 import app.owlcms.apputils.queryparameters.FOPParameters;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.i18n.Translator;
 import app.owlcms.init.OwlcmsFactory;
 import app.owlcms.nui.home.HomeNavigationContent;
+import app.owlcms.nui.referee.RefContent;
 import app.owlcms.nui.shared.BaseNavigationContent;
 import app.owlcms.nui.shared.OwlcmsLayout;
 
@@ -71,10 +73,14 @@ public class MobileNavigationContent extends BaseNavigationContent implements Ha
 		navigationActions.addClassName("referee-jury-home-actions");
 		navigationActions.addClassName("mobile-launcher-actions");
 
-		navigationActions.add(
-		        createNavigationButton("Referees", VaadinIcon.GAVEL, () -> navigateToReferees()),
-		        createNavigationButton("Jury", VaadinIcon.GAVEL, () -> navigateToJury()),
-		        createNavigationButton("Scoreboards", VaadinIcon.TROPHY, () -> navigateToScoreboards()),
+		FieldOfPlay fop = platformSelected ? getFop() : null;
+		Button referees = createNavigationButton("Referees", VaadinIcon.GAVEL, () -> navigateToReferees());
+		referees.setVisible(AccessUi.offers(getPrincipal(), RefContent.class, fop));
+		Button jury = createNavigationButton("Jury", VaadinIcon.GAVEL, () -> navigateToJury());
+		jury.setVisible(AccessUi.offers(getPrincipal(), JuryNavigationContent.class, fop));
+		Button scoreboards = createNavigationButton("Scoreboards", VaadinIcon.TROPHY, () -> navigateToScoreboards());
+		scoreboards.setVisible(AccessUi.offers(getPrincipal(), MobileScoreboardsNavigationContent.class, fop));
+		navigationActions.add(referees, jury, scoreboards,
 		        createNavigationButton("Pictures", VaadinIcon.CAMERA,
 		                () -> UI.getCurrent().getPage().setLocation("/pictures")));
 

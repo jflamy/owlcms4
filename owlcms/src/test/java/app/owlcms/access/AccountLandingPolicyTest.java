@@ -8,6 +8,7 @@ import java.util.Map;
 
 import org.junit.Test;
 
+import app.owlcms.access.AccountLandingPolicy.HomePage;
 import app.owlcms.access.AccountLandingPolicy.WorkPage;
 import app.owlcms.access.Principal.AuthSource;
 import app.owlcms.data.account.RoleGrant;
@@ -42,7 +43,8 @@ public class AccountLandingPolicyTest {
 		        Map.entry(Role.MARSHAL, WorkPage.MARSHAL),
 		        Map.entry(Role.TIMEKEEPER, WorkPage.TIMEKEEPER),
 		        Map.entry(Role.TC, WorkPage.TC),
-		        Map.entry(Role.JURY, WorkPage.JURY_CONTROL),
+		        Map.entry(Role.JURY, WorkPage.HOME),
+		        Map.entry(Role.JURY_MEMBER, WorkPage.HOME),
 		        Map.entry(Role.REFEREE, WorkPage.REFEREE_NAVIGATION),
 		        Map.entry(Role.DISPLAYS, WorkPage.DISPLAY_NAVIGATION),
 		        Map.entry(Role.STREAMING, WorkPage.HOME),
@@ -70,6 +72,34 @@ public class AccountLandingPolicyTest {
 	public void repeatedRoleGrantsDoNotMakeTheDefaultAmbiguous() {
 		assertEquals(WorkPage.ANNOUNCER, AccountLandingPolicy.singleWorkPage(account(
 		        new RoleGrant(Role.ANNOUNCER, "A"), new RoleGrant(Role.ANNOUNCER, "B"))).orElseThrow());
+	}
+
+	@Test
+	public void theJuryChairAndTheJuryMembersHaveDifferentHomePages() {
+		RoleGrant chair = new RoleGrant(Role.JURY, "A");
+		RoleGrant member = new RoleGrant(Role.JURY_MEMBER, "A");
+		assertEquals(HomePage.JURY_CHAIR, AccountLandingPolicy.homePage(account(chair)));
+		assertEquals(HomePage.JURY_CHAIR,
+		        AccountLandingPolicy.homePage(account(chair, new RoleGrant(Role.JURY, "B"))));
+		assertEquals(HomePage.JURY_MEMBER, AccountLandingPolicy.homePage(account(member)));
+		assertEquals(HomePage.JURY_CHAIR_AND_MEMBER, AccountLandingPolicy.homePage(account(member, chair)));
+	}
+
+	@Test
+	public void everyoneElseHasTheGeneralHomePage() {
+		for (Role role : Role.values()) {
+			if (role != Role.JURY && role != Role.JURY_MEMBER) {
+				assertEquals(role.name(), HomePage.GENERAL,
+				        AccountLandingPolicy.homePage(account(new RoleGrant(role, null))));
+			}
+		}
+		assertEquals(HomePage.GENERAL, AccountLandingPolicy.homePage(
+		        account(new RoleGrant(Role.JURY, "A"), new RoleGrant(Role.REFEREE, "A"))));
+		assertEquals(HomePage.GENERAL, AccountLandingPolicy.homePage(account()));
+		assertEquals(HomePage.GENERAL, AccountLandingPolicy.homePage(null));
+		assertEquals(HomePage.GENERAL, AccountLandingPolicy.homePage(Principal.admin(AuthSource.OFFICIALS_PIN)));
+		assertEquals(HomePage.GENERAL, AccountLandingPolicy.homePage(new Principal(AuthSource.TOKEN, 1L, "user",
+		        List.of(new RoleGrant(Role.JURY, "A")), null, "token")));
 	}
 
 	@Test

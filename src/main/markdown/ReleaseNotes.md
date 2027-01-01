@@ -33,6 +33,11 @@
 
 - 70.0.0: With Simple Access, the control panel token can be used to log in from any address, so that a wrong list of authorized addresses for officials can be corrected.
 
+- 70.0.0: With User Accounts, the Jury Chair and the jury members now have separate roles. Only the Jury Chair, the Competition Supervisor and the administrators can open Jury Control.
+  - Existing jury accounts keep their password and become Jury Chair accounts. **If the jury members know the password of the `jury` account, change it**, and give the members the new `jurymember` account after setting its password. With several platforms, the names end with the platform, for example `jurymember-A`.
+  - The Jury Chair and the jury members each have their own home page. A Chair who votes on a phone logs in there as a jury member.
+  - On the mobile pages, accounts no longer see buttons for pages they cannot open.
+
 - 70.0.0: Technical: updated to Vaadin 25.4.1.
 
 - 70.0.0: Fix: The MQTT user name and password are now correctly checked when they are set with the `OWLCMS_MQTTUSERNAME` and `OWLCMS_MQTTPASSWORD` environment variables.

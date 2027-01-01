@@ -20,7 +20,7 @@ public class RoleAccountInitializationTest {
 	@Test
 	public void createsAllGrantableRolesWithTheCorrectPlatformScope() {
 		List<UserAccount> accounts = UserAccountRepository.missingRoleAccounts(List.of(), List.of("A", "B"));
-		assertEquals(24, accounts.size());
+		assertEquals(26, accounts.size());
 		for (Role role : Role.grantableRoles()) {
 			if (role == Role.COMPETITION_DIRECTOR) {
 				assertFalse(role.name(), accounts.stream().anyMatch(a -> a.getGrants().stream()
@@ -47,6 +47,22 @@ public class RoleAccountInitializationTest {
 	}
 
 	@Test
+	public void anExistingJuryAccountStaysTheChairsAndTheMemberAccountIsAdded() {
+		UserAccount jury = account("jury-A", new RoleGrant(Role.JURY, "A"));
+		jury.setGeneric(true);
+		jury.setPasswordHash(PasswordHasher.hash("existing password"));
+		List<UserAccount> added = UserAccountRepository.missingRoleAccounts(List.of(jury), List.of("A", "B"));
+		assertEquals("jury-A", jury.getUsername());
+		assertEquals(List.of(new RoleGrant(Role.JURY, "A")), jury.getGrants());
+		assertTrue(PasswordHasher.verify("existing password", jury.getPasswordHash()));
+		assertTrue(added.stream().noneMatch(a -> a.getUsername().equals("jury-A")));
+		UserAccount member = added.stream().filter(a -> a.getUsername().equals("jurymember-A")).findFirst()
+		        .orElseThrow();
+		assertEquals(List.of(new RoleGrant(Role.JURY_MEMBER, "A")), member.getGrants());
+		assertTrue(member.isPasswordChangeRequired());
+	}
+
+	@Test
 	public void builtInAdminIsAlwaysGenericAndOtherAccountsOnlyWhenMarked() {
 		assertTrue(account("ADMIN", new RoleGrant(Role.ADMIN, null)).isGeneric());
 		assertFalse(account("speaker-rm", new RoleGrant(Role.ANNOUNCER, "A")).isGeneric());
@@ -61,7 +77,7 @@ public class RoleAccountInitializationTest {
 		announcer.setPasswordHash(PasswordHasher.hash("existing password"));
 		assertTrue(UserAccountRepository.missingRoleAccounts(existing, List.of("A")).isEmpty());
 		List<UserAccount> added = UserAccountRepository.missingRoleAccounts(existing, List.of("A", "B"));
-		assertEquals(8, added.size());
+		assertEquals(9, added.size());
 		assertTrue(added.stream().allMatch(a -> a.getUsername().endsWith("-B")));
 		assertEquals("announcer-A", announcer.getUsername());
 		assertFalse(announcer.isEnabled());
@@ -87,7 +103,7 @@ public class RoleAccountInitializationTest {
 		accounts.forEach(a -> a.getGrants().removeIf(g -> "RED".equals(g.getPlatformName())));
 		List<String> platforms = List.of("BLUE", "WHITE");
 		List<UserAccount> unmatched = UserAccountRepository.unmatchedGenericAccounts(accounts, platforms);
-		assertEquals(8, unmatched.size());
+		assertEquals(9, unmatched.size());
 		assertTrue(unmatched.stream().allMatch(a -> a.getUsername().endsWith("-RED")));
 		accounts.removeAll(unmatched);
 		assertTrue(UserAccountRepository.missingRoleAccounts(accounts, platforms).isEmpty());
@@ -151,7 +167,7 @@ public class RoleAccountInitializationTest {
 	@Test
 	public void singlePlatformAccountsHaveNoSuffixButKeepTheirPlatformScope() {
 		List<UserAccount> accounts = UserAccountRepository.missingRoleAccounts(List.of(), List.of("Main"));
-		assertEquals(16, accounts.size());
+		assertEquals(17, accounts.size());
 		assertTrue(accounts.stream().noneMatch(a -> a.getUsername().contains("-")));
 		UserAccount announcer = accounts.stream().filter(a -> a.getUsername().equals("announcer"))
 		        .findFirst().orElseThrow();

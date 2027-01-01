@@ -7,7 +7,7 @@ package app.owlcms.access;
  * <p>
  * DISPLAYS is for the competition venue's own screens. STREAMING is for what a streaming client may show. Every page
  * naming STREAMING also names DISPLAYS. RESULTS gives results access only; EXTERNAL is a role that expands to RESULTS
- * and STREAMING.
+ * and STREAMING. JURY covers the pages of the whole jury; JURY_CONTROL is the Jury Chair's page.
  */
 public enum Access {
 	ADMINISTRATOR(false),
@@ -22,6 +22,7 @@ public enum Access {
 	TIMEKEEPER(true),
 	TC(true),
 	JURY(true),
+	JURY_CONTROL(true),
 	REFEREE(true),
 	DISPLAYS(true),
 	STREAMING(false);

@@ -40,6 +40,7 @@ import app.owlcms.nui.displays.scoreboards.WarmupLiftingOrderPage;
 import app.owlcms.nui.displays.scoreboards.WarmupNoLeadersPage;
 import app.owlcms.nui.displays.scoreboards.WarmupScoreboardPage;
 import app.owlcms.nui.home.HomeNavigationContent;
+import app.owlcms.nui.referee.RefContent;
 import app.owlcms.nui.shared.BaseNavigationContent;
 import app.owlcms.nui.shared.OwlcmsLayout;
 
@@ -108,8 +109,10 @@ public class MobileScoreboardsNavigationContent extends BaseNavigationContent im
 		Button back = new Button(Translator.translate("Referees"),
 		        event -> navigateToReferees());
 		back.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+		back.setVisible(AccessUi.offers(getPrincipal(), RefContent.class, selectedFop));
 		Button juryButton = new Button(Translator.translate("Jury"), event -> navigateToJury());
 		juryButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+		juryButton.setVisible(AccessUi.offers(getPrincipal(), JuryNavigationContent.class, selectedFop));
 		Button picturesButton = new Button(Translator.translate("Pictures"),
 		        event -> UI.getCurrent().getPage().setLocation("/pictures"));
 		picturesButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);

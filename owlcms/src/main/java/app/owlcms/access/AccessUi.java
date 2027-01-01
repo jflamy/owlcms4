@@ -50,6 +50,15 @@ public final class AccessUi {
 		return canOpenOnPlatform(principal, target, fop != null ? fop.getName() : null);
 	}
 
+	/**
+	 * Whether a launcher page shows {@code principal} its button for {@code target}; {@code fop} is null while no
+	 * platform is selected. See {@link AccessPolicy#offers}.
+	 */
+	public static boolean offers(Principal principal, Class<?> target, FieldOfPlay fop) {
+		List<String> names = OwlcmsFactory.getFOPs().stream().map(FieldOfPlay::getName).toList();
+		return AccessPolicy.offers(principal, PageRule.of(target), fop != null ? fop.getName() : null, names);
+	}
+
 	/** Whether {@code principal} may open {@code target} for the named platform. */
 	public static boolean canOpenOnPlatform(Principal principal, Class<?> target, String platformName) {
 		return AccessPolicy.canOpen(principal, PageRule.of(target), platformName);

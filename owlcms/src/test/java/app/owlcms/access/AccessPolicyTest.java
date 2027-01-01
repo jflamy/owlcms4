@@ -12,6 +12,9 @@ import org.junit.Test;
 
 import app.owlcms.access.Principal.AuthSource;
 import app.owlcms.data.account.RoleGrant;
+import app.owlcms.nui.home.navigation.JuryNavigationContent;
+import app.owlcms.nui.referee.JuryKeypadContent;
+import app.owlcms.nui.referee.JuryMobileContent;
 
 public class AccessPolicyTest {
 
@@ -39,13 +42,51 @@ public class AccessPolicyTest {
 		        Access.TC, Access.DISPLAYS),
 		        Role.ANNOUNCER.accesses());
 		assertEquals(EnumSet.of(Access.SPEAKER), Role.SPEAKER.accesses());
-		assertEquals(EnumSet.of(Access.JURY), Role.JURY.accesses());
+		assertEquals(EnumSet.of(Access.JURY, Access.JURY_CONTROL), Role.JURY.accesses());
+		assertEquals(EnumSet.of(Access.JURY), Role.JURY_MEMBER.accesses());
 		assertEquals(EnumSet.of(Access.RESULTS, Access.STREAMING), Role.EXTERNAL.accesses());
 		assertEquals(EnumSet.of(Access.STREAMING), Role.STREAMING.accesses());
 		assertTrue(Role.ADMIN.accesses().contains(Access.STREAMING));
 		assertTrue(Role.COMPETITION_SUPERVISOR.accesses().contains(Access.STREAMING));
 		assertEquals(EnumSet.of(Access.PREPARATION, Access.RESULTS, Access.DISPLAYS),
 		        Role.COMPETITION_DIRECTOR.accesses());
+	}
+
+	@Test
+	public void onlyTheJuryChairOpensJuryControl() {
+		PageRule juryControl = PageRule.of(JuryKeypadContent.class);
+		PageRule memberVote = PageRule.of(JuryMobileContent.class);
+		PageRule juryHome = PageRule.of(JuryNavigationContent.class);
+		Principal member = account("A", new RoleGrant(Role.JURY_MEMBER, "A"));
+		assertFalse(AccessPolicy.canOpen(member, juryControl, "A"));
+		assertTrue(AccessPolicy.canOpen(member, memberVote, "A"));
+		assertTrue(AccessPolicy.canOpen(member, juryHome, "A"));
+		assertFalse(AccessPolicy.canOpen(member, memberVote, "B"));
+		assertTrue(AccessPolicy.requiresPlatformChoice(account(null, new RoleGrant(Role.JURY_MEMBER, null))));
+
+		Principal chair = account("A", new RoleGrant(Role.JURY, "A"));
+		assertFalse(AccessPolicy.canOpen(chair, juryControl, "B"));
+		for (Principal allowed : List.of(chair, account(null, new RoleGrant(Role.COMPETITION_SUPERVISOR, null)),
+		        account(null, new RoleGrant(Role.ADMIN, null)), Principal.admin(AuthSource.OFFICIALS_PIN),
+		        Principal.admin(AuthSource.NO_PIN))) {
+			assertTrue(AccessPolicy.canOpen(allowed, juryControl, "A"));
+			assertTrue(AccessPolicy.canOpen(allowed, memberVote, "A"));
+			assertTrue(AccessPolicy.canOpen(allowed, juryHome, "A"));
+		}
+	}
+
+	@Test
+	public void launchersOfferAccountsOnlyThePagesTheyMayOpen() {
+		PageRule juryControl = PageRule.of(JuryKeypadContent.class);
+		Principal member = account("A", new RoleGrant(Role.JURY_MEMBER, null));
+		assertFalse(AccessPolicy.offers(member, juryControl, "A", PLATFORMS));
+		assertFalse(AccessPolicy.offers(member, juryControl, null, PLATFORMS));
+		Principal chair = account("B", new RoleGrant(Role.JURY, "B"));
+		assertTrue(AccessPolicy.offers(chair, juryControl, "B", PLATFORMS));
+		assertFalse(AccessPolicy.offers(chair, juryControl, "A", PLATFORMS));
+		assertTrue("no platform selected yet", AccessPolicy.offers(chair, juryControl, null, PLATFORMS));
+		assertTrue("Simple Access keeps the button, which leads to the PIN",
+		        AccessPolicy.offers(Principal.displays(), juryControl, "A", PLATFORMS));
 	}
 
 	@Test
@@ -200,7 +241,7 @@ public class AccessPolicyTest {
 	@Test
 	public void theLockBelongsToTheRoleNotToItsAccesses() {
 		assertEquals(EnumSet.of(Role.ANNOUNCER, Role.SPEAKER, Role.MARSHAL, Role.TIMEKEEPER, Role.TC, Role.JURY,
-		        Role.REFEREE),
+		        Role.JURY_MEMBER, Role.REFEREE),
 		        EnumSet.copyOf(java.util.Arrays.stream(Role.values()).filter(Role::isLockable).toList()));
 		for (Role role : Role.values()) {
 			assertTrue(role.name() + " is lockable only if scopable", !role.isLockable() || role.isPlatformScopable());

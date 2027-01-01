@@ -15,12 +15,13 @@ import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.WebBrowser;
 
+import app.owlcms.access.AccessUi;
 import app.owlcms.access.AuthenticatedPage;
 import app.owlcms.nui.home.navigation.MobileNavigationContent;
 
 /**
  * Chooses the initial home screen: phones and tablets with a narrow viewport get the referee/jury home, everything
- * else (Windows, macOS, Linux, Raspberry Pi) gets the regular home.
+ * else (Windows, macOS, Linux, Raspberry Pi) gets the regular home. The jury accounts get their own home on any device.
  */
 @SuppressWarnings("serial")
 @AuthenticatedPage
@@ -32,6 +33,9 @@ public class AdaptiveHomeRedirect extends Div implements BeforeEnterObserver {
 
 	@Override
 	public void beforeEnter(BeforeEnterEvent event) {
+		if (HomeNavigationContent.forwardToJuryHome(event, AccessUi.currentPrincipal())) {
+			return;
+		}
 		if (!refereeJuryHomeEnabled) {
 			event.forwardTo(HomeNavigationContent.class);
 			return;

@@ -18,7 +18,7 @@ public enum Role {
 	COMPETITION_SUPERVISOR(false, false, Access.SUPERVISOR, Access.PREPARATION,
 	        Access.REGISTRATION, Access.WEIGHIN, Access.RESULTS, Access.ANNOUNCER,
 	        Access.SPEAKER, Access.MARSHAL, Access.TIMEKEEPER, Access.TC, Access.JURY,
-	        Access.REFEREE, Access.DISPLAYS, Access.STREAMING),
+	        Access.JURY_CONTROL, Access.REFEREE, Access.DISPLAYS, Access.STREAMING),
 	/** The rules-defined official, who often does not use the system: preparation and results only. */
 	COMPETITION_DIRECTOR(false, false, Access.PREPARATION, Access.RESULTS, Access.DISPLAYS),
 	PREPARATION(false, false, Access.PREPARATION, Access.REGISTRATION, Access.RESULTS),
@@ -38,7 +38,13 @@ public enum Role {
 	MARSHAL(true, true, Access.MARSHAL),
 	TIMEKEEPER(true, true, Access.TIMEKEEPER),
 	TC(true, true, Access.TC),
-	JURY(true, true, Access.JURY),
+	/**
+	 * The Jury Chair, who may also vote as a member. The constant is older than {@link #JURY_MEMBER} and is stored in
+	 * databases and exports: accounts created when there was a single jury role keep all their access rights.
+	 */
+	JURY(true, true, Access.JURY, Access.JURY_CONTROL),
+	/** One member of the jury: votes, but does not open Jury Control. */
+	JURY_MEMBER(true, true, Access.JURY),
 	REFEREE(true, true, Access.REFEREE),
 	DISPLAYS(true, false, Access.DISPLAYS),
 	STREAMING(false, false, Access.STREAMING),
@@ -89,7 +95,11 @@ public enum Role {
 	 * constant name, which is stored in databases and exports and must not change.
 	 */
 	public String genericAccountName() {
-		return this == Role.COMPETITION_SUPERVISOR ? "supervisor" : name().toLowerCase(Locale.ROOT);
+		return switch (this) {
+			case COMPETITION_SUPERVISOR -> "supervisor";
+			case JURY_MEMBER -> "jurymember";
+			default -> name().toLowerCase(Locale.ROOT);
+		};
 	}
 
 	/**

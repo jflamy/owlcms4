@@ -19,6 +19,13 @@ From **Run Lifting Session**, select the correct platform and open **Jury Contro
 
 Jury Control is an operator page.
 
+With **User Accounts**, the Jury Chair and the jury members have different accounts, and only the Chair's can open Jury Control. The generic accounts are `jury` for the Chair and `jurymember` for the members, followed by the platform name when there are several platforms, for example `jury-A` and `jurymember-A`. Each has its own home page:
+
+- **Jury Chair:** a button that opens Jury Control.
+- **Jury Member:** a button for each member of the jury. All the members can use the same account; each selects their own number.
+
+A Chair who votes on a separate device, such as a phone, logs in there with the jury member account.
+
 ## Jury Sizes
 
 Set the competition's jury size and **Video Playback Technology** (VPT) on the [Competition Rules](../030-PreCompetitionSetup/020-CompetitionInformationAndRules) page. Jury Control also offers a jury-size selector for its platform, up to the competition jury size: the competition size is the largest jury allowed on any platform, and lowering it also lowers the platforms that were above it. With TCRR compliance enabled, the jury size is fixed at 4 and that selector is hidden.

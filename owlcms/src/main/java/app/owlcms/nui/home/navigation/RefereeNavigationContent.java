@@ -6,7 +6,7 @@
  *******************************************************************************/
 package app.owlcms.nui.home.navigation;
 
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -47,7 +47,8 @@ import app.owlcms.nui.shared.OwlcmsLayout;
 @Route(value = "mobile/refjury", layout = OwlcmsLayout.class)
 public class RefereeNavigationContent extends BaseNavigationContent implements HasDynamicTitle {
 
-	private final List<Button> fopActions = new ArrayList<>();
+	/** The page each button opens. */
+	private final Map<Button, Class<? extends Component>> fopActions = new LinkedHashMap<>();
 	private ComboBox<FieldOfPlay> fopSelector;
 	private boolean platformSelected;
 
@@ -84,21 +85,25 @@ public class RefereeNavigationContent extends BaseNavigationContent implements H
 		Div refereeActions = new Div();
 		refereeActions.addClassNames("referee-jury-home-actions", "referee-jury-home-referees");
 
-		Button timekeeper = createActionButton("Timekeeper", VaadinIcon.CLOCK,
+		Button timekeeper = createActionButton("Timekeeper", VaadinIcon.CLOCK, TimekeeperContent.class,
 		        () -> navigateTo(TimekeeperContent.class));
 		timekeeper.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
 		timekeeperActions.add(timekeeper);
 		for (int refereeNumber = 1; refereeNumber <= 3; refereeNumber++) {
 			int selectedReferee = refereeNumber;
-			refereeActions.add(createActionButton("Referee" + refereeNumber, VaadinIcon.GAVEL,
+			refereeActions.add(createActionButton("Referee" + refereeNumber, VaadinIcon.GAVEL, RefContent.class,
 			        () -> navigateTo(RefContent.class, "num", Integer.toString(selectedReferee))));
 		}
 
+		FieldOfPlay fop = platformSelected ? getFop() : null;
 		Button juryButton = new Button(Translator.translate("Jury"), event -> navigateToJuryHome());
 		juryButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+		juryButton.setVisible(AccessUi.offers(getPrincipal(), JuryNavigationContent.class, fop));
 		Button scoreboardsButton = new Button(Translator.translate("Scoreboards"),
 		        event -> navigateToScoreboards());
 		scoreboardsButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+		scoreboardsButton.setVisible(
+		        AccessUi.offers(getPrincipal(), MobileScoreboardsNavigationContent.class, fop));
 		Button picturesButton = new Button(Translator.translate("Pictures"),
 		        event -> UI.getCurrent().getPage().setLocation("/pictures"));
 		picturesButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
@@ -115,7 +120,6 @@ public class RefereeNavigationContent extends BaseNavigationContent implements H
 		add(fopSelector, refereeActions, timekeeperActions, RefereeJuryStyles.verticalFiller(), navigationActions);
 
 		fopSelector.addValueChangeListener(event -> updateActions(event.getValue()));
-		FieldOfPlay fop = platformSelected ? getFop() : null;
 		if (fop == null && OwlcmsFactory.getFOPs().size() == 1) {
 			fop = OwlcmsFactory.getFOPs().iterator().next();
 		}
@@ -148,13 +152,14 @@ public class RefereeNavigationContent extends BaseNavigationContent implements H
 		getRouterLayout().setDrawerOpened(false);
 	}
 
-	private Button createActionButton(String labelKey, VaadinIcon icon, Runnable action) {
+	private Button createActionButton(String labelKey, VaadinIcon icon, Class<? extends Component> target,
+	        Runnable action) {
 		Button button = new Button(Translator.translate(labelKey), event -> action.run());
 		button.setIcon(icon.create());
 		button.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_LARGE);
 		button.setWidthFull();
 		button.getStyle().set("min-height", "4.5rem");
-		fopActions.add(button);
+		fopActions.put(button, target);
 		return button;
 	}
 
@@ -212,8 +217,9 @@ public class RefereeNavigationContent extends BaseNavigationContent implements H
 
 	private void updateActions(FieldOfPlay fop) {
 		boolean enabled = fop != null;
-		for (Button action : fopActions) {
+		fopActions.forEach((action, target) -> {
 			action.setEnabled(enabled);
-		}
+			action.setVisible(AccessUi.offers(getPrincipal(), target, fop));
+		});
 	}
 }

@@ -124,6 +124,13 @@ public class TokenNavigationTest {
 	}
 
 	@Test
+	public void juryMemberOpensTheJuryBoards() {
+		String token = issue("jurymember", new RoleGrant(Role.JURY_MEMBER, null));
+		assertAllowed(decide(JuryScoreboardPage.class, token, "A", null), "jury scoreboard");
+		assertRefused(FORBIDDEN, "forbidden", decide(PublicScoreboardPage.class, token, "A", null));
+	}
+
+	@Test
 	public void supervisorReachesDisplayPagesThroughDisplays() {
 		String token = issue("supervisor", new RoleGrant(Role.COMPETITION_SUPERVISOR, null));
 		assertAllowed(decide(PublicScoreboardPage.class, token, "A", null), "supervisor");

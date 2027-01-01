@@ -83,7 +83,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 
 @SuppressWarnings({ "serial", "deprecation" })
-@RequiresAccess(value = Access.JURY, platformBound = true)
+@RequiresAccess(value = Access.JURY_CONTROL, platformBound = true)
 @Route(value = "jurykeypad")
 @CssImport(value = "./styles/shared-styles.css")
 public class JuryKeypadContent extends BaseContent implements FOPParametersReader, SafeEventBusRegistration,
@@ -403,12 +403,12 @@ public class JuryKeypadContent extends BaseContent implements FOPParametersReade
 
 	protected ComboBox<FieldOfPlay> createFopSelect() {
 		ComboBox<FieldOfPlay> fopSelect = new ComboBox<>();
-		List<FieldOfPlay> fops = AccessUi.selectableFops(getPrincipal(), Set.of(Access.JURY));
+		List<FieldOfPlay> fops = AccessUi.selectableFops(getPrincipal(), Set.of(Access.JURY_CONTROL));
 		fopSelect.setPlaceholder(Translator.translate("SelectPlatform"));
 		fopSelect.setItems(fops);
 		fopSelect.setItemLabelGenerator(FieldOfPlay::getName);
 		fopSelect.setWidth("12rem");
-		fopSelect.setReadOnly(AccessUi.fopSelectorReadOnly(getPrincipal(), Set.of(Access.JURY), fops));
+		fopSelect.setReadOnly(AccessUi.fopSelectorReadOnly(getPrincipal(), Set.of(Access.JURY_CONTROL), fops));
 		return fopSelect;
 	}
 

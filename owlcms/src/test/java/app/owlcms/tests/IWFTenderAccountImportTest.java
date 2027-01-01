@@ -79,6 +79,9 @@ public class IWFTenderAccountImportTest {
 		assertTrue(AccessPolicy.canOpen(admin, page(Access.ADMINISTRATOR, false), null));
 		assertTrue(AccessPolicy.canOpen(admin, page(Access.ANNOUNCER, true), "B"));
 
+		assertTrue("an imported jury account is the Jury Chair's",
+		        AccessPolicy.canOpen(login("jurya"), page(Access.JURY_CONTROL, true), "A"));
+
 		Principal results = login("results");
 		assertTrue(AccessPolicy.canOpen(results, page(Access.RESULTS, false), null));
 		assertFalse(AccessPolicy.canOpen(results, page(Access.STREAMING, true), "B"));
