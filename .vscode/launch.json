@@ -343,6 +343,7 @@
     },
     {
       "name": "🟪 owlcms + tracker normal",
+      "stopAll": true,
       "configurations": [
         "🟨 owlcms → tracker",
         "🔳 tracker normal"
@@ -350,6 +351,7 @@
     },
     {
       "name": "🟪 owlcms + tracker learning",
+      "stopAll": true,
       "configurations": [
         "🟨 owlcms → tracker",
         "🔳 tracker learning"
@@ -357,6 +359,7 @@
     },
     {
       "name": "🟪 owlcms + tracker-dev sidecar",
+      "stopAll": true,
       "configurations": [
         "🟨 owlcms → tracker-dev sidecar",
         "🔳 tracker sidecar"
@@ -364,6 +367,7 @@
     },
     {
       "name": "🟪 large demo owlcms memory + tracker normal",
+      "stopAll": true,
       "configurations": [
         "🟩 EDIT large demo owlcms memory + tracker",
         "🔳 tracker normal"
@@ -371,6 +375,7 @@
     },
     {
       "name": "🟪 large demo owlcms memory + tracker-dev sidecar",
+      "stopAll": true,
       "configurations": [
         "🟩 EDIT large demo owlcms memory + tracker",
         "🔳 tracker sidecar"
@@ -378,6 +383,7 @@
     },
     {
       "name": "🟪 owlcms + tracker release sidecar",
+      "stopAll": true,
       "configurations": [
         "🟨 owlcms → tracker-dev sidecar",
         "🔳 tracker release"
