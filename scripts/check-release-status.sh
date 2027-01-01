@@ -79,7 +79,7 @@ is_non_build_file() {
   local repo="$1"
   local path="$2"
   case "${path}" in
-    release.sh|ReleaseNotes.md|*/ReleaseNotes.md)
+    release.sh|ReleaseNotes.md|*/ReleaseNotes.md|README.md|*/README.md)
       return 0
       ;;
     AGENTS.md|*/AGENTS.md|CLAUDE.md|*/CLAUDE.md|.github/*|.claude/*|specifications/*)
@@ -92,6 +92,19 @@ is_non_build_file() {
   return 1
 }
 
+# A pom.xml where only <revision> changed is the start of the next version: nothing to build.
+# The remaining arguments are the git diff range to look at.
+is_version_bump_only() {
+  local repo_dir="$1"
+  local path="$2"
+  shift 2
+  [[ "${path}" == "pom.xml" ]] || return 1
+  local changed
+  changed="$(git -C "${repo_dir}" diff --unified=0 "$@" -- "${path}" | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) ' || true)"
+  [[ -n "${changed}" ]] || return 1
+  ! grep -qvE '^[+-][[:space:]]*<revision>[^<]*</revision>[[:space:]]*$' <<<"${changed}"
+}
+
 # Prints, one per line, the commits since latest_tag that change at least one build file.
 build_commits() {
   local repo="$1"
@@ -101,7 +114,8 @@ build_commits() {
   while IFS= read -r sha; do
     while IFS= read -r path; do
       [[ -z "${path}" ]] && continue
-      if ! is_non_build_file "${repo}" "${path}"; then
+      if ! is_non_build_file "${repo}" "${path}" \
+        && ! is_version_bump_only "${repo_dir}" "${path}" "${sha}^" "${sha}"; then
         git -C "${repo_dir}" --no-pager log -1 --oneline "${sha}"
         break
       fi
@@ -116,7 +130,8 @@ commits_have_build_changes() {
   local path
   while IFS= read -r path; do
     [[ -z "${path}" ]] && continue
-    if ! is_non_build_file "${repo}" "${path}"; then
+    if ! is_non_build_file "${repo}" "${path}" \
+      && ! is_version_bump_only "${repo_dir}" "${path}" "${latest_tag}..HEAD"; then
       return 0
     fi
   done < <(git -C "${repo_dir}" diff --name-only "${latest_tag}..HEAD")
@@ -136,7 +151,7 @@ dirty_has_build_changes() {
       if ! is_non_build_file "${repo}" "${old_path}" || ! is_non_build_file "${repo}" "${new_path}"; then
         return 0
       fi
-    elif ! is_non_build_file "${repo}" "${path}"; then
+    elif ! is_non_build_file "${repo}" "${path}" && ! is_version_bump_only "${repo_dir}" "${path}" HEAD; then
       return 0
     fi
   done < <(git -C "${repo_dir}" status --porcelain)
