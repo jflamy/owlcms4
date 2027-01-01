@@ -1202,12 +1202,15 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 			if (!PersonalRecords.ordinaryOnly(this.fop.getNewRecords()).isEmpty()) {
 				mapPut(sb, "recordKind", "new");
 				mapPut(sb, "recordMessage", Translator.translate("Scoreboard.NewRecord"));
+				sb.put("recordList", ForwarderPayloadBuilder.recordList(this.fop.getNewRecords()));
 			} else if (!PersonalRecords.ordinaryOnly(this.fop.getChallengedRecords()).isEmpty()) {
 				mapPut(sb, "recordKind", "attempt");
 				mapPut(sb, "recordMessage",
 				        Translator.translate("Scoreboard.RecordAttempt"));
+				sb.put("recordList", ForwarderPayloadBuilder.recordList(this.fop.getChallengedRecords()));
 			} else {
 				mapPut(sb, "recordKind", "none");
+				sb.put("recordList", List.of());
 			}
 			Object convertedRecords = convertJsonValue(this.records);
 			if (convertedRecords != null) {

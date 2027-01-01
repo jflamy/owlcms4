@@ -28,6 +28,7 @@ import app.owlcms.data.competition.Competition;
 import app.owlcms.data.export.ChecksummedJsonExport.ChecksummedInputStream;
 import app.owlcms.data.export.v2.CompetitionDataV2;
 import app.owlcms.data.records.PersonalRecords;
+import app.owlcms.data.records.RecordEvent;
 import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.fieldofplay.FieldOfPlay;
 import app.owlcms.i18n.Translator;
@@ -444,6 +445,23 @@ public class ForwarderPayloadBuilder {
 		}
 		translations.put("ScoringTitle", Translator.translate("Score"));
 		return translations;
+	}
+
+	/**
+	 * The records that are attempted or were just set, without the personal bests, so that a tracker can name them in the
+	 * language of each display as {@link RecordEvent#prettyPrint()} does.
+	 */
+	public static List<Map<String, Object>> recordList(List<RecordEvent> records) {
+		List<Map<String, Object>> list = new ArrayList<>();
+		for (RecordEvent record : PersonalRecords.ordinaryOnly(records)) {
+			Map<String, Object> map = new LinkedHashMap<>();
+			map.put("recordName", record.getRecordName());
+			map.put("recordLift", record.getRecordLift() != null ? record.getRecordLift().name() : null);
+			map.put("ageGrp", record.getAgeGrp());
+			map.put("bwCatString", record.getBwCatString());
+			list.add(map);
+		}
+		return list;
 	}
 
 	/**
