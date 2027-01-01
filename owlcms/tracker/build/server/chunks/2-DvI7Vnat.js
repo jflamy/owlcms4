@@ -126,11 +126,11 @@ function loadLandingPageCategories(scoreboards = []) {
   }
   return getVisibleCategories(appendExtraCategories(cachedConfiguredLandingPageCategories, scoreboards));
 }
-const trackerVersion = "4.0.0-rc04";
-const trackerCommit = "31808b6";
+const trackerVersion = "4.0.0";
+const trackerCommit = "cc6de64";
 const trackerCoreVersion = "2.4.0";
 const trackerCoreCommit = "91b9b984ce36d92249bd3beeed0035cbae9e95ca";
-const builtAt = "2026-12-30T15:50:03.299Z";
+const builtAt = "2027-01-01T14:50:40.941Z";
 const versionInfo = {
   trackerVersion,
   trackerCommit,
@@ -281,9 +281,9 @@ const index = 2;
 let component_cache;
 const component = async () => component_cache ??= (await import('./_page.svelte-Cc7w3szI.js')).default;
 const server_id = "src/routes/+page.server.js";
-const imports = ["_app/immutable/nodes/2.CD1ZgfLY.js","_app/immutable/chunks/CWj6FrbW.js","_app/immutable/chunks/CwxOBB6x.js","_app/immutable/chunks/CxtfOWf-.js","_app/immutable/chunks/j6bTpuDp.js","_app/immutable/chunks/Df-ELpSR.js","_app/immutable/chunks/yUITB7ue.js","_app/immutable/chunks/AT7rfVe-.js","_app/immutable/chunks/B5ZeMTMy.js","_app/immutable/chunks/DD_k6l4G.js","_app/immutable/chunks/CLp8-Hua.js","_app/immutable/chunks/C2JKSmZw.js","_app/immutable/chunks/PBllQjkY.js","_app/immutable/chunks/BegUEJS_.js","_app/immutable/chunks/DFkucNtd.js","_app/immutable/chunks/CLwbOJgS.js","_app/immutable/chunks/T1BeAlAl.js","_app/immutable/chunks/Dy1ochh6.js","_app/immutable/chunks/DL4cD_m4.js","_app/immutable/chunks/BvzOKIkW.js"];
+const imports = ["_app/immutable/nodes/2.CytM3y1E.js","_app/immutable/chunks/CWj6FrbW.js","_app/immutable/chunks/CwxOBB6x.js","_app/immutable/chunks/CxtfOWf-.js","_app/immutable/chunks/j6bTpuDp.js","_app/immutable/chunks/Df-ELpSR.js","_app/immutable/chunks/yUITB7ue.js","_app/immutable/chunks/AT7rfVe-.js","_app/immutable/chunks/B5ZeMTMy.js","_app/immutable/chunks/DD_k6l4G.js","_app/immutable/chunks/CLp8-Hua.js","_app/immutable/chunks/C2JKSmZw.js","_app/immutable/chunks/PBllQjkY.js","_app/immutable/chunks/BegUEJS_.js","_app/immutable/chunks/DPccohVA.js","_app/immutable/chunks/CLwbOJgS.js","_app/immutable/chunks/T1BeAlAl.js","_app/immutable/chunks/Dy1ochh6.js","_app/immutable/chunks/DL4cD_m4.js","_app/immutable/chunks/BvzOKIkW.js"];
 const stylesheets = ["_app/immutable/assets/2.D8s-UWZa.css"];
 const fonts = [];
 
 export { component, fonts, imports, index, _page_server as server, server_id, stylesheets };
-//# sourceMappingURL=2-BZ1L4wHL.js.map
+//# sourceMappingURL=2-DvI7Vnat.js.map
