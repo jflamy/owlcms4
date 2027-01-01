@@ -38,6 +38,8 @@
   - The Jury Chair and the jury members each have their own home page. A Chair who votes on a phone logs in there as a jury member.
   - On the mobile pages, accounts no longer see buttons for pages they cannot open.
 
+- 70.0.0: New "Mobile" menu entry, above "Dark Mode", that opens the page for phones and tablets.
+
 - 70.0.0: Technical: updated to Vaadin 25.4.1.
 
 - 70.0.0: Fix: The MQTT user name and password are now correctly checked when they are set with the `OWLCMS_MQTTUSERNAME` and `OWLCMS_MQTTPASSWORD` environment variables.

@@ -59,6 +59,7 @@ import app.owlcms.nui.displays.DisplayNavigationContent;
 import app.owlcms.nui.home.AccountView;
 import app.owlcms.nui.home.HomeNavigationContent;
 import app.owlcms.nui.home.InfoNavigationContent;
+import app.owlcms.nui.home.navigation.MobileNavigationContent;
 import app.owlcms.nui.lifting.LiftingNavigationContent;
 import app.owlcms.nui.preparation.PreparationNavigationContent;
 import app.owlcms.nui.preparation.PublicRecordsContent;
@@ -586,6 +587,8 @@ public class OwlcmsLayout extends AppLayout implements AfterNavigationObserver {
 			tabs.add(createTab(new Icon(VaadinIcon.USER), Translator.translate("Access.Account"), AccountView.class));
 		}
 		addTabIfAllowed(tabs, new Icon(VaadinIcon.INFO_CIRCLE_O), Translator.translate("About"), InfoNavigationContent.class);
+		// last, just above the color scheme entry
+		addTabIfAllowed(tabs, new Icon(VaadinIcon.MOBILE), Translator.translate("Mobile"), MobileNavigationContent.class);
 
 		Translator.translate("RunLiftingGroup");
 		tabs.setOrientation(Tabs.Orientation.VERTICAL);
