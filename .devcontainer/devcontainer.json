@@ -7,7 +7,7 @@
 
 	"features": {
 		"ghcr.io/devcontainers/features/node:2": {
-			"version": "22",
+			"version": "26",
 			"nodeGypDependencies": true,
 			"installYarnUsingApt": false
 		}
