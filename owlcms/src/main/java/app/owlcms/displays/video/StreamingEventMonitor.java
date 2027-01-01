@@ -40,7 +40,6 @@ import app.owlcms.data.athlete.LiftDefinition;
 import app.owlcms.data.athlete.LiftDefinition.Stage;
 import app.owlcms.data.competition.Competition;
 import app.owlcms.data.group.Group;
-import app.owlcms.data.records.RecordEvent;
 import app.owlcms.data.records.PersonalRecords;
 import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.fieldofplay.FieldOfPlay;
@@ -495,10 +494,6 @@ public class StreamingEventMonitor extends LitTemplate implements FOPParametersR
 		setId("scoreboard-" + fop.getName());
 	}
 
-	private boolean isNotEmpty(List<RecordEvent> list) {
-		return list != null && !list.isEmpty();
-	}
-
 	private void setExpiryBeforeChangingStatus(long expiry) {
 		this.expiryBeforeChangingStatus = expiry;
 	}
@@ -526,13 +521,13 @@ public class StreamingEventMonitor extends LitTemplate implements FOPParametersR
 			significant[0] = false;
 		} else if (stateChanged || recordsChanged) {
 			doPush(new Status(fop.getState(), fop.getBreakType(), fop.getCeremonyType(), fop.getGoodLift(),
-			        isNotEmpty(fop.getChallengedRecords()) || newRecord, fop.getCurrentStage()));
+			        fopChallengedRecords || newRecord, fop.getCurrentStage()));
 			significant[0] = true;
 		} else if (fop.getState() == FOPState.BREAK) {
 			if (fop.getBreakType() != this.history.get(0).breakType
 			        || fop.getCeremonyType() != this.history.get(0).ceremonyType) {
 				doPush(new Status(fop.getState(), fop.getBreakType(), fop.getCeremonyType(), null,
-				        isNotEmpty(fop.getChallengedRecords()), null));
+				        fopChallengedRecords, null));
 				significant[0] = true;
 			} else {
 				// logger.trace("EventMonitor ignored duplicate {} {}",

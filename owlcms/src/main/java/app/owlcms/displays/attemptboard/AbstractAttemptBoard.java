@@ -752,20 +752,26 @@ public abstract class AbstractAttemptBoard extends LitTemplate implements
 		        || fop.getState() == FOPState.INACTIVE || fop.getState() == FOPState.BREAK) {
 			return;
 		}
-		List<RecordEvent> newRecords = fop.getNewRecords();
-		if (newRecords != null && !newRecords.isEmpty()) {
+		addRecordState(builder, fop.getNewRecords(), fop.getChallengedRecords());
+	}
+
+	/** The personal bests are not announced to the public; the announcer is notified of them. */
+	static void addRecordState(AttemptBoardState.Builder builder, List<RecordEvent> allNewRecords,
+	        List<RecordEvent> allChallengedRecords) {
+		List<RecordEvent> newRecords = PersonalRecords.ordinaryOnly(allNewRecords);
+		if (!newRecords.isEmpty()) {
 			addRecordState(builder, newRecords, Translator.translate("Scoreboard.NewRecord(s)", newRecords.size()), false,
 			        true);
 			return;
 		}
-		List<RecordEvent> challengedRecords = fop.getChallengedRecords();
-		if (challengedRecords != null && !challengedRecords.isEmpty()) {
+		List<RecordEvent> challengedRecords = PersonalRecords.ordinaryOnly(allChallengedRecords);
+		if (!challengedRecords.isEmpty()) {
 			addRecordState(builder, challengedRecords,
 			        Translator.translate("Scoreboard.RecordAttempt(s)", challengedRecords.size()), true, false);
 		}
 	}
 
-	private void addRecordState(AttemptBoardState.Builder builder, List<RecordEvent> records, String prefix,
+	private static void addRecordState(AttemptBoardState.Builder builder, List<RecordEvent> records, String prefix,
 	        boolean recordAttempt, boolean recordBroken) {
 		String recordsList = records.stream().map(RecordEvent::prettyPrint).collect(Collectors.joining(", "));
 		builder.recordAttempt(recordAttempt)

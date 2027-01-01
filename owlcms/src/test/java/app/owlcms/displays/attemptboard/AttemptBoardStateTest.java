@@ -12,8 +12,13 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.util.List;
+
 import org.junit.Test;
 
+import app.owlcms.data.athleteSort.Ranking;
+import app.owlcms.data.records.PersonalRecords;
+import app.owlcms.data.records.RecordEvent;
 import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.uievents.BreakType;
 import app.owlcms.uievents.CeremonyType;
@@ -228,5 +233,42 @@ public class AttemptBoardStateTest {
 		assertFalse(waiting.path("decisionVisible").asBoolean());
 		assertEquals("", waiting.path("weight").asString());
 		assertEquals("", waiting.path("platesHtml").asString());
+	}
+
+	@Test
+	public void personalBestsAreNotInTheRecordBanner() {
+		RecordEvent best = record(PersonalRecords.FEDERATION, "M1234");
+		RecordEvent national = record("CAN", "National");
+
+		ObjectNode none = withRecords(List.of(best), List.of(best));
+		assertFalse(none.get("recordBroken").asBoolean());
+		assertFalse(none.get("recordAttempt").asBoolean());
+		assertEquals("", none.get("recordMessage").asString());
+		assertFalse(withRecords(null, null).get("recordAttempt").asBoolean());
+
+		ObjectNode attempt = withRecords(List.of(best), List.of(best, national));
+		assertFalse(attempt.get("recordBroken").asBoolean());
+		assertTrue(attempt.get("recordAttempt").asBoolean());
+		assertTrue(attempt.get("recordMessage").asString().contains("National"));
+		assertFalse(attempt.get("recordMessage").asString().contains("M1234"));
+		assertEquals(10, attempt.get("recordMessageSpeed").asInt());
+
+		assertTrue(withRecords(List.of(national, best), List.of()).get("recordBroken").asBoolean());
+	}
+
+	private static ObjectNode withRecords(List<RecordEvent> newRecords, List<RecordEvent> challengedRecords) {
+		AttemptBoardState.Builder builder = AttemptBoardState.builder(1, "CURRENT_ATHLETE");
+		AbstractAttemptBoard.addRecordState(builder, newRecords, challengedRecords);
+		return builder.build().toJson();
+	}
+
+	private static RecordEvent record(String federation, String name) {
+		RecordEvent record = new RecordEvent();
+		record.setRecordFederation(federation);
+		record.setRecordName(name);
+		record.setRecordLift(Ranking.SNATCH);
+		record.setAgeGrp("SR");
+		record.setBwCatString("63");
+		return record;
 	}
 }

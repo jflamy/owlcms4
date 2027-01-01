@@ -56,4 +56,6 @@
 
 - 70.0.0: Fix: On the multi-ranks scoreboards, the second line of the column headers (attempt numbers, age groups) is again above the right columns. It was shifted by one column to the left.
 
+- 70.0.0: Fix: The attempt board no longer announces personal bests as records, with the membership number of the athlete. Personal bests are also ignored in the status used to switch the streaming scenes. The announcer is still notified of them.
+
 For other recent changes, see [the release repository](https://github.com/jflamy/owlcms4/releases)
