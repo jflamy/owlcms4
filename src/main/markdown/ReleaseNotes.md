@@ -11,6 +11,10 @@
 
 <!-- 69.2 -->
 
+**New in Release 69.2.1**
+
+- 69.2.1: Fix: On the multi-ranks scoreboards, the second line of the column headers (attempt numbers, age groups) is again above the right columns. It was shifted by one column to the left.
+
 **New in Release 69.2**
 
 - 69.2.0: When starting a session with less than 5 minutes left before the scheduled introduction, the break dialog proposes a countdown duration, rounded up to the minute (00:00 if already late).
