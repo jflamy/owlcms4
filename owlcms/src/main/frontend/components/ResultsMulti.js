@@ -123,7 +123,7 @@ class ResultsFull extends LitElement {
                     <th class="vspacer"></th>
                     <th style="grid-column: span calc(3 + ${this.nbRanks} + 1);" .innerHTML="${this.t?.Clean_and_Jerk}" ></th>
                     <th class="vspacer"></th>
-                    <th style="grid-column: span calc(3 + ${this.nbRanks});" .innerHTML="${this.t?.Total}" ></th>
+                    <th style="grid-column: span calc(4 + ${this.nbRanks});" .innerHTML="${this.t?.Total}" ></th>
                     <th class="vspacer sinclairVspacer"></th>
                     <th class="sinclair" style="grid-column: span 2;" .innerHTML="${this.scoringName ?? this.t?.ScoringTitle}" ></th>
                   </tr>
