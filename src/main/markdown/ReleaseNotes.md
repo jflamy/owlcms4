@@ -54,4 +54,6 @@
 
 - 70.0.0: Fix: On the scoreboards, the line with the session and the number of attempts done now shows the clean and jerk as soon as the last snatch has been judged. It was showing the snatch with no attempts done.
 
+- 70.0.0: Fix: On the multi-ranks scoreboards, the second line of the column headers (attempt numbers, age groups) is again above the right columns. It was shifted by one column to the left.
+
 For other recent changes, see [the release repository](https://github.com/jflamy/owlcms4/releases)
