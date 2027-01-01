@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Checks owlcms, tracker, tracker-core, firmata, video, and controlpanel
+# Checks owlcms, tracker, tracker-core, firmata, video, controlpanel, and cloud
 # to determine whether HEAD matches the latest release tag / release.sh
 # or whether newer commits (or uncommitted changes) mean a build is required.
 #
@@ -44,6 +44,7 @@ REPOS=(
   firmata
   video
   controlpanel
+  cloud
 )
 
 extract_release_sh_tag() {
