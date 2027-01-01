@@ -47,6 +47,7 @@ import app.owlcms.data.group.Group;
 import app.owlcms.data.records.PersonalRecords;
 import app.owlcms.data.platform.Platform;
 import app.owlcms.data.team.Team;
+import app.owlcms.fieldofplay.CeremonyScope;
 import app.owlcms.fieldofplay.ClockAllocation;
 import app.owlcms.fieldofplay.FOPState;
 import app.owlcms.fieldofplay.FieldOfPlay;
@@ -300,10 +301,6 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 	private CeremonyType ceremonyType;
 	private BreakType breakType;
 	private FOPState fopState;
-	private Group ceremonySession;
-	private Category ceremonyCategory;
-	private AgeGroup ceremonyAgeGroup;
-	private Championship ceremonyChampionship;
 	private String ceremonyEventType;
 	private String forwardedFopName;
 	private String liftType;
@@ -368,6 +365,8 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 
 	@Override
 	public void doCeremony(UIEvent.CeremonyStarted e) {
+		// medals can be given when no session is loaded, the platform is then not in a break
+		setCeremonyEventType("ceremonyStarted");
 		if (!isBreak()) {
 			return;
 		}
@@ -388,12 +387,6 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 		setTeamName("");
 		setAttempt("");
 		setHidden(false);
-		setCeremonyEventType("ceremonyStarted");
-		setCeremonyType(this.ceremonyType);
-		setCeremonySession(e.getCeremonySession() != null ? e.getCeremonySession() : null);
-		setCeremonyCategory(e.getCeremonyCategory() != null ? e.getCeremonyCategory() : null);
-		setCeremonyAgeGroup(e.getAgeGroup() != null ? e.getAgeGroup() : null);
-		setCeremonyChampionship(e.getChampionship() != null ? e.getChampionship() : null);
 	}
 
 	public String getBoardMode() {
@@ -1393,12 +1386,7 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 		String cts = ceremonyType != null ? ceremonyType.name() : null;
 		mapPut(sb, "ceremonyEventType", this.ceremonyEventType);
 		mapPut(sb, "ceremonyType", cts);
-		mapPut(sb, "ceremonySession", this.ceremonySession != null ? this.ceremonySession.getName() : null);
-		mapPut(sb, "ceremonyCategory", this.ceremonyCategory != null ? this.ceremonyCategory.getDisplayName() : null);
-		mapPut(sb, "ceremonyType", ceremonyType != null ? ceremonyType.name() : null);
-		mapPut(sb, "ceremonyCategory", this.ceremonyCategory != null ? this.ceremonyCategory.getDisplayName() : null);
-		mapPut(sb, "ceremonyAgeGroup", this.ceremonyAgeGroup != null ? this.ceremonyAgeGroup.getName() : null);
-		mapPut(sb, "ceremonyChampionship", this.ceremonyChampionship != null ? this.ceremonyChampionship.getName() : null);
+		mapCeremonyScope(sb, getFop().getActiveCeremony());
 
 		// current athlete & attempt
 		mapPut(sb, "startNumber", this.startNumber != null ? this.startNumber.toString() : null);
@@ -1618,10 +1606,6 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 	private void doCeremony(CeremonyDone e) {
 		setCeremonyEventType("ceremonyDone");
 		setCeremonyType(null);
-		setCeremonySession(null);
-		setCeremonyCategory(null);
-		setCeremonyAgeGroup(null);
-		setCeremonyChampionship(null);
 	}
 
 	private void doDone(UIEvent e, Group g) {
@@ -1930,6 +1914,26 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 
 	private boolean isBreak() {
 		return getFop().getState() == FOPState.BREAK;
+	}
+
+	/**
+	 * What the ceremony in progress is for. The names are for display; the category code and the age group key are those
+	 * of the database export.
+	 */
+	private void mapCeremonyScope(Map<String, Object> sb, CeremonyScope scope) {
+		if (scope == null) {
+			return;
+		}
+		Group session = scope.session();
+		Category category = scope.category();
+		AgeGroup ageGroup = scope.ageGroup();
+		Championship championship = scope.championship();
+		mapPut(sb, "ceremonySession", session != null ? session.getName() : null);
+		mapPut(sb, "ceremonyCategory", category != null ? category.getDisplayName() : null);
+		mapPut(sb, "ceremonyCategoryCode", category != null ? category.getCode() : null);
+		mapPut(sb, "ceremonyAgeGroup", ageGroup != null ? ageGroup.getName() : null);
+		mapPut(sb, "ceremonyAgeGroupKey", ageGroup != null ? ageGroup.getKey() : null);
+		mapPut(sb, "ceremonyChampionship", championship != null ? championship.getName() : null);
 	}
 
 	private void mapPut(Map<String, Object> wr, String key, Object value) {
@@ -2504,24 +2508,8 @@ public class WebSocketEventForwarder implements BreakDisplay, HasBoardMode, IUnr
 		this.categoryName = name;
 	}
 
-	private void setCeremonyAgeGroup(AgeGroup ceremonyAgeGroup) {
-		this.ceremonyAgeGroup = ceremonyAgeGroup;
-	}
-
-	private void setCeremonyCategory(Category ceremonyCategory) {
-		this.ceremonyCategory = ceremonyCategory;
-	}
-
-	private void setCeremonyChampionship(Championship ceremonyChampionship) {
-		this.ceremonyChampionship = ceremonyChampionship;
-	}
-
 	private void setCeremonyEventType(String ceremonyEventType) {
 		this.ceremonyEventType = ceremonyEventType;
-	}
-
-	private void setCeremonySession(Group ceremonySession) {
-		this.ceremonySession = ceremonySession;
 	}
 
 	private void setCeremonyType(CeremonyType ceremonyType) {
